@@ -4,7 +4,7 @@
 #include "hare.h"
 
 /**
- * Keep this file in sync with bunnix/sys/boot/proto.ha
+ * Keep this file in sync with boot/proto.ha
  */
 
 // Memory purpose
@@ -61,10 +61,6 @@ struct bootfb {
 	enum pixel_format fmt;
 	uint32_t width, height, stride;
 };
-
-/**
- * Keep this file in sync with bunnix/sys/boot/proto.ha
- */
 
 struct bootmemory_region {
 	// Physical address of the first byte in the memory region

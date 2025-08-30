@@ -1,16 +1,16 @@
-all: bunnixboot.mb
+all: sysboot.mb
 
 ROOT=../../
 include $(ROOT)/mk/conf.mk
 
-MULTIBOOT_SRCS=$(wildcard *.ha *.s)
-MULTIBOOT_SRCS+=$(call rwildcard,$(ROOT)/sys/boot,*.ha *.s *.sc)
-MULTIBOOT_SRCS+=$(call rwildcard,$(ROOT)/sys/rt,*.ha *.s *.sc)
+BOOT_MULTIBOOT_SRCS != find $(ROOT)/boot/multiboot/ -type f
+RT_SRCS != find $(ROOT)/rt/ -type f
+MULTIBOOT_SRCS = $(BOOT_MULTIBOOT_SRCS) $(RT_SRCS)
 
-bunnixboot.mb: $(MULTIBOOT_SRCS)
-	$(BHAREBUILD) -o $@
+sysboot.mb: $(MULTIBOOT_SRCS)
+	$(HAREBUILD) -T+multiboot -o $@
 
 clean:
-	rm -f bunnixboot.mb
+	rm -f sysboot.mb
 
 .PHONY: clean

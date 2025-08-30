@@ -1,5 +1,4 @@
 use boot;
-use encoding::utf8;
 use mb;
 use strings;
 use types::c;
@@ -34,11 +33,11 @@ fn bootctx_init(mb: *mb::multiboot) *boot::context = {
 	let cmdline = cmdline_buf[..cmdlen];
 	cmdline[..] = (mb_cmdline: *[*]u8)[..cmdlen];
 
-	match (strings::fromutf8(cmdline)) {
+	match (strings::fromascii(cmdline)) {
 	case let s: str =>
 		ctx.cmdline = s;
-	case utf8::invalid =>
-		abort("Kernel command line is not valid UTF-8");
+	case strings::invalid =>
+		abort("Kernel command line is not valid ASCII");
 	};
 
 	// Boot modules
@@ -48,7 +47,7 @@ fn bootctx_init(mb: *mb::multiboot) *boot::context = {
 		static append(ctx.mods, boot::module {
 			phys = mod.start: uintptr,
 			length = (mod.end - mod.start): size,
-		});
+		})!;
 	};
 
 	// TODO: Framebuffer, if provided

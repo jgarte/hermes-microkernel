@@ -2,11 +2,13 @@ use arch::x86_64;
 use arch::x86_64::{PAGESIZE, UPAGESIZE, pte};
 use boot;
 use bytes;
-use format::elf;
+use elf;
 use rt;
+use strings;
 
 fn load(image: *elf::header64) *kentry = {
-	assert(bytes::equal(image.e_ident[..len(elf::MAGIC)], elf::MAGIC),
+	assert(bytes::equal(image.e_ident[..len(elf::MAGIC)],
+			strings::toascii(elf::MAGIC)!),
 		"Kernel is not a valid ELF image");
 	assert(image.e_type == elf::elf_type::EXEC,
 		"Kernel is not an executable");
@@ -101,7 +103,7 @@ fn init_brk(sz: size) uintptr = {
 				phys = entry.phys + npage: uintptr * UPAGESIZE,
 				pages = entry.pages - npage,
 				mtype = boot::mtype::CONVENTIONAL,
-			});
+			})!;
 		};
 
 		return entry.phys;

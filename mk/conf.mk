@@ -1,2 +1,6 @@
 include $(ROOT)config.mk
 include $(ROOT)mk/$(ARCH).mk
+
+HAREPATH=$(ROOT)
+HAREFLAGS=-a$(HAREARCH) -T^+$(HAREARCH) -RF
+HAREBUILD=HAREPATH=$(HAREPATH) $(HARE) build $(HAREFLAGS)

@@ -1,5 +1,5 @@
 use boot;
-use format::elf;
+use elf;
 use mb;
 use rt;
 
@@ -17,7 +17,7 @@ export fn bmain(mb: *mb::multiboot, mb_magic: u32, esp: *opaque) never = {
 };
 
 fn bmain_mb1(mb: *mb::multiboot) never = {
-	rt::writestr("bunnixboot: booting via multiboot 0.X... ");
+	rt::writestr("sysboot: booting via multiboot 0.X... ");
 	assert(mb.mods_count >= 1, "Nothing to boot? Did you provide a multiboot module?");
 
 	mmap_init(mb);

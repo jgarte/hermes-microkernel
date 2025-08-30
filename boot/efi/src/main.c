@@ -22,7 +22,7 @@ efi_main(efi_handle image, efi_system_table *systab)
 	g_systab = systab;
 	g_image = image;
 
-	bprintfln("Booting Bunnix x86_64 via EFI from %p", &efi_main);
+	bprintfln("Booting x86_64 via EFI from %p", &efi_main);
 
 	efi_status st;
 	efi_boot_services *bsvc = systab->BootServices;
@@ -39,12 +39,12 @@ efi_main(efi_handle image, efi_system_table *systab)
 		return st;
 	}
 
-	efi_file_protocol *kernel = open(L"\\bunnix", EFI_FILE_MODE_READ, 0);
+	efi_file_protocol *kernel = open(L"\\hermes", EFI_FILE_MODE_READ, 0);
 	if (kernel == NULL) {
-		bprintfln("Error loading kernel from /bunnix");
+		bprintfln("Error loading kernel from /hermes");
 		return EFI_LOAD_ERROR;
 	}
-	bprintfln("Load kernel /bunnix");
+	bprintfln("Load kernel /hermes");
 
 	kmain_t entry;
 	st = kload(bsvc, kernel, &entry);

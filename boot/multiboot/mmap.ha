@@ -55,7 +55,7 @@ fn mmap_init(mb: *mb::multiboot) void = {
 			phys = entry.addr: uintptr,
 			pages = entry.length: size / x86_64::PAGESIZE,
 			mtype = mtype,
-		});
+		})!;
 	};
 
 	mmap_reclassify(
@@ -138,7 +138,7 @@ fn mmap_reclassify(start: uintptr, end: uintptr, kind: boot::mtype) void = {
 				phys = end,
 				pages = ((rend - end) / x86_64::UPAGESIZE): size,
 				mtype = entry.mtype,
-			});
+			})!;
 		};
 	};
 
@@ -146,5 +146,5 @@ fn mmap_reclassify(start: uintptr, end: uintptr, kind: boot::mtype) void = {
 		phys = start,
 		pages = npage,
 		mtype = kind,
-	});
+	})!;
 };
