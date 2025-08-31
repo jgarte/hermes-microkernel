@@ -29,12 +29,12 @@ export type seg = enum u64 {
 
 // GDT TSS structure
 export type tss = struct @packed {
-	_: u32,
+	_r1: u32,
 	rsp: [3]u64,
-	_: u64,
+	_r2: u64,
 	ist: [7]u64,
-	_: u64,
-	_: u16,
+	_r3: u64,
+	_r4: u16,
 	iomap_base: u16,
 };
 

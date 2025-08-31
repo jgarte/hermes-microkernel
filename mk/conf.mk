@@ -1,5 +1,5 @@
-include $(ROOT)config.mk
-include $(ROOT)mk/$(ARCH).mk
+include $(ROOT)/config.mk
+include $(ROOT)/mk/$(ARCH).mk
 
 HAREPATH=$(ROOT)
 HAREFLAGS=-a$(HAREARCH) -T^+$(HAREARCH) -RF
