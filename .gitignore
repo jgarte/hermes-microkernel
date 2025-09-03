@@ -1,5 +1,8 @@
 /hermes
+/target
 /notes
 *.o
 *.a
 *.efi
+*.img
+*.iso

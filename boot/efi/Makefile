@@ -1,14 +1,13 @@
-all: bootx64.efi
-
 ROOT=../../
 include $(ROOT)/mk/conf.mk
+all: boot$(EFI_ARCH).efi
 include $(ROOT)/vendor/zlib.mk
 
 CFLAGS=-ffreestanding -Iinclude/ -I$(ZLIB_DIR) \
        -Wall -Wextra -Wpedantic -Werror
 LDFLAGS=-nostdlib -Wl,-dll -shared -Wl,--subsystem,10 -e efi_main
 
-all: bootx64.efi
+all: boot$(EFI_ARCH).efi
 
 src/%.o: src/%.c include/* include/efi/* $(LIBZ_TARGET)
 	$(EFI_CC) $(CFLAGS) -c -o $@ $<
@@ -27,10 +26,10 @@ BOOT_OBJ=\
 	 src/string.o \
 	 src/wstr.o
 
-bootx64.efi: $(BOOT_OBJ) $(LIBZ_TARGET)
+boot$(EFI_ARCH).efi: $(BOOT_OBJ) $(LIBZ_TARGET)
 	$(EFI_LD) $(LDFLAGS) -o $@ $(BOOT_OBJ) $(LIBZ)
 
 clean:
-	rm -f src/*.o bootx64.efi
+	rm -f src/*.o boot$(EFI_ARCH).efi
 
 .PHONY: all clean
