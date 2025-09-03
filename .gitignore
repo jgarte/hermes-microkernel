@@ -1,6 +1,7 @@
 /hermes
 /target
 /notes
+/config.mk
 *.o
 *.a
 *.efi

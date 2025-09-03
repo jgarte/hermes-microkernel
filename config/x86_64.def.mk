@@ -1,6 +1,3 @@
-# Set this to the desired target architecture. Valid options include:
-#
-# - x86_64
 ARCH = x86_64
 
 # Sane defaults, feel free to configure:
@@ -13,7 +10,6 @@ OBJCOPY = $(TRIPLET)-objcopy
 STRIP = $(TRIPLET)-strip
 GDB = $(TRIPLET)-gdb
 DTC = $(TRIPLET)-dtc
-SCODC = scdoc
 
 #
 # Bootloader configuration
