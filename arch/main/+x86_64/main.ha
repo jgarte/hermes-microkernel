@@ -1,17 +1,19 @@
 use arch;
+use arch::dev;
 use boot;
 use rt;
 
 // Generic entry point
 @symbol("kmain") fn kmain(ctx: *boot::context) never;
 
+let serial = dev::serial_logger { ... };
+
 // x86_64 entry point
 export fn main(ctx: *boot::context) never = {
-	// Initialize the PIC first so that we can install interrupts for early
-	// console devices
-	arch::init_pic();
+	// TODO: Set up VGA logger as well?
+	dev::serial_init(&serial, dev::COM1);
 
-	// TODO: Set up serial console
+	arch::init_pic();
 
 	ctx = arch::mmu_init(ctx);
 
