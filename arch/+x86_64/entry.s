@@ -103,8 +103,6 @@ arch._isr2:
 isr_common:
 	_swapgs
 
-	// TODO: Make sure this lines up with some kind of data structure
-	// Hare-side
 	push %rax
 	push %rbx
 	push %rcx

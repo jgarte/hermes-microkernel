@@ -1,7 +1,7 @@
 use arch::x86_64;
+use log;
 
 // Forward declaration
-fn arch::dev::init() void;
 fn syscall() void; // entry.s
 
 // Flags indicating the availability of machine features
@@ -14,43 +14,37 @@ export type machflag = enum u64 {
 // Cache of detected machine features
 export let feat = machflag::NONE;
 
-// Initializes architecture-specific kernel state.
-export fn init() void = {
-	arch::dev::init();
-};
-
 // Initializes architecture-specific kernel state, prior to MMU initialization.
-export fn earlyinit() void = {
+export fn init() void = {
 	let cpuid = x86_64::cpuid_out { ... };
 	x86_64::cpuid(x86_64::CPUID_FEAT, &cpuid);
+	let cr4 = x86_64::rdcr4();
 
 	if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_SSE3 != 0) {
 		const cr0 = x86_64::rdcr0();
 		x86_64::wrcr0((cr0 & ~(1 << 2)) | 1 << 1);
 		feat |= machflag::SSE;
 	} else {
-		// TODO: log::kprintln(log::WARN, "Warning: SSE is not available");
-		void;
+		log::println("Warning: SSE is not available");
 	};
 
-	let cr4 = x86_64::rdcr4();
 	// Enable SSE
 	if (feat & machflag::SSE != 0) {
 		cr4 |= x86_64::CR4_OSFXSR | x86_64::CR4_OSXMMEXCPT;
 	};
+
 	// Enable PCID
 	if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_PCID != 0) {
 		feat |= machflag::PCID;
 		cr4 |= x86_64::CR4_PCIDE;
 	} else {
-		// TODO: log::kprintln(log::WARN, "Warning: PCID is not available");
-		void;
+		log::println("Warning: PCID is not available");
 	};
 	cr4 &= ~x86_64::CR4_TSD; // Allow rdtsc from userspace
 	x86_64::wrcr4(cr4);
 
 	init_tsc();
-	// TODO: log::kprintfln(X86_64, "TSC measured at {} MHz", tsc_rate / 1000000);
+	log::printfln("TSC measured at {} MHz", tsc_rate / 1000000);
 
 	init_idt();
 	init_cpu(0);

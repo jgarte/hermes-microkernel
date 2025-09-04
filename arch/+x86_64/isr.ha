@@ -1,5 +1,6 @@
 use arch::x86_64;
 use arch::x86_64::{irq};
+use log;
 
 let irq_handlers: [256]nullable *irq_handler = [null...];
 
@@ -46,7 +47,7 @@ fn irq_handler_dispatch(ctx: *context, irq: u8) void = {
 
 	let cur = irq_handlers[irq];
 	if (cur == null) {
-		// TODO: Log the unhandled IRQ
+		log::printfln("Warning: unhandled IRQ {}", irq);
 		pic_eoi(irq);
 		return;
 	};
@@ -59,23 +60,28 @@ fn irq_handler_dispatch(ctx: *context, irq: u8) void = {
 };
 
 fn gp_fault(ctx: *context) void = {
-	abort(); // TOOD
+	log_context(ctx);
+	abort("General protection fault");
 };
 
 fn page_fault(ctx: *context) void = {
-	abort(); // TODO
+	log_context(ctx);
+	abort("Page fault");
 };
 
 fn ud(ctx: *context) void = {
-	abort(); // TODO: undefined instruction
+	log_context(ctx);
+	abort("Undefined instruction");
 };
 
 fn de(ctx: *context) void = {
-	abort(); // TODO: division error
+	log_context(ctx);
+	abort("Divide by zero");
 };
 
 fn xm(ctx: *context) void = {
-	abort(); // TODO: FP exception
+	log_context(ctx);
+	abort("Floating point exception");
 };
 
 export fn isr_handler(ctx: *context) *context = {

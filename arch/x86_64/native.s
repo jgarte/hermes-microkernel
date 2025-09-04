@@ -156,3 +156,9 @@ arch.x86_64.swapgs:
 arch.x86_64.rdgs:
 	movq %gs:0, %rax
 	ret
+
+.global arch.x86_64.halt
+arch.x86_64.halt:
+	cli
+	hlt
+	jmp arch.x86_64.halt

@@ -31,13 +31,11 @@ fn init_gdt(cpu: *cpu) void = {
 };
 
 fn init_tss(cpu: *cpu) void = {
-	void;
-	//cpu.tss = x86_64::tss { ... };
-	//cpu.tss.ist[0] = &_kernel_stack_top: uintptr;
+	cpu.tss = x86_64::tss { ... };
+	cpu.tss.ist[0] = &_kernel_stack_top: uintptr;
 };
 
 // Sets the current kernel stack pointer.
 export fn set_kernel_stack(stack: *opaque) void = {
-	void;
-	//getcpu().tss.ist[0] = stack: uintptr;
+	getcpu().tss.ist[0] = stack: uintptr;
 };

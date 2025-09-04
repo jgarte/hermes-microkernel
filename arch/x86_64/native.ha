@@ -14,3 +14,4 @@ export fn inl(port: u16) u32;
 export fn cli() void;
 export fn sti() void;
 export fn swapgs() void;
+export fn halt() never;

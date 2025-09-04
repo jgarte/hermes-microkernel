@@ -21,7 +21,7 @@ export fn main(ctx: *boot::context) never = {
 	rt::do_init();
 
 	// x86_64 initialization
-	arch::earlyinit();
+	arch::init();
 
 	// TODO: Configure PIT & timer interrupt
 
