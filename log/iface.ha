@@ -11,15 +11,33 @@ let head: nullable *logger = null;
 
 // Registers a new logger with a static lifetime.
 export fn register(sink: *logger) void = {
+	assert(sink.write != null, "log::register: invalid sink");
 	sink.next = head;
 	head = sink;
 };
 
-fn write(data: []u8) void = {
-	for (let node = head; node != null; node = (node: *logger).next) {
-		const node = node as *logger;
-		assert(node.write != null);
-		const wr = node.write as *writer;
-		wr(node, data);
+fn write(sink: *logger, data: []u8) size = {
+	assert(sink.write != null);
+	const wr = sink.write as *writer;
+	wr(sink, data);
+	return len(data);
+};
+
+const empty = logger {
+	write = &empty_write,
+	next = null,
+};
+
+fn empty_write(_: *logger, _: const []u8) void = void;
+
+const all = logger {
+	write = &all_write,
+	next = null,
+};
+
+fn all_write(_: *logger, data: const []u8) void = {
+	for (let cur = head; cur != null; cur = (cur: *logger).next) {
+		const cur = cur: *logger;
+		write(cur, data);
 	};
 };

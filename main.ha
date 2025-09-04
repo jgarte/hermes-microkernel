@@ -1,7 +1,9 @@
 use arch::main;
 use boot;
+use log;
 
 export fn kmain(ctx: *boot::context) never = {
-	// TODO
+	log::println("Hello world!");
+
 	for (true) void;
 };

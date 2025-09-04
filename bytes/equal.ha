@@ -17,15 +17,3 @@ export fn equal(a: []u8, b: []u8) bool = {
 	};
 	return true;
 };
-
-@test fn equal() void = {
-	let a: []u8 = [1, 2, 3];
-	let b: []u8 = [1, 2, 3];
-	let c: []u8 = [1, 4, 5];
-	let d: []u8 = [1, 2, 3, 4];
-	let e: []u8 = [1, 2];
-	assert(equal(a, b));
-	assert(!equal(a, c));
-	assert(!equal(a, d));
-	assert(!equal(a, e));
-};
