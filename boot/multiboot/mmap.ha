@@ -53,7 +53,7 @@ fn mmap_init(mb: *mb::multiboot) void = {
 
 		static append(mmap, boot::marea {
 			phys = entry.addr: uintptr,
-			pages = entry.length: size / x86_64::PAGESIZE,
+			pages = (entry.length: size / x86_64::PAGESIZE): uint,
 			mtype = mtype,
 		})!;
 	};
@@ -97,7 +97,7 @@ fn mmap_reclassify(start: uintptr, end: uintptr, kind: boot::mtype) void = {
 		end += x86_64::UPAGESIZE;
 	};
 
-	const npage = ((end - start) / x86_64::UPAGESIZE): size;
+	const npage = ((end - start) / x86_64::UPAGESIZE): uint;
 	for (let i = 0z; i < len(mmap); i += 1) {
 		const entry = mmap[i];
 		let rstart = entry.phys;
@@ -118,7 +118,7 @@ fn mmap_reclassify(start: uintptr, end: uintptr, kind: boot::mtype) void = {
 		// this algorithm
 		defer mmap[i] = boot::marea {
 			phys = rstart,
-			pages = ((rend - rstart) / x86_64::UPAGESIZE): size,
+			pages = ((rend - rstart) / x86_64::UPAGESIZE): uint,
 			mtype = entry.mtype,
 		};
 
@@ -136,7 +136,7 @@ fn mmap_reclassify(start: uintptr, end: uintptr, kind: boot::mtype) void = {
 			// original classification to the right.
 			static insert(mmap[i+1], boot::marea {
 				phys = end,
-				pages = ((rend - end) / x86_64::UPAGESIZE): size,
+				pages = ((rend - end) / x86_64::UPAGESIZE): uint,
 				mtype = entry.mtype,
 			})!;
 		};

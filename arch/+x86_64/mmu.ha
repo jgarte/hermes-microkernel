@@ -4,6 +4,12 @@ use arch::x86_64::{PADDR_MASK};
 use boot;
 use types;
 
+// Page size (4096)
+export def PAGESIZE: size = x86_64::PAGESIZE;
+
+// [[PAGESIZE]] as a uintptr
+export def UPAGESIZE: uintptr = x86_64::UPAGESIZE;
+
 // Memory map is defined in hare.sc, including kernel page tables
 export def IDENT_PDS: size = 64;
 export def IDENT_START: uintptr = 0xFFFFFF8000000000: uintptr;

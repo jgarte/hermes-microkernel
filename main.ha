@@ -1,13 +1,21 @@
 use arch::main;
 use boot;
+use caps;
 use log;
+use res;
 
 export fn kmain(ctx: *boot::context) never = {
 	log::println("Hello world!");
 
-	log::println("Let's cause a page fault: writing 1337 to address 0");
-	let x: *int = 0: uintptr: *int;
-	*x = 1337;
+	let mslot = caps::cslot { ... };
+	let mcap: nullable *caps::capability = null;
+	for (let area .. ctx.mmap) {
+		if (area.mtype != boot::mtype::CONVENTIONAL) {
+			continue;
+		};
+		mcap = res::memory_initphys(&mslot, area.phys, area.pages);
+	};
+	const mcap = mcap as *caps::capability;
 
 	for (true) void;
 };

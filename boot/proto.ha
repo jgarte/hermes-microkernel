@@ -66,7 +66,7 @@ export type marea = struct {
 	// Physical address
 	phys: uintptr,
 	// Length in pages
-	pages: size,
+	pages: uint,
 	// Purpose
 	mtype: mtype,
 };

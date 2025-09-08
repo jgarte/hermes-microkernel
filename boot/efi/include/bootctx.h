@@ -36,7 +36,7 @@ struct marea {
 	// Physical address
 	uintptr_t phys;
 	// Length in pages
-	size_t size;
+	uint32_t size;
 	// Purpose
 	enum mtype mtype;
 };

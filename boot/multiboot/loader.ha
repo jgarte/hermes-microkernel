@@ -95,13 +95,13 @@ fn init_brk(sz: size) uintptr = {
 
 		mmap[i] = boot::marea {
 			phys = entry.phys,
-			pages = npage,
+			pages = npage: uint,
 			mtype = boot::mtype::KERNEL_IMAGE,
 		};
 		if (entry.pages != npage) {
 			static insert(mmap[i+1], boot::marea {
 				phys = entry.phys + npage: uintptr * UPAGESIZE,
-				pages = entry.pages - npage,
+				pages = (entry.pages - npage): uint,
 				mtype = boot::mtype::CONVENTIONAL,
 			})!;
 		};
