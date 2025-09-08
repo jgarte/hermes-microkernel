@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <efi/system-table.h>
 #include <efi/types.h>
+#include <string.h>
 #include <stdio.h>
 #include "bprintf.h"
 #include "bootctx.h"
@@ -32,6 +33,21 @@ efi_main(efi_handle image, efi_system_table *systab)
 	st = bsvc->AllocatePool(EfiLoaderData, sizeof(*ctx),
 		(void **)&ctx);
 	bsvc->SetMem(ctx, sizeof(*ctx), 0);
+
+	// Find ACPI RSDP
+	efi_guid acpi_20 = ACPI_20_TABLE_GUID;
+	efi_guid acpi_10 = ACPI_TABLE_GUID;
+	for (size_t i = 0; i < systab->NumberOfTableEntries; ++i) {
+		const efi_configuration_table *conf = &systab->ConfigurationTable[i];
+		if (memcmp(&conf->VendorGuid, &acpi_20, sizeof(efi_guid)) == 0) {
+			ctx->rsdp = (uintptr_t)conf->VendorTable;
+			break;
+		}
+		if (memcmp(&conf->VendorGuid, &acpi_10, sizeof(efi_guid)) == 0) {
+			ctx->rsdp = (uintptr_t)conf->VendorTable;
+			break;
+		}
+	}
 
 	st = init_fs(image, systab);
 	if (st != EFI_SUCCESS) {

@@ -11,6 +11,8 @@ export type context = struct {
 	mods: []module,
 	// Framebuffer, if available
 	fb: bootfb,
+	// ACPI RDSP location, if available
+	rsdp: uintptr,
 };
 
 // Memory purpose.

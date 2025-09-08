@@ -79,7 +79,7 @@ endif
 include $(ROOT)/mk/iso.mk
 
 # qemu targets
-QEMUARGS=$(QEMUFLAGS) -m 1G -no-reboot -no-shutdown
+QEMUARGS=$(QEMUFLAGS) -m 1G -no-reboot -no-shutdown -smp 4
 
 ifeq ($(PREFER_EFI),0)
 

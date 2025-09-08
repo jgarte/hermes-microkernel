@@ -5,8 +5,6 @@ use log;
 use res;
 
 export fn kmain(ctx: *boot::context) never = {
-	log::printfln("Booting {}", ctx.cmdline);
-
 	let mslot = caps::cslot { ... };
 	let mcap: nullable *caps::capability = null;
 	log::println("Memory map:");

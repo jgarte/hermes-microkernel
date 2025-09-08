@@ -82,6 +82,8 @@ struct context {
 	struct slice mods; // struct module
 	// Framebuffer, if available
 	struct bootfb fb; // struct bootfb
+	// ACPI RSDP location
+	uintptr_t rsdp;
 };
 
 #endif
