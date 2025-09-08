@@ -3,7 +3,9 @@ use arch::dev;
 use boot;
 use log;
 use rt;
-use strings;
+
+// Bootstrap CPU stack
+let @symbol("_kernel_stack_top") _kernel_stack_top: [*]u8;
 
 // Generic entry point
 @symbol("kmain") fn kmain(ctx: *boot::context) never;
@@ -23,12 +25,13 @@ export fn main(ctx: *boot::context) never = {
 	rt::do_init();
 
 	// x86_64 initialization
-	arch::init();
+	let self = arch::getcpu(0);
+	self.stack = &_kernel_stack_top: uintptr;
+	arch::bootstrap(self);
 
 	match (dev::acpi_init(ctx)) {
 	case let xsdp: *dev::xsdp =>
-		const oem = strings::fromascii(xsdp.oemid)!;
-		log::printfln("ACPI: R/XSDP @ {:x} via {}", xsdp, oem);
+		smp_init(xsdp);
 	case null =>
 		log::printfln("Warning: ACPI not available");
 	};

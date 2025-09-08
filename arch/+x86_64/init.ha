@@ -14,40 +14,57 @@ export type machflag = enum u64 {
 // Cache of detected machine features
 export let feat = machflag::NONE;
 
-// Initializes architecture-specific kernel state, prior to MMU initialization.
-export fn init() void = {
+// Initializes MSRs and other state for a given CPU.
+export fn bootstrap(cpu: *cpu) void = {
+	let cr4 = x86_64::rdcr4();
 	let cpuid = x86_64::cpuid_out { ... };
 	x86_64::cpuid(x86_64::CPUID_FEAT, &cpuid);
-	let cr4 = x86_64::rdcr4();
 
-	if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_SSE3 != 0) {
-		const cr0 = x86_64::rdcr0();
-		x86_64::wrcr0((cr0 & ~(1 << 2)) | 1 << 1);
-		feat |= machflag::SSE;
-	} else {
-		log::println("Warning: SSE is not available");
+	if (cpu == &cpus[0]) {
+		// Only perform feature detection on the bootstrap processor
+		if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_SSE3 != 0) {
+			feat |= machflag::SSE;
+		} else {
+			log::println("Warning: SSE is not available");
+		};
+
+		if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_PCID != 0) {
+			feat |= machflag::PCID;
+		} else {
+			log::println("Warning: PCID is not available");
+		};
+
+		init_tsc();
+		log::printfln("TSC measured at {} MHz", tsc_rate / 1000000);
 	};
 
 	// Enable SSE
 	if (feat & machflag::SSE != 0) {
+		const cr0 = x86_64::rdcr0();
+		x86_64::wrcr0((cr0 & ~(1 << 2)) | 1 << 1);
 		cr4 |= x86_64::CR4_OSFXSR | x86_64::CR4_OSXMMEXCPT;
 	};
 
 	// Enable PCID
-	if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_PCID != 0) {
-		feat |= machflag::PCID;
+	if (feat & machflag::PCID != 0) {
 		cr4 |= x86_64::CR4_PCIDE;
-	} else {
-		log::println("Warning: PCID is not available");
 	};
+
 	cr4 &= ~x86_64::CR4_TSD; // Allow rdtsc from userspace
 	x86_64::wrcr4(cr4);
 
-	init_tsc();
-	log::printfln("TSC measured at {} MHz", tsc_rate / 1000000);
+	init_idt(cpu);
+	init_gdt(cpu);
+	init_tss(cpu, cpu.stack);
 
-	init_idt();
-	init_cpu(0);
+	x86_64::lgdt(&cpu.gdt, NGDT);
+	x86_64::ltr(SEG_TSS: u16 << 3);
+
+	x86_64::lseg(SEG_KDATA: u16 << 3);
+	x86_64::lidt(&cpu.idt);
+
+	x86_64::wrmsr(x86_64::MSR_IA32_KERNEL_GS_BASE, cpu: uintptr: u64);
+	x86_64::swapgs();
 
 	let efer = x86_64::rdmsr(x86_64::MSR_EFER);
 	efer |= 1; // Enable SCE

@@ -50,7 +50,7 @@ SECTIONS {
 
 		. = ALIGN(4K);
 		_kernel_stack_bottom = .;
-		. += 65536;
+		. += 32768;
 		_kernel_stack_top = .;
 	} :data
 
