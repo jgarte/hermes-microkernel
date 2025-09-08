@@ -1,9 +1,8 @@
 ROOT=../../
 include $(ROOT)/mk/conf.mk
 all: boot$(EFI_ARCH).efi
-include $(ROOT)/vendor/zlib.mk
 
-CFLAGS=-ffreestanding -Iinclude/ -I$(ZLIB_DIR) \
+CFLAGS=-ffreestanding -Iinclude/ \
        -Wall -Wextra -Wpedantic -Werror
 LDFLAGS=-nostdlib -Wl,-dll -shared -Wl,--subsystem,10 -e efi_main
 

@@ -1,6 +1,8 @@
 /hermes
+/hermes-test
 /target
 /config.mk
+*.gz
 *.o
 *.a
 *.efi
