@@ -28,5 +28,6 @@ export fn kmain(ctx: *boot::context) never = {
 			i, mod.phys, mod.length);
 	};
 
+	log::println("Nothing else to do yet...");
 	for (true) void;
 };
