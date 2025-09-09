@@ -100,24 +100,24 @@ export fn kernel_tophys(ptr: nullable *opaque) uintptr = {
 	return phys;
 };
 
-// Maps a range of physical addresses in the kernel's address space for MMIO
-// (i.e. with the cache disabled), returning a virtual address. These mappings
-// are permanent and cannot be reclaimed.
-export fn kernel_map_mmio(
+// Maps a range of physical addresses in the kernel's address space, returning a
+// virtual address. These mappings are permanent and cannot be reclaimed.
+export fn kernel_mmap(
 	phys: uintptr,
 	length: size,
+	flags: pte,
 ) uintptr = {
 	const kpml4 = kernel_tophys(kernel_pml4);
-	const pte_flag = pte::P | pte::G | pte::W | pte::PCD | pte::PWT;
+	flags |= pte::P | pte::G | pte::W;
 	const vaddr = kernel_brk;
 	for (let n = 0z; n < length; n += PAGESIZE) {
 		let ent = match (getpte(kpml4, kernel_brk)) {
 		case let e: *pte =>
 			yield e;
 		case null =>
-			abort("kernel_map_mmio: kernel address space exhausted");
+			abort("kernel_map: kernel address space exhausted");
 		};
-		*ent = pte_flag | phys;
+		*ent = flags | phys;
 		phys += UPAGESIZE;
 		kernel_brk += UPAGESIZE;
 	};

@@ -35,6 +35,7 @@ fn smp_init(ahci: *dev::xsdp) void = {
 
 fn smp_initcpu(n: int, lapic: *dev::madt_lapic) void = {
 	// Touch up the bootstrap processor
+	// XXX: Can the BSP be something other than the 0th processor in ACPI?
 	if (n == 0) {
 		let cpu = arch::getcpu(n);
 		cpu.id = lapic.proc_id;
@@ -53,5 +54,7 @@ fn smp_initcpu(n: int, lapic: *dev::madt_lapic) void = {
 	let cpu = arch::getcpu(n);
 	cpu.id = lapic.proc_id;
 	cpu.lapic = lapic.apic_id;
+	// TODO: Allocate a stack
+
 	// TODO: Boot that sucker up
 };

@@ -1,4 +1,5 @@
 use arch;
+use arch::x86_64::{pte};
 use log;
 
 export type madt_header = struct @packed {
@@ -59,9 +60,10 @@ let lapic: *[*]u32 = null: *[*]u32;
 
 // Initializes the local APIC driver from an MADT header.
 export fn init_lapic(madt: *madt) void = {
-	lapic = arch::kernel_map_mmio(
+	lapic = arch::kernel_mmap(
 		madt.lapic_addr: uintptr,
-		arch::PAGESIZE): *[*]u32;
+		arch::PAGESIZE,
+		pte::PCD | pte::PWT): *[*]u32;
 	log::printfln("Mapped LAPIC at {:x}", lapic);
 };
 
