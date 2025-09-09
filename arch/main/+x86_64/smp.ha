@@ -26,6 +26,7 @@ fn smp_init(ahci: *dev::xsdp) void = {
 			const entry = entry: *dev::madt_lapic;
 			log::printfln("SMP: Found processor ID {} => LAPIC {}",
 				entry.proc_id, entry.apic_id);
+			smp_initcpu(ncpu, entry);
 			ncpu += 1;
 		case => void;
 		};
@@ -38,7 +39,7 @@ fn smp_initcpu(n: int, lapic: *dev::madt_lapic) void = {
 		let cpu = arch::getcpu(n);
 		cpu.id = lapic.proc_id;
 		cpu.lapic = lapic.apic_id;
-		// TODO: Configure APIC?
+		assert(dev::lapic_read(dev::APIC_IDR) == cpu.lapic);
 		return;
 	};
 

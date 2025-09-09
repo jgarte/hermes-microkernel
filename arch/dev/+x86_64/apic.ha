@@ -55,10 +55,24 @@ export type madt_ioapic = struct @packed {
 };
 
 // Kernel virtual address of LAPIC data.
-let lapic: uintptr = 0;
+let lapic: *[*]u32 = null: *[*]u32;
 
 // Initializes the local APIC driver from an MADT header.
 export fn init_lapic(madt: *madt) void = {
-	lapic = arch::kernel_map_mmio(madt.lapic_addr: uintptr, arch::PAGESIZE);
+	lapic = arch::kernel_map_mmio(
+		madt.lapic_addr: uintptr,
+		arch::PAGESIZE): *[*]u32;
 	log::printfln("Mapped LAPIC at {:x}", lapic);
+};
+
+// Reads a register from the LAPIC.
+export fn lapic_read(reg: u32) u32 = {
+	assert(lapic != null, "lapic_read: LAPIC not initialized");
+	return lapic[reg / size(u32)];
+};
+
+// Writes a register to the LAPIC.
+export fn lapic_write(reg: u32, val: u32) void = {
+	assert(lapic != null, "lapic_write: LAPIC not initialized");
+	lapic[reg / size(u32)] = val;
 };
