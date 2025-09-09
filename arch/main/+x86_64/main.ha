@@ -14,17 +14,22 @@ let @symbol("_kernel_stack_top") _kernel_stack_top: [*]u8;
 export fn main(ctx: *boot::context) never = {
 	static let serial = dev::serial_logger { ... };
 	dev::serial_init(&serial, dev::COM1);
-
 	// TODO: Set up VGA logger as well?
 
-	arch::init_pic();
-
+	// Initialize the MMU as early as possible so we can rely on a sane
+	// kernel address space
 	ctx = arch::mmu_init(ctx);
 
 	// Run @init functions
+	//
+	// These can rely on the memory map being sane but not on anything else
+	// being initialized.
 	rt::do_init();
 
-	// x86_64 initialization
+	// x86_64 global state initialization
+	arch::init_pic();
+
+	// Bootstrap CPU initialization
 	let self = arch::getcpu(0);
 	self.stack = &_kernel_stack_top: uintptr;
 	arch::bootstrap(self);
