@@ -1,3 +1,6 @@
+use arch;
+use log;
+
 export type madt_header = struct @packed {
 	sdt_header,
 	lapic_addr: u32,
@@ -49,4 +52,13 @@ export type madt_ioapic = struct @packed {
 	_: u8,
 	addr: u32,
 	gsib: u32,
+};
+
+// Kernel virtual address of LAPIC data.
+let lapic: uintptr = 0;
+
+// Initializes the local APIC driver from an MADT header.
+export fn init_lapic(madt: *madt) void = {
+	lapic = arch::kernel_map_mmio(madt.lapic_addr: uintptr, arch::PAGESIZE);
+	log::printfln("Mapped LAPIC at {:x}", lapic);
 };

@@ -12,6 +12,8 @@ fn smp_init(ahci: *dev::xsdp) void = {
 		return;
 	};
 
+	dev::init_lapic(madt);
+
 	let ncpu = 0;
 	const reclen = madt.length - size(dev::madt_header);
 	const records = madt.records[..reclen];

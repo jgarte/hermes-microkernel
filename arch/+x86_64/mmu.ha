@@ -25,8 +25,15 @@ let kernel_pt: *pt = null: *pt;
 let @symbol("_kernel_start") kernel_start: u8;
 let @symbol("_kernel_end") kernel_end: u8;
 
+let @symbol("_kernel_brk") _kernel_brk: [*]u8;
+let kernel_brk: uintptr = 0;
+def KERNEL_GUARD: uintptr = UPAGESIZE * 2;
+
 // Initialize MMU-related data structures.
 export fn mmu_init(bootctx: *boot::context) *boot::context = {
+	kernel_brk = &_kernel_brk: uintptr + KERNEL_GUARD;
+	assert(kernel_brk % UPAGESIZE == 0);
+
 	// Fetch kernel page tables from bootloader
 	kernel_pml4_phys = x86_64::rdcr3(): uintptr;
 	kernel_pml4 = phys_tokernel(kernel_pml4_phys): *pml4;
@@ -91,6 +98,31 @@ export fn kernel_tophys(ptr: nullable *opaque) uintptr = {
 	const phys = (kernel_pt[pti] & ~(0x7ff | (1 << 63))): uintptr;
 	assert(phys != 0);
 	return phys;
+};
+
+// Maps a range of physical addresses in the kernel's address space for MMIO
+// (i.e. with the cache disabled), returning a virtual address. These mappings
+// are permanent and cannot be reclaimed.
+export fn kernel_map_mmio(
+	phys: uintptr,
+	length: size,
+) uintptr = {
+	const kpml4 = kernel_tophys(kernel_pml4);
+	const pte_flag = pte::P | pte::G | pte::W | pte::PCD | pte::PWT;
+	const vaddr = kernel_brk;
+	for (let n = 0z; n < length; n += PAGESIZE) {
+		let ent = match (getpte(kpml4, kernel_brk)) {
+		case let e: *pte =>
+			yield e;
+		case null =>
+			abort("kernel_map_mmio: kernel address space exhausted");
+		};
+		*ent = pte_flag | phys;
+		phys += UPAGESIZE;
+		kernel_brk += UPAGESIZE;
+	};
+	kernel_brk += KERNEL_GUARD;
+	return vaddr;
 };
 
 // Gets the PML4 entry associated with a virtual address in this PML4.
