@@ -125,6 +125,6 @@ nographic-gdb: $(QEMU_TARGETS)
 		-serial stdio
 
 gdbc:
-	gdb-multiarch -x gdb.cmd
+	gdb -x gdb.cmd
 
 .PHONY: run nographic gdb nographic-gdb gdbc
