@@ -108,10 +108,9 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 export fn ap_main() void = {
 	let cpu = arch::getcpu(ap_booting);
 	arch::bootstrap(cpu);
+	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
 
 	log::printfln("SMP: Hello from AP {}! Nothing to do, idling", cpu.id);
 
-	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
-
-	for (true) void;
+	x86_64::halt();
 };

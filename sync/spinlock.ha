@@ -12,7 +12,7 @@ export def SPINLOCK_INIT = spinlock { ... };
 // Acquires a [[spinlock]].
 export fn acquire(lock: *spinlock) void = {
 	// TODO: Detect deadlocks?
-	const ticket = atomic::addu64(&lock.ticket, 1, memorder::SEQ_CST);
+	const ticket = atomic::addu64(&lock.ticket, 1, memorder::SEQ_CST) - 1;
 	for (let i = 0z; lock.turn != ticket; i += 1) {
 		void;
 	};
