@@ -79,10 +79,6 @@ ap_premain:
 	mov %ax, %gs
 	mov %ax, %ss
 
-	pop %rdi
-	pop %rsi
-	pop %rdx
-
 	movq $arch.main.ap_stack_base, %rax
 	movq (%rax), %rsp
 
