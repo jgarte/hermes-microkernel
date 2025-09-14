@@ -7,25 +7,80 @@ use atomic::{memorder};
 use boot;
 use log;
 
+export fn ap_main() void = {
+	let cpu = ap_booting;
+	arch::bootstrap(cpu);
+	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
+
+	log::printfln("SMP: Hello from AP {}! Nothing to do, idling", cpu.id);
+
+	x86_64::halt();
+};
+
 def AP_STARTUP_ADDR: uintptr = 0;
+
 export let ap_stack_base: uintptr = 0;
 let @symbol("_ap_bootstrap_start") ap_bootstrap_start: [*]u8;
 let @symbol("_ap_bootstrap_end") ap_bootstrap_end: [*]u8;
 let @symbol("_ap_bootstrap_pml4") ap_bootstrap_pml4: [*]u8;
-let ap_booting = 0; // TODO: Replace me with cpuid
-let ap_lock = 0u64;
 
-fn smp_wait(msec: u64) void = {
-	const base = arch::rdtsc();
-	const deadline = base + (arch::tsc_rate / 1000) * msec;
-	for (arch::rdtsc() < deadline) void;
-};
+let ap_lock = 0u64;
+let ap_booting = null: *arch::cpu;
 
 fn bootstrap_addr(addr: *opaque) *opaque = {
 	// Convert addresses relative to the bootstrap payload in the kernel
 	// image to addresses relative to AP_STARTUP_ADDR
 	const ptr = addr: uintptr;
 	return (ptr - &ap_bootstrap_start: uintptr + AP_STARTUP_ADDR): *opaque;
+};
+
+fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
+	// Touch up the bootstrap processor with details from ACPI
+	// XXX: Can the BSP be something other than the 0th processor in ACPI?
+	if (n == 0) {
+		let cpu = arch::getcpu(n);
+		cpu.id = lapic.proc_id;
+		cpu.lapic = lapic.apic_id;
+		assert(dev::lapic_read(dev::APIC_IDR) == cpu.lapic);
+		return;
+	};
+
+	// Configure secondary processor
+	if (n >= arch::MAX_CPU) {
+		log::printfln("Warning: not enabling processor {}:{} (too many CPUs)",
+			n, lapic.proc_id);
+		return;
+	};
+
+	let cpu = arch::getcpu(n);
+	cpu.id = lapic.proc_id;
+	cpu.lapic = lapic.apic_id;
+	cpu.stack = earlyalloc(ctx, arch::KERNEL_STACK_SIZE)
+		+ arch::KERNEL_STACK_SIZE: uintptr;
+	ap_stack_base = cpu.stack;
+
+	// Boot up the AP
+	let bootstrap_pml4 = bootstrap_addr(&ap_bootstrap_pml4): *u32;
+	*bootstrap_pml4 = arch::kernel_pml4_phys: u32;
+
+	log::printfln("SMP: Booting up AP {}...", cpu.id);
+	ap_booting = cpu;
+	ap_lock = 0;
+
+	// Send INIT
+	dev::lapic_send_ipi(cpu.lapic, 0x4500);
+	smp_wait(10);
+	// Send SIPI
+	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
+		(AP_STARTUP_ADDR / arch::PAGESIZE): u32);
+
+	for (atomic::loadu64(&ap_lock, memorder::SEQ_CST) == 0) void;
+};
+
+fn smp_wait(msec: u64) void = {
+	const base = arch::rdtsc();
+	const deadline = base + (arch::tsc_rate / 1000) * msec;
+	for (arch::rdtsc() < deadline) void;
 };
 
 fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
@@ -60,57 +115,4 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 		case => void;
 		};
 	};
-};
-
-fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
-	// Touch up the bootstrap processor
-	// XXX: Can the BSP be something other than the 0th processor in ACPI?
-	if (n == 0) {
-		let cpu = arch::getcpu(n);
-		cpu.id = lapic.proc_id;
-		cpu.lapic = lapic.apic_id;
-		assert(dev::lapic_read(dev::APIC_IDR) == cpu.lapic);
-		return;
-	};
-
-	// Configure secondary processor
-	if (n >= arch::MAX_CPU) {
-		log::printfln("Warning: not enabling processor {}:{} (too many CPUs)",
-			n, lapic.proc_id);
-		return;
-	};
-
-	let cpu = arch::getcpu(n);
-	cpu.id = lapic.proc_id;
-	cpu.lapic = lapic.apic_id;
-	cpu.stack = earlyalloc(ctx, arch::KERNEL_STACK_SIZE)
-		+ arch::KERNEL_STACK_SIZE: uintptr;
-	ap_stack_base = cpu.stack;
-
-	// Boot up the AP
-	let bootstrap_pml4 = bootstrap_addr(&ap_bootstrap_pml4): *u32;
-	*bootstrap_pml4 = arch::kernel_pml4_phys: u32;
-
-	log::printfln("SMP: Booting up AP {}...", cpu.id);
-	ap_booting = n;
-	ap_lock = 0;
-
-	// Send INIT
-	dev::lapic_send_ipi(cpu.lapic, 0x4500);
-	smp_wait(10);
-	// Send SIPI
-	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
-		(AP_STARTUP_ADDR / arch::PAGESIZE): u32);
-
-	for (atomic::loadu64(&ap_lock, memorder::SEQ_CST) == 0) void;
-};
-
-export fn ap_main() void = {
-	let cpu = arch::getcpu(ap_booting);
-	arch::bootstrap(cpu);
-	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
-
-	log::printfln("SMP: Hello from AP {}! Nothing to do, idling", cpu.id);
-
-	x86_64::halt();
 };
