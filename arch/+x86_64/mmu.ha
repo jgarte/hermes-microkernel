@@ -16,8 +16,8 @@ export def IDENT_START: uintptr = 0xFFFFFF8000000000: uintptr;
 export def IDENT_SIZE: size = IDENT_PDS * 1024 * 1024 * 1024;
 export def IDENT_END: uintptr = IDENT_START + IDENT_SIZE: uintptr;
 
-let kernel_pml4: *pml4 = null: *pml4;
-let kernel_pml4_phys: uintptr = 0;
+export let kernel_pml4: *pml4 = null: *pml4;
+export let kernel_pml4_phys: uintptr = 0;
 let kernel_pdpt: *pdpt = null: *pdpt;
 let kernel_pdpt_phys: uintptr = 0;
 let kernel_pt: *pt = null: *pt;
@@ -38,9 +38,9 @@ export fn mmu_init(bootctx: *boot::context) *boot::context = {
 	kernel_pml4_phys = x86_64::rdcr3(): uintptr;
 	kernel_pml4 = phys_tokernel(kernel_pml4_phys): *pml4;
 
-	// Unmap lower half
-	const low = getpml4e(kernel_pml4_phys, 0);
-	*low &= ~pml4e::P;
+	// TODO: Unmap lower half
+	// const low = getpml4e(kernel_pml4_phys, 0);
+	// *low &= ~pml4e::P;
 
 	x86_64::wrcr3(kernel_pml4_phys);
 
@@ -105,13 +105,16 @@ export fn kernel_tophys(ptr: nullable *opaque) uintptr = {
 export fn kernel_mmap(
 	phys: uintptr,
 	length: size,
-	flags: pte,
+	mmio: bool = false,
 ) uintptr = {
-	const kpml4 = kernel_tophys(kernel_pml4);
-	flags |= pte::P | pte::G | pte::W;
+	let flags = pte::P | pte::G | pte::W;
+	if (mmio) {
+		flags |= pte::PCD | pte::PWT;
+	};
+
 	const vaddr = kernel_brk;
 	for (let n = 0z; n < length; n += PAGESIZE) {
-		let ent = match (getpte(kpml4, kernel_brk)) {
+		let ent = match (getpte(kernel_pml4_phys, kernel_brk)) {
 		case let e: *pte =>
 			yield e;
 		case null =>

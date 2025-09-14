@@ -63,7 +63,7 @@ export fn init_lapic(madt: *madt) void = {
 	lapic = arch::kernel_mmap(
 		madt.lapic_addr: uintptr,
 		arch::PAGESIZE,
-		pte::PCD | pte::PWT): *[*]u32;
+		true): *[*]u32;
 	log::printfln("Mapped LAPIC at {:x}", lapic);
 };
 
@@ -77,4 +77,11 @@ export fn lapic_read(reg: u32) u32 = {
 export fn lapic_write(reg: u32, val: u32) void = {
 	assert(lapic != null, "lapic_write: LAPIC not initialized");
 	lapic[reg / size(u32)] = val;
+};
+
+// Sends an inter-process interrupt to another CPU.
+export fn lapic_send_ipi(targ_lapic_id: u32, val: u32) void = {
+	lapic_write(APIC_ICR_HI, targ_lapic_id << 24);
+	lapic_write(APIC_ICR_LO, val);
+	for (lapic_read(APIC_ICR_LO) & 1 << 12 != 0) void;
 };

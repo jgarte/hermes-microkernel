@@ -1,3 +1,9 @@
+# SMP bootstrap
+arch/main/+x86_64/ap_bootstrap.o: arch/main/+x86_64/ap_bootstrap.S
+	$(AS) -o $@ $<
+
+hermes: arch/main/+x86_64/ap_bootstrap.o
+
 # Legacy boot support
 ifeq ($(ENABLE_LEGACY),1)
 
@@ -81,6 +87,8 @@ include $(ROOT)/mk/iso.mk
 # qemu targets
 QEMUARGS=$(QEMUFLAGS) -m 1G -no-reboot -no-shutdown -smp 4
 
+#QEMUARGS+=-d int,cpu_reset
+
 ifeq ($(PREFER_EFI),0)
 
 QEMUARGS+=\
@@ -117,6 +125,6 @@ nographic-gdb: $(QEMU_TARGETS)
 		-serial stdio
 
 gdbc:
-	gdb -x gdb.cmd
+	gdb-multiarch -x gdb.cmd
 
 .PHONY: run nographic gdb nographic-gdb gdbc

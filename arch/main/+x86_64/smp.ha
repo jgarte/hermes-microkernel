@@ -1,9 +1,34 @@
 use arch;
 use arch::dev;
 use arch::dev::{madt_entry_type};
+use arch::x86_64;
+use atomic;
+use atomic::{memorder};
+use boot;
 use log;
 
-fn smp_init(ahci: *dev::xsdp) void = {
+def AP_STARTUP_ADDR: uintptr = 0;
+export let ap_stack_base: uintptr = 0;
+let @symbol("_ap_bootstrap_start") ap_bootstrap_start: [*]u8;
+let @symbol("_ap_bootstrap_end") ap_bootstrap_end: [*]u8;
+let @symbol("_ap_bootstrap_pml4") ap_bootstrap_pml4: [*]u8;
+let ap_booting = 0; // TODO: Replace me with cpuid
+let ap_lock = 0u64;
+
+fn smp_wait(msec: u64) void = {
+	const base = arch::rdtsc();
+	const deadline = base + (arch::tsc_rate / 1000) * msec;
+	for (arch::rdtsc() < deadline) void;
+};
+
+fn bootstrap_addr(addr: *opaque) *opaque = {
+	// Convert addresses relative to the bootstrap payload in the kernel
+	// image to addresses relative to AP_STARTUP_ADDR
+	const ptr = addr: uintptr;
+	return (ptr - &ap_bootstrap_start: uintptr + AP_STARTUP_ADDR): *opaque;
+};
+
+fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 	const madt = match (dev::acpi_find_table(ahci, dev::MADT_SIG)) {
 	case let sdt: *dev::sdt_header =>
 		yield sdt: *dev::madt;
@@ -13,6 +38,10 @@ fn smp_init(ahci: *dev::xsdp) void = {
 	};
 
 	dev::init_lapic(madt);
+
+	let ap_startup_code = AP_STARTUP_ADDR: *[*]u8;
+	const ap_bootstrap_len = (&ap_bootstrap_end: uintptr - &ap_bootstrap_start: uintptr): size;
+	ap_startup_code[..ap_bootstrap_len] = ap_bootstrap_start[..ap_bootstrap_len];
 
 	let ncpu = 0;
 	const reclen = madt.length - size(dev::madt_header);
@@ -26,14 +55,14 @@ fn smp_init(ahci: *dev::xsdp) void = {
 			const entry = entry: *dev::madt_lapic;
 			log::printfln("SMP: Found processor ID {} => LAPIC {}",
 				entry.proc_id, entry.apic_id);
-			smp_initcpu(ncpu, entry);
+			smp_initcpu(ctx, ncpu, entry);
 			ncpu += 1;
 		case => void;
 		};
 	};
 };
 
-fn smp_initcpu(n: int, lapic: *dev::madt_lapic) void = {
+fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 	// Touch up the bootstrap processor
 	// XXX: Can the BSP be something other than the 0th processor in ACPI?
 	if (n == 0) {
@@ -54,7 +83,35 @@ fn smp_initcpu(n: int, lapic: *dev::madt_lapic) void = {
 	let cpu = arch::getcpu(n);
 	cpu.id = lapic.proc_id;
 	cpu.lapic = lapic.apic_id;
-	// TODO: Allocate a stack
+	cpu.stack = earlyalloc(ctx, arch::KERNEL_STACK_SIZE)
+		+ arch::KERNEL_STACK_SIZE: uintptr;
+	ap_stack_base = cpu.stack;
 
-	// TODO: Boot that sucker up
+	// Boot up the AP
+	let bootstrap_pml4 = bootstrap_addr(&ap_bootstrap_pml4): *u32;
+	*bootstrap_pml4 = arch::kernel_pml4_phys: u32;
+
+	log::printfln("SMP: Booting up AP {}...", cpu.id);
+	ap_booting = n;
+	ap_lock = 0;
+
+	// Send INIT
+	dev::lapic_send_ipi(cpu.lapic, 0x4500);
+	smp_wait(10);
+	// Send SIPI
+	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
+		(AP_STARTUP_ADDR / arch::PAGESIZE): u32);
+
+	for (atomic::loadu64(&ap_lock, memorder::SEQ_CST) == 0) void;
+};
+
+export fn ap_main() void = {
+	let cpu = arch::getcpu(ap_booting);
+	arch::bootstrap(cpu);
+
+	log::printfln("SMP: Hello from AP {}! Nothing to do, idling", cpu.id);
+
+	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
+
+	for (true) void;
 };

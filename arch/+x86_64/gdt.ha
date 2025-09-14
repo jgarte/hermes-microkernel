@@ -8,7 +8,7 @@ export def SEG_UCODE: u16 = 4;
 export def SEG_TSS: u16   = 5;
 
 // GDT size in words
-def NGDT: uint = 9;
+export def NGDT: uint = 9;
 
 fn init_gdt(cpu: *cpu) void = {
 	const code = seg::S | seg::P | seg::X | seg::L;

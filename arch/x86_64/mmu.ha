@@ -30,6 +30,8 @@ export type pde = enum uintptr {
 
 // Page table entry, maps up to 4KiB of memory
 export type pte = enum uintptr {
+	NULL = 0,
+
 	P = 1 << 0,
 	W = 1 << 1,
 	U = 1 << 2,
@@ -40,9 +42,6 @@ export type pte = enum uintptr {
 	PAT  = 1 << 7,
 	G = 1 << 8,
 	XD = 1 << 63,
-
-	// Kernel bits
-	COW = 1 << 8,
 };
 
 // Page map level four table.

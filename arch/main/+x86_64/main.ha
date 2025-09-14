@@ -37,7 +37,7 @@ export fn main(ctx: *boot::context) never = {
 	// SMP initialization, if appropriate
 	match (dev::acpi_init(ctx)) {
 	case let xsdp: *dev::xsdp =>
-		smp_init(xsdp);
+		smp_init(ctx, xsdp);
 	case null =>
 		log::printfln("Warning: ACPI not available");
 	};
