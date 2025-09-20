@@ -2,7 +2,7 @@ use arch::x86_64;
 use arch::x86_64::{PAGESIZE, UPAGESIZE, pte};
 use boot;
 use bytes;
-use elf;
+use format::elf;
 use rt;
 use strings;
 

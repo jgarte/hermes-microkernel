@@ -1,5 +1,5 @@
 use bytes;
-use elf;
+use format::elf;
 
 export type loader = struct {
 	header: *elf::header64,
