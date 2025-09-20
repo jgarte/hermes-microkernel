@@ -14,6 +14,9 @@ fn earlyalloc(ctx: *boot::context, length: size) uintptr = {
 		if (area.pages < npage) {
 			continue;
 		};
+		if (area.phys == 0) {
+			continue;
+		};
 		const phys = area.phys;
 		area.phys += length: uintptr;
 		area.pages -= npage: uint;
