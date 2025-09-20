@@ -40,6 +40,10 @@ export fn main(ctx: *boot::context) never = {
 		log::printfln("Warning: ACPI not available");
 	};
 
+	// SMP initialization relies on the lower half, so this is deferred
+	// until now:
+	mmu::unmap_lower_half();
+
 	// TODO: Configure PIT & timer interrupt
 
 	// Enter generic kernel

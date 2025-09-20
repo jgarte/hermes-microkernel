@@ -41,9 +41,6 @@ export fn init(bootctx: *boot::context) *boot::context = {
 	kernel_pml4_phys = x86_64::rdcr3(): uintptr;
 	kernel_pml4 = phys_tokernel(kernel_pml4_phys): *pml4;
 
-	// TODO: const low = getpml4e(kernel_pml4_phys, 0);
-	// *low &= ~pml4e::P;
-
 	x86_64::wrcr3(kernel_pml4_phys);
 
 	const pml4e = getpml4e(kernel_pml4_phys, &kernel_start: uintptr);
@@ -84,6 +81,12 @@ export fn init(bootctx: *boot::context) *boot::context = {
 	};
 
 	return bootctx;
+};
+
+// Unmaps the lower half of the kernel's address space.
+export fn unmap_lower_half() void = {
+	const low = getpml4e(kernel_pml4_phys, 0);
+	*low &= ~pml4e::P;
 };
 
 // Maps the kernel in the higher half of the given page table.
