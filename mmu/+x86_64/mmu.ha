@@ -16,6 +16,12 @@ export def IDENT_START: uintptr = 0xFFFFFF8000000000: uintptr;
 export def IDENT_SIZE: size = IDENT_PDS * 1024 * 1024 * 1024;
 export def IDENT_END: uintptr = IDENT_START + IDENT_SIZE: uintptr;
 
+// Mask to be applied to PT entries to mask out unsupported CPU features.
+export let pte_mask: pte = ~0: uintptr: pte;
+
+// Mask to be applied to PD entries to mask out unsupported CPU features.
+export let pde_mask: pde = ~0: uintptr: pde;
+
 export let kernel_pml4: *pml4 = null: *pml4;
 export let kernel_pml4_phys: uintptr = 0;
 let kernel_pdpt: *pdpt = null: *pdpt;
@@ -35,8 +41,7 @@ export fn init(bootctx: *boot::context) *boot::context = {
 	kernel_pml4_phys = x86_64::rdcr3(): uintptr;
 	kernel_pml4 = phys_tokernel(kernel_pml4_phys): *pml4;
 
-	// TODO: Unmap lower half
-	// const low = getpml4e(kernel_pml4_phys, 0);
+	// TODO: const low = getpml4e(kernel_pml4_phys, 0);
 	// *low &= ~pml4e::P;
 
 	x86_64::wrcr3(kernel_pml4_phys);
@@ -65,6 +70,18 @@ export fn init(bootctx: *boot::context) *boot::context = {
 
 	let mods = &bootctx.mods: *types::slice;
 	mods.data = phys_tokernel(mods.data: uintptr);
+
+	// Finish mmu-related initialization
+	let cpuid = x86_64::cpuid_out { ... };
+	x86_64::cpuid(x86_64::CPUID_MISC_FEAT, &cpuid);
+	if (cpuid.edx & (1 << 20) == 0) {
+		pte_mask = ~pte::XD;
+		pde_mask = ~pde::XD;
+	} else {
+		let efer = x86_64::rdmsr(x86_64::MSR_EFER);
+		efer |= 1 << 11; // Enable NX
+		x86_64::wrmsr(x86_64::MSR_EFER, efer);
+	};
 
 	return bootctx;
 };

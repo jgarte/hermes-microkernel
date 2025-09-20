@@ -1,7 +1,7 @@
 export fn rdcr0() u64;
 export fn wrcr0(val: u64) void;
 export fn rdcr2() u64;
-export fn rdcr3() u64;
+export fn rdcr3() uintptr;
 export fn wrcr3(addr: uintptr) void;
 export fn rdcr4() u64;
 export fn wrcr4(val: u64) void;

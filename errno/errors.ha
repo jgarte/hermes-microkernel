@@ -12,3 +12,12 @@ export def EINVALID: errno = 3;
 
 // An invalid capability address was used.
 export def EINVALCADDR: errno = 4;
+
+// A parameter exceeds the permissible range.
+export def ERANGE: errno = 5;
+
+// A resource already exists at the given address.
+export def EEXIST: errno = 6;
+
+// A required resource does not exist.
+export def ENOENT: errno = 7;

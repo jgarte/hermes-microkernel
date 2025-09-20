@@ -1,8 +1,10 @@
+use arch;
 use arch::x86_64;
+use arch::x86_64::{pml4e, pdpte, pde, pte};
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{errno, EWRONGTYPE};
+use errno::{errno, EWRONGTYPE, EINVALID, ERANGE, EEXIST, ENOENT};
 use mmu;
 
 export type vspace = struct {
@@ -10,16 +12,19 @@ export type vspace = struct {
 	pml4: uintptr,
 };
 
-static assert(size(vspace) <= size(caps::cslot));
-
-fn vspace_open(cap: *caps::capability) ((*vspace, *x86_64::pml4) | errno) = {
-	if (!caps::istype(cap, ctype::VSPACE)) {
-		return EWRONGTYPE;
-	};
-	const cap = cap: *vspace;
-	const table = mmu::phys_tokernel(cap.pml4): *x86_64::pml4;
-	return (cap, table);
+// VSpace mapping flags.
+export type map_flag = enum u64 {
+	// Generic
+	W = 1 << 0,	// Write
+	X = 1 << 1,	// Execute
+	A = 1 << 2,	// Accessed
+	D = 1 << 3,	// Dirty
+	// Arch-specific
+	PWT = 1 << 16,	// Page write through
+	PCD = 1 << 17,	// Page cache disable
 };
+
+static assert(size(vspace) <= size(caps::cslot));
 
 // Allocates a vspace.
 export fn vspace_init(
@@ -35,4 +40,123 @@ export fn vspace_init(
 		pml4 = phys,
 	};
 	return cslot;
+};
+
+// Maps a page or page table into this address space.
+export fn vspace_map(
+	cap: *caps::capability,
+	vaddr: uintptr,
+	object: *caps::capability,
+	flags: map_flag,
+) (void | errno) = {
+	const vspace = vspace_open(cap)?;
+
+	const ct = caps::get_type(object);
+	if (vaddr >= mmu::IDENT_START) {
+		return ERANGE;
+	};
+	if (vaddr % mmu::UPAGESIZE != 0) {
+		return EINVALID;
+	};
+
+	const pml4i = vaddr >> 39;
+	const pdpti = vaddr >> 30 & 0x1FF;
+	const pdi = vaddr >> 21 & 0x1FF;
+	const pti = vaddr >> 12 & 0x1FF;
+
+	let pml4 = mmu::phys_tokernel(vspace.pml4): *x86_64::pml4;
+	if (pml4[pml4i] & pml4e::P != pml4e::P) {
+		if (ct != ctype::PDPT) {
+			return ENOENT;
+		};
+		const pdpt = object: *pdpt;
+		if (pdpt.pml4 != 0) {
+			return EEXIST;
+		};
+		pml4[pml4i] = pdpt.phys | pml4e::P | pml4e::U | pml4e::W;
+		pdpt.vaddr = vaddr;
+		pdpt.pml4 = vspace.pml4;
+		return;
+	};
+
+	const pdptphys = (pml4[pml4i] & ~0x7FF): uintptr;
+	let pdpt = mmu::phys_tokernel(pdptphys): *x86_64::pdpt;
+	if (pdpt[pdpti] & pdpte::P != pdpte::P) {
+		if (ct != ctype::PD) {
+			return ENOENT;
+		};
+		const pd = object: *pd;
+		if (pd.pml4 != 0) {
+			return EEXIST;
+		};
+		pdpt[pdpti] = pd.phys | pdpte::P | pdpte::U | pdpte::W;
+		pd.vaddr = vaddr;
+		pd.pml4 = vspace.pml4;
+		return;
+	};
+
+	const pdphys = (pdpt[pdpti] & ~0x7FF): uintptr;
+	let pd = mmu::phys_tokernel(pdphys): *x86_64::pd;
+	if (pd[pdi] & pde::P != pde::P) {
+		if (ct != ctype::PT) {
+			return ENOENT;
+		};
+		const pt = object: *pt;
+		if (pt.pml4 != 0) {
+			return EEXIST;
+		};
+		const pde = pt.phys | pde::P | pde::U | pde::W;
+		pd[pdi] = pde & mmu::pde_mask;
+		pt.vaddr = vaddr;
+		pt.pml4 = vspace.pml4;
+		return;
+	};
+
+	if (ct != ctype::PAGE) {
+		return EINVALID;
+	};
+
+	const page = object: *page;
+	if (page.pml4 != 0) {
+		return EEXIST;
+	};
+
+	const ptphys = (pd[pdi] & ~0x7FF): uintptr;
+	let pt = mmu::phys_tokernel(ptphys): *x86_64::pt;
+	const pte = page.phys | pte::P | map_flag_to_pte(flags);
+	pt[pti] = pte & mmu::pte_mask;
+	page.pml4 = vspace.pml4;
+	page.vaddr = vaddr;
+	// TODO: Use invpcid instead of invalidating the whole TLB for this page
+	mmu::invalidate(vaddr);
+};
+
+fn vspace_open(cap: *caps::capability) (*vspace | errno) = {
+	if (!caps::istype(cap, ctype::VSPACE)) {
+		return EWRONGTYPE;
+	};
+	return cap: *vspace;
+};
+
+fn map_flag_to_pte(flags: map_flag) pte = {
+	let ent: pte = 0;
+	if (flags & map_flag::W != 0) {
+		ent |= pte::W;
+	};
+	if (flags & map_flag::X == 0) {
+		ent |= pte::XD;
+	};
+	if (flags & map_flag::A == 0) {
+		ent |= pte::A;
+	};
+	if (flags & map_flag::D == 0) {
+		ent |= pte::D;
+	};
+	if (flags & map_flag::PWT == 0) {
+		ent |= pte::PWT;
+	};
+	if (flags & map_flag::PCD == 0) {
+		ent |= pte::PCD;
+	};
+	return ent & mmu::pte_mask;
 };

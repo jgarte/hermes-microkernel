@@ -7,21 +7,12 @@ use mmu;
 
 export type pdpt = struct {
 	caps::capability,
-	pdpt: uintptr,
+	phys: uintptr,
 	pml4: uintptr,
 	vaddr: uintptr,
 };
 
 static assert(size(pdpt) <= size(caps::cslot));
-
-fn pdpt_open(cap: *caps::capability) ((*pdpt, *x86_64::pdpt) | errno) = {
-	if (!caps::istype(cap, ctype::PDPT)) {
-		return EWRONGTYPE;
-	};
-	const cap = cap: *pdpt;
-	const table = mmu::phys_tokernel(cap.pdpt): *x86_64::pdpt;
-	return (cap, table);
-};
 
 // Allocates a PDPT (page directory pointer table).
 export fn pdpt_init(
@@ -34,7 +25,7 @@ export fn pdpt_init(
 	let cslot = cslot: *pdpt;
 	*cslot = pdpt {
 		header = ctype::PDPT,
-		pdpt = phys,
+		phys = phys,
 		pml4 = 0,
 		vaddr = 0,
 	};
