@@ -77,7 +77,6 @@ export fn bootstrap(cpu: *cpu) void = {
 	x86_64::wrmsr(x86_64::MSR_IA32_LSTAR, &syscall: uintptr: u64);
 
 	// Disable interrupts during syscalls
-	// TODO: Should we support kernel preemption?
 	x86_64::wrmsr(x86_64::MSR_IA32_FMASK, (1 << 8) | (1 << 9));
 
 	// TODO: This is wrong, we should set up the APIC on all CPUs including
