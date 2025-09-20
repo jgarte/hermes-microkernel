@@ -27,10 +27,8 @@ export fn memory_init_from_phys(
 	cslot: *caps::cslot,
 	phys: uintptr,
 	pages: uint,
-) (*caps::capability | errno) = {
-	if (pages <= 1) {
-		return EINVALID;
-	};
+) *caps::capability = {
+	assert(pages > 1, "memory_init_from_phys: not enough pages");
 
 	let cslot = cslot: *memory;
 	*cslot = memory {
