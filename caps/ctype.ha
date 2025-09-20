@@ -9,6 +9,10 @@ export fn ctype_str(ct: ctype) const str = {
 		return "CSPACE";
 	case ctype::VSPACE =>
 		return "VSPACE";
+	case ctype::TASK =>
+		return "TASK";
+	case ctype::PAGE =>
+		return "PAGE";
 	case =>
 		return arch_ctype_str(ct);
 	};

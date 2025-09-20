@@ -8,12 +8,12 @@ export type ctype = enum u8 {
 	CSPACE,
 	VSPACE,
 	TASK,
+	PAGE,
 
 	// Arch-specific
 	PDPT,
 	PD,
 	PT,
-	PAGE,
 };
 
 fn arch_ctype_str(ct: ctype) const str = {
@@ -24,8 +24,6 @@ fn arch_ctype_str(ct: ctype) const str = {
 		return "PD";
 	case ctype::PT =>
 		return "PT";
-	case ctype::PAGE =>
-		return "Page";
 	case =>
 		return "<unknown ctype>";
 	};

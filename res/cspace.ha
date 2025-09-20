@@ -39,7 +39,7 @@ export fn cspace_init(
 	const guardbits = 32 - radix;
 
 	const npage = cspace_pages_required(radix);
-	let phys = memory_alloc(mem, npage)?;
+	const phys = memory_alloc(mem, npage)?;
 	let slots = mmu::phys_tokernel(phys): *[*]caps::cslot;
 
 	let cslot = cslot: *cspace;
