@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // (c) Hare authors <https://harelang.org>
 
-use utf8;
+use format::utf8;
 
 // Passed to [[strings::sub]] to make the returned substring span to the end of
 // the original string.

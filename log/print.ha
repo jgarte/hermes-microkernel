@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // (c) Hare authors <https://harelang.org>
 
+use format::utf8;
 use strconv;
 use strings;
 use sync;
 use types;
-use utf8;
 
 let lock = sync::SPINLOCK_INIT;
 

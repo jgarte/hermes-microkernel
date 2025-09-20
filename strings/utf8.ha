@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // (c) Hare authors <https://harelang.org>
 
+use format::utf8;
 use types;
-use utf8;
 
 // Converts a byte slice into a string, but does not test if it is valid UTF-8.
 // This is faster than the safe equivalent, but if the string is not valid UTF-8
