@@ -3,7 +3,7 @@ use arch::{PAGESIZE, UPAGESIZE};
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{errno, EWRONGTYPE, ENOMEM};
+use errno::{errno, EWRONGTYPE, EINVALID, ENOMEM};
 use log;
 
 export type memory = struct {
@@ -27,8 +27,10 @@ export fn memory_init_from_phys(
 	cslot: *caps::cslot,
 	phys: uintptr,
 	pages: uint,
-) *caps::capability = {
-	assert(pages > 1); // TODO: Bubble up an error?
+) (*caps::capability | errno) = {
+	if (pages <= 1) {
+		return EINVALID;
+	};
 
 	let cslot = cslot: *memory;
 	*cslot = memory {
