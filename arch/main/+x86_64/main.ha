@@ -2,6 +2,7 @@ use arch;
 use arch::dev;
 use boot;
 use log;
+use mmu;
 use rt;
 
 // Bootstrap CPU stack
@@ -18,7 +19,7 @@ export fn main(ctx: *boot::context) never = {
 
 	// Initialize the MMU as early as possible so we can rely on a sane
 	// kernel address space
-	ctx = arch::mmu_init(ctx);
+	ctx = mmu::init(ctx);
 
 	// Run @init functions
 	//

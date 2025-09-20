@@ -7,8 +7,7 @@ use rt;
 use strings;
 
 fn load(image: *elf::header64) *kentry = {
-	assert(bytes::equal(image.e_ident[..len(elf::MAGIC)],
-			strings::toascii(elf::MAGIC)!),
+	assert(bytes::equal(image.e_ident[..len(elf::MAGIC)], elf::MAGIC),
 		"Kernel is not a valid ELF image");
 	assert(image.e_type == elf::elf_type::EXEC,
 		"Kernel is not an executable");

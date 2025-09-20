@@ -24,13 +24,10 @@ let kernel_pt: *pt = null: *pt;
 
 let @symbol("_kernel_start") kernel_start: u8;
 let @symbol("_kernel_end") kernel_end: u8;
-
 let @symbol("_kernel_brk") _kernel_brk: [*]u8;
-let kernel_brk: uintptr = 0;
-def KERNEL_GUARD: uintptr = UPAGESIZE * 2;
 
 // Initialize MMU-related data structures.
-export fn mmu_init(bootctx: *boot::context) *boot::context = {
+export fn init(bootctx: *boot::context) *boot::context = {
 	kernel_brk = &_kernel_brk: uintptr + KERNEL_GUARD;
 	assert(kernel_brk % UPAGESIZE == 0);
 
@@ -98,97 +95,4 @@ export fn kernel_tophys(ptr: nullable *opaque) uintptr = {
 	const phys = (kernel_pt[pti] & ~(0x7ff | (1 << 63))): uintptr;
 	assert(phys != 0);
 	return phys;
-};
-
-// Maps a range of physical addresses in the kernel's address space, returning a
-// virtual address. These mappings are permanent and cannot be reclaimed.
-export fn kernel_mmap(
-	phys: uintptr,
-	length: size,
-	mmio: bool = false,
-) uintptr = {
-	let flags = pte::P | pte::G | pte::W;
-	if (mmio) {
-		flags |= pte::PCD | pte::PWT;
-	};
-
-	const vaddr = kernel_brk;
-	for (let n = 0z; n < length; n += PAGESIZE) {
-		let ent = match (getpte(kernel_pml4_phys, kernel_brk)) {
-		case let e: *pte =>
-			yield e;
-		case null =>
-			abort("kernel_map: kernel address space exhausted");
-		};
-		*ent = flags | phys;
-		phys += UPAGESIZE;
-		kernel_brk += UPAGESIZE;
-	};
-	kernel_brk += KERNEL_GUARD;
-	return vaddr;
-};
-
-// Gets the PML4 entry associated with a virtual address in this PML4.
-export fn getpml4e(
-	table: uintptr,
-	vaddr: uintptr,
-) *pml4e = {
-	const pml4i = vaddr >> 39 & 0x1FF;
-	let pml4 = phys_tokernel(table): *pml4;
-	return &pml4[pml4i];
-};
-
-// Gets the PDPT entry associated with a virtual address in this PML4.
-export fn getpdpte(
-	table: uintptr,
-	vaddr: uintptr,
-) nullable *pdpte = {
-	const pdpti = vaddr >> 30 & 0x1FF;
-	let pml4 = getpml4e(table, vaddr);
-	if (*pml4 & pml4e::P == 0) {
-		return null;
-	};
-	const pdptphys = (*pml4 & ~0x7FF): uintptr;
-	let pdpt = phys_tokernel(pdptphys): *pdpt;
-	return &pdpt[pdpti];
-};
-
-// Gets the PD entry associated with a virtual address in this PML4.
-export fn getpde(
-	table: uintptr,
-	vaddr: uintptr,
-) nullable *pde = {
-	const pdi = vaddr >> 21 & 0x1FF;
-	let pdpt = match (getpdpte(table, vaddr)) {
-	case let pdpt: *pdpte =>
-		yield pdpt;
-	case null =>
-		return null;
-	};
-	if (*pdpt & pdpte::P == 0) {
-		return null;
-	};
-	const pdphys = (*pdpt & ~0x7FF): uintptr;
-	let pd = phys_tokernel(pdphys): *pd;
-	return &pd[pdi];
-};
-
-// Gets the PT entry associated with a virtual address in this PML4.
-export fn getpte(
-	table: uintptr,
-	vaddr: uintptr,
-) nullable *pte = {
-	const pti = vaddr >> 12 & 0x1FF;
-	let pd = match (getpde(table, vaddr)) {
-	case let pd: *pde =>
-		yield pd;
-	case null =>
-		return null;
-	};
-	if (*pd & pde::P == 0) {
-		return null;
-	};
-	const ptphys = (*pd & ~0x7FF): uintptr;
-	let pt = phys_tokernel(ptphys): *pt;
-	return &pt[pti];
 };

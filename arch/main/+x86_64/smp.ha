@@ -6,6 +6,7 @@ use atomic;
 use atomic::{memorder};
 use boot;
 use log;
+use mmu;
 
 export fn ap_main() void = {
 	let cpu = ap_booting;
@@ -61,7 +62,7 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 
 	// Boot up the AP
 	let bootstrap_pml4 = bootstrap_addr(&ap_bootstrap_pml4): *u32;
-	*bootstrap_pml4 = arch::kernel_pml4_phys: u32;
+	*bootstrap_pml4 = mmu::kernel_pml4_phys: u32;
 
 	log::printfln("SMP: Booting up AP {}...", cpu.id);
 	ap_booting = cpu;
@@ -72,7 +73,7 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 	smp_wait(10);
 	// Send SIPI
 	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
-		(AP_STARTUP_ADDR / arch::PAGESIZE): u32);
+		(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
 
 	for (atomic::loadu64(&ap_lock, memorder::SEQ_CST) == 0) void;
 };

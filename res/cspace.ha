@@ -1,8 +1,8 @@
-use arch;
-use arch::{PAGESIZE};
 use caps;
 use caps::{ctype};
 use errno::{errno, EINVALID};
+use mmu;
+use mmu::{PAGESIZE};
 
 export type cspace = struct {
 	caps::capability,
@@ -32,7 +32,7 @@ export fn cspace_init(
 
 	const npage = cspace_pages_required(radix);
 	let phys = memory_alloc(mem, npage)?;
-	let slots = arch::phys_tokernel(phys): *[*]caps::cslot;
+	let slots = mmu::phys_tokernel(phys): *[*]caps::cslot;
 
 	let cslot = cslot: *cspace;
 	*cslot = cspace {

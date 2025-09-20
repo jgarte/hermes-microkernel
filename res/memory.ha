@@ -1,10 +1,10 @@
-use arch;
-use arch::{PAGESIZE, UPAGESIZE};
 use bytes;
 use caps;
 use caps::{ctype};
 use errno::{errno, EWRONGTYPE, EINVALID, ENOMEM};
 use log;
+use mmu;
+use mmu::{PAGESIZE, UPAGESIZE};
 
 export type memory = struct {
 	caps::capability,
@@ -45,8 +45,8 @@ export fn memory_init_from_phys(
 	const bitmap_bytes =
 		if (pages % 8 == 0) pages / 8
 		else pages / 8 + 1;
-	let header = arch::phys_tokernel(phys): *memory_header;
-	let bitmap = arch::phys_tokernel(phys + size(memory_header)): *[*]u8;
+	let header = mmu::phys_tokernel(phys): *memory_header;
+	let bitmap = mmu::phys_tokernel(phys + size(memory_header)): *[*]u8;
 	let bitmap = bitmap[..bitmap_bytes];
 	bytes::zero(bitmap);
 	header.bitmap = bitmap;
@@ -106,7 +106,7 @@ export fn memory_alloc(
 	header.min_free_page = i + npage;
 
 	if (zero) {
-		let data = arch::phys_tokernel(base): *[*]u8;
+		let data = mmu::phys_tokernel(base): *[*]u8;
 		bytes::zero(data[..npage * PAGESIZE]);
 	};
 	return base;
@@ -117,6 +117,6 @@ fn memory_open(cap: *caps::capability) ((*memory, *memory_header) | errno) = {
 		return EWRONGTYPE;
 	};
 	const mem = cap: *memory;
-	const header = arch::phys_tokernel(mem.base): *memory_header;
+	const header = mmu::phys_tokernel(mem.base): *memory_header;
 	return (mem, header);
 };

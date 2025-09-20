@@ -1,12 +1,12 @@
-use arch;
 use boot;
 use boot::{mtype};
+use mmu;
 
 // Allocates and memory-maps pages of conventional memory directly from the boot
 // context memory map.
 fn earlyalloc(ctx: *boot::context, length: size) uintptr = {
-	assert(length % arch::PAGESIZE == 0);
-	const npage = length / arch::PAGESIZE;
+	assert(length % mmu::PAGESIZE == 0);
+	const npage = length / mmu::PAGESIZE;
 	for (let area &.. ctx.mmap) {
 		if (area.mtype != mtype::CONVENTIONAL) {
 			continue;
@@ -20,7 +20,7 @@ fn earlyalloc(ctx: *boot::context, length: size) uintptr = {
 		const phys = area.phys;
 		area.phys += length: uintptr;
 		area.pages -= npage: uint;
-		return arch::kernel_mmap(phys, length);
+		return mmu::kernel_mmap(phys, length);
 	};
 
 	abort("earlyalloc: out of memory");

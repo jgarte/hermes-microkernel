@@ -1,17 +1,17 @@
-use arch;
-use arch::main;
+use arch::main; // link
 use boot;
 use caps;
 use loader;
 use log;
 use res;
+use mmu;
 
 export fn kmain(ctx: *boot::context) never = {
 	if (len(ctx.mods) < 1) {
 		abort("No boot modules, cannot bootstrap init");
 	};
 
-	const image = arch::phys_tokernel(ctx.mods[0].phys): *[*]u8;
+	const image = mmu::phys_tokernel(ctx.mods[0].phys): *[*]u8;
 	const image = image[..ctx.mods[0].length];
 	const ld = loader::init(image);
 
