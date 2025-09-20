@@ -21,8 +21,7 @@ export fn kmain(ctx: *boot::context) never = {
 	const cspace = res::cspace_init(&cspace_cslot, memory,
 		loader::INIT_CSPACE_RADIX);
 
-	log::println("Nothing else to do yet...");
-	for (true) void;
+	abort("Nothing to do...");
 };
 
 // Identifies a suitable memory area for bootstrapping and initializes a memory

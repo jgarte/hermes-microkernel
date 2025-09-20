@@ -1,4 +1,6 @@
+use arch::dev;
 use arch::x86_64;
+use arch::x86_64::{irq};
 use log;
 
 // Prints a [[context]] structure to the kernel log.
@@ -22,5 +24,16 @@ export fn log_context(ctx: *context) void = {
 // Called via rt+hermes::target_abort
 export fn target_abort(path: *str, line: u64, col: u64, msg: str) never = {
 	log::printfln("{}:{}:{}: abort: {}", *path, line, col, msg);
+
+	// Halt other CPUs
+	const self = getcpu();
+	for (let cpu &.. cpus) {
+		if (cpu == self) {
+			continue;
+		};
+		dev::lapic_send_ipi(cpu.lapic, dev::APIC_ICR_NMI);
+	};
+
+	log::printfln("CPU {}: halt (abort)", self.id);
 	x86_64::halt();
 };

@@ -15,7 +15,7 @@ export fn ap_main() void = {
 
 	log::printfln("SMP: Hello from AP {}! Nothing to do, idling", cpu.id);
 
-	x86_64::halt();
+	for (true) void;
 };
 
 def AP_STARTUP_ADDR: uintptr = 0;

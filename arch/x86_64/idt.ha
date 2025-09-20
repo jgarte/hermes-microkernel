@@ -36,8 +36,10 @@ export type irq = enum u8 {
 	XM = 19,
 	VE = 20,
 	CP = 21,
-	// 22-31 also reserved
-	// 32-255 user-defined
+	// 22-31 reserved
+	// 32-48 PIC
+	// 48+   user-defined
+	SPUR = 0xFF,
 };
 
 // Configures the specified gate in the IDT.

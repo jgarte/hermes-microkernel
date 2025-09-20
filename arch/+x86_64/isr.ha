@@ -69,6 +69,12 @@ fn page_fault(ctx: *context) void = {
 	abort("Page fault");
 };
 
+fn nmi(ctx: *context) void = {
+	const self = getcpu();
+	log::printfln("CPU {}: halt (NMI)", self.id);
+	x86_64::halt();
+};
+
 fn ud(ctx: *context) void = {
 	log_context(ctx);
 	abort("Undefined instruction");
@@ -87,6 +93,8 @@ fn xm(ctx: *context) void = {
 export fn isr_handler(ctx: *context) *context = {
 	const intno = ctx.intno: u8;
 	switch (intno) {
+	case irq::NMI =>
+		nmi(ctx);
 	case irq::DF =>
 		abort("Double fault");
 	case irq::GP =>
@@ -99,6 +107,8 @@ export fn isr_handler(ctx: *context) *context = {
 		de(ctx);
 	case irq::XM =>
 		xm(ctx);
+	case irq::SPUR =>
+		void; // Ignore spurious interrupt
 	case =>
 		if (ctx.intno >= 32 && ctx.intno < 48) {
 			const irq = (ctx.intno - 32): u8;

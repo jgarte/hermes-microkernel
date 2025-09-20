@@ -56,3 +56,12 @@ export def APIC_SEOIR = 0x420;
 export def APIC_IER = 0x480;
 // APIC Extended interrupt local vector table registers
 export def APIC_EILVTR = 0x500;
+
+export def APIC_ICR_FIXED    = 0b000 << 8;
+export def APIC_ICR_LOPRI    = 0b001 << 8;
+export def APIC_ICR_SMI      = 0b010 << 8;
+export def APIC_ICR_RREAD    = 0b011 << 8;
+export def APIC_ICR_NMI      = 0b100 << 8;
+export def APIC_ICR_INIT     = 0b101 << 8;
+export def APIC_ICR_STARTUP  = 0b110 << 8;
+export def APIC_ICR_EXTERNAL = 0b111 << 8;

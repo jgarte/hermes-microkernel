@@ -34,7 +34,7 @@
 // Interrupt Requests
 ISR_NOERR 0
 ISR_NOERR 1
-//ISR_NOERR 2
+ISR_NOERR 2
 ISR_NOERR 3
 ISR_NOERR 4
 ISR_NOERR 5
@@ -80,14 +80,6 @@ IRQ 12, 44
 IRQ 13, 45
 IRQ 14, 46
 IRQ 15, 47
-
-.global arch._isr2
-.type arch._isr2, @function
-arch._isr2:
-	cli
-1:
-	hlt
-	jmp 1b
 
 .macro _swapgs
 	cmpq $8, 24(%rsp)

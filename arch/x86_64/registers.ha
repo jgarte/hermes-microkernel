@@ -47,3 +47,6 @@ export def MSR_IA32_LSTAR = 0xC0000082;
 
 // Syscall flags mask
 export def MSR_IA32_FMASK = 0xC0000084;
+
+// APIC base address
+export def MSR_APIC_BASE_ADDR = 0x0000001B;

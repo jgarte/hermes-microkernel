@@ -1,3 +1,4 @@
+use arch::dev;
 use arch::x86_64;
 use log;
 
@@ -56,6 +57,7 @@ export fn bootstrap(cpu: *cpu) void = {
 	init_idt(cpu);
 	init_gdt(cpu);
 	init_tss(cpu, cpu.stack);
+	init_pic();
 
 	x86_64::lgdt(&cpu.gdt, NGDT);
 	x86_64::ltr(SEG_TSS: u16 << 3);
@@ -77,4 +79,15 @@ export fn bootstrap(cpu: *cpu) void = {
 	// Disable interrupts during syscalls
 	// TODO: Should we support kernel preemption?
 	x86_64::wrmsr(x86_64::MSR_IA32_FMASK, (1 << 8) | (1 << 9));
+
+	// TODO: This is wrong, we should set up the APIC on all CPUs including
+	// the BP and the BP probably has lapic 0 (but it's not known at the
+	// time the BP boots)
+	if (cpu.lapic != 0) {
+		// Enable APIC
+		const apic_base = x86_64::rdmsr(x86_64::MSR_APIC_BASE_ADDR);
+		x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR, apic_base | (1 << 11));
+		// Set spurious interrupt to 0xFF and enable
+		dev::lapic_write(0xF0, 0x1FF);
+	};
 };

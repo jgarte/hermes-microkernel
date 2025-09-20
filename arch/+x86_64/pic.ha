@@ -54,8 +54,8 @@ export fn pic_remap(offs1: u8, offs2: u8) void = {
 	pic_wait();
 
 	// Mask all interrupts
-	x86_64::outb(PIC1_DATA, 0b11111011);
-	x86_64::outb(PIC2_DATA, 0b11111111);
+	x86_64::outb(PIC1_DATA, 0xFF);
+	x86_64::outb(PIC2_DATA, 0xFF);
 };
 
 // Disables an interrupt on the PIC.

@@ -27,9 +27,6 @@ export fn main(ctx: *boot::context) never = {
 	// being initialized.
 	rt::do_init();
 
-	// x86_64 global state initialization
-	arch::init_pic();
-
 	// Bootstrap CPU initialization
 	let self = arch::getcpu(0);
 	self.stack = &_kernel_stack_top: uintptr;
