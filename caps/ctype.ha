@@ -13,3 +13,8 @@ export fn ctype_str(ct: ctype) const str = {
 		return arch_ctype_str(ct);
 	};
 };
+
+// Gets the [[ctype]] for a [[capability]].
+export fn get_type(cap: *capability) ctype = {
+	return cap.header: ctype;
+};

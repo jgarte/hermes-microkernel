@@ -17,7 +17,7 @@ export fn kmain(ctx: *boot::context) never = {
 			continue;
 		};
 		// TODO: Identify a memory area for bootstrapping
-		res::memory_initphys(&mslot, area.phys, area.pages);
+		res::memory_init_from_phys(&mslot, area.phys, area.pages);
 	};
 
 	if (len(ctx.mods) < 1) {

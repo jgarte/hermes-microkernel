@@ -1,8 +1,9 @@
 use arch;
-use arch::{PAGESIZE};
+use arch::{PAGESIZE, UPAGESIZE};
 use bytes;
 use caps;
 use caps::{ctype};
+use errno::{errno, EWRONGTYPE, ENOMEM};
 use log;
 
 export type memory = struct {
@@ -22,7 +23,7 @@ export type memory_header = struct {
 };
 
 // Initializes a memory capability for a given physical address.
-export fn memory_initphys(
+export fn memory_init_from_phys(
 	cslot: *caps::cslot,
 	phys: uintptr,
 	pages: uint,
@@ -64,4 +65,58 @@ export fn memory_initphys(
 	};
 
 	return cslot;
+};
+
+// Allocates page(s) from a memory capability. Returns a physical address.
+export fn memory_alloc(
+	mem: *caps::capability,
+	npage: uint = 1,
+	zero: bool = true,
+) (uintptr | errno) = {
+	let (mem, header) = memory_open(mem)?;
+	if (mem.pages - header.pages_used < npage) {
+		return ENOMEM;
+	};
+
+	let i = header.min_free_page;
+	for (i < mem.pages; i += 1) {
+		let avail = true;
+		for (let j = 0z; j < npage; j += 1) {
+			const ix = (i + j) / 8;
+			const shift = ((i + j) % 8): u8;
+			avail &&= (header.bitmap[ix] >> shift) & 1 == 0;
+		};
+
+		if (avail) {
+			break;
+		};
+	};
+	if (i >= mem.pages) {
+		return ENOMEM;
+	};
+
+	const base = mem.base + i * UPAGESIZE;
+	for (let j = 0z; j < npage; j += 1) {
+		const ix = (i + j) / 8;
+		const shift = ((i + j) % 8): u8;
+		header.bitmap[ix] |= 1 << shift;
+	};
+
+	header.pages_used += npage;
+	header.min_free_page = i + npage;
+
+	if (zero) {
+		let data = arch::phys_tokernel(base): *[*]u8;
+		bytes::zero(data[..npage * PAGESIZE]);
+	};
+	return base;
+};
+
+fn memory_open(cap: *caps::capability) ((*memory, *memory_header) | errno) = {
+	if (caps::get_type(cap) != ctype::MEMORY) {
+		return EWRONGTYPE;
+	};
+	const mem = cap: *memory;
+	const header = arch::phys_tokernel(mem.base): *memory_header;
+	return (mem, header);
 };
