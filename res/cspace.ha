@@ -1,8 +1,9 @@
 use caps;
 use caps::{ctype};
-use errno::{errno, EINVALID};
+use errno::{errno, EINVALID, EINVALCADDR};
 use mmu;
 use mmu::{PAGESIZE};
+use types;
 
 export type cspace = struct {
 	caps::capability,
@@ -13,6 +14,13 @@ export type cspace = struct {
 };
 
 static assert(size(cspace) <= size(caps::cslot));
+
+fn cspace_open(cap: *caps::capability) (*cspace | errno) = {
+	if (!caps::istype(cap, ctype::CSPACE)) {
+		return EINVALID;
+	};
+	return cap: *cspace;
+};
 
 // Initializes a cspace capability of a given radix, allocating from a provided
 // [[memory]] capability.
@@ -42,6 +50,11 @@ export fn cspace_init(
 		guard = 0,
 		slots = slots,
 	};
+
+	for (let slot &.. slots[..1 << radix]) {
+		slot.header = ctype::NULL;
+	};
+
 	return cslot;
 };
 
@@ -51,4 +64,54 @@ export fn cspace_pages_required(radix: u8) uint = {
 	assert(radix <= 32);
 	const nslot = 1u << radix;
 	return (nslot * size(caps::cslot) / PAGESIZE): uint;
+};
+
+// Changes the guard and guard bits for a cspace.
+export fn cspace_set_guard(
+	cap: *caps::capability,
+	guard: uint,
+	guardbits: u8,
+) (void | errno) = {
+	let cspace = cspace_open(cap)?;
+	if (guardbits > 32) {
+		return EINVALID;
+	};
+	cspace.guard = guard;
+	cspace.guardbits = guardbits;
+};
+
+// Resolves a capability address to a specific cslot, possibly traversing nested
+// cspaces to get to it.
+export fn resolve(
+	cap: *caps::capability,
+	addr: uint,
+	max_depth: uint = types::UINT_MAX,
+) (*caps::cslot | errno) = {
+	let parent = cspace_open(cap)?;
+	let bits = 0u, slot = 0u, depth = 0u;
+	for (bits < 32 && depth < max_depth) {
+		if (!caps::istype(cap, ctype::CSPACE)) {
+			break;
+		};
+
+		parent = cap: *cspace;
+		const rbits = parent.guardbits + parent.radix;
+		defer bits += rbits;
+
+		const gshift = 32u - (parent.guardbits + bits);
+		const gmask = (1u << parent.guardbits) - 1;
+		const guard = (addr >> gshift) & gmask;
+
+		const ashift = 32u - (rbits + bits);
+		const amask = (1u << parent.radix) - 1;
+		slot = (addr >> ashift) & amask;
+
+		if (guard != parent.guard) {
+			return EINVALCADDR;
+		};
+
+		cap = &parent.slots[slot];
+		depth += 1;
+	};
+	return cap: *caps::cslot;
 };

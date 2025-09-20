@@ -18,3 +18,8 @@ export fn ctype_str(ct: ctype) const str = {
 export fn get_type(cap: *capability) ctype = {
 	return cap.header: ctype;
 };
+
+// Returns true if a [[capability]] has a given [[ctype]].
+export fn istype(cap: *capability, ct: ctype) bool = {
+	return cap.header == ct;
+};
