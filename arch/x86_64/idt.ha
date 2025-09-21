@@ -23,13 +23,13 @@ export type irq = enum u8 {
 	UD = 6,
 	NM = 7,
 	DF = 8,
-	RESERVED_COPROCESSOR_SEGMENT_OVERRUN = 9,
+	// 9: reserved
 	TS = 10,
 	NP = 11,
 	SS = 12,
 	GP = 13,
 	PF = 14,
-	RESERVED0 = 15,
+	// 15: reserved
 	MF = 16,
 	AC = 17,
 	MC = 18,
@@ -38,7 +38,8 @@ export type irq = enum u8 {
 	CP = 21,
 	// 22-31 reserved
 	// 32-48 PIC
-	// 48+   user-defined
+	IPI = 48,
+	// Remainder available to users
 	SPUR = 0xFF,
 };
 

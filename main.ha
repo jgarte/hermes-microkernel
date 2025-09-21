@@ -1,4 +1,5 @@
 use arch::main; // link
+use arch;
 use boot;
 use caps;
 use loader;

@@ -31,7 +31,7 @@
 		jmp isr_common
 .endm
 
-// Interrupt Requests
+// Exceptions
 ISR_NOERR 0
 ISR_NOERR 1
 ISR_NOERR 2
@@ -64,6 +64,7 @@ ISR_NOERR 28
 ISR_NOERR 29
 ISR_NOERR 30
 ISR_NOERR 31
+// IRQs
 IRQ 0, 32
 IRQ 1, 33
 IRQ 2, 34
@@ -80,6 +81,8 @@ IRQ 12, 44
 IRQ 13, 45
 IRQ 14, 46
 IRQ 15, 47
+// IPI
+ISR_NOERR 48
 
 .macro _swapgs
 	cmpq $8, 24(%rsp)

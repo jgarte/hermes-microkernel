@@ -109,6 +109,8 @@ export fn isr_handler(ctx: *context) *context = {
 		xm(ctx);
 	case irq::SPUR =>
 		void; // Ignore spurious interrupt
+	case irq::IPI =>
+		handle_ipi(ctx);
 	case =>
 		if (ctx.intno >= 32 && ctx.intno < 48) {
 			const irq = (ctx.intno - 32): u8;

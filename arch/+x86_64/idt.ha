@@ -2,6 +2,7 @@ use arch::x86_64;
 
 fn init_idt(cpu: *cpu) void = {
 	const flags: u16 = 1 | 1 << 15 | 0xE << 8;
+	// Exceptions
 	x86_64::idt_set_gate(&cpu.idt, 0, &_isr0, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 1, &_isr1, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 2, &_isr2, SEG_KCODE, flags);
@@ -34,6 +35,7 @@ fn init_idt(cpu: *cpu) void = {
 	x86_64::idt_set_gate(&cpu.idt, 29, &_isr29, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 30, &_isr30, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 31, &_isr31, SEG_KCODE, flags);
+	// IRQs via PIT
 	x86_64::idt_set_gate(&cpu.idt, 32, &_irq0, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 33, &_irq1, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 34, &_irq2, SEG_KCODE, flags);
@@ -50,6 +52,8 @@ fn init_idt(cpu: *cpu) void = {
 	x86_64::idt_set_gate(&cpu.idt, 45, &_irq13, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 46, &_irq14, SEG_KCODE, flags);
 	x86_64::idt_set_gate(&cpu.idt, 47, &_irq15, SEG_KCODE, flags);
+	// IPIs
+	x86_64::idt_set_gate(&cpu.idt, 48, &_isr48, SEG_KCODE, flags);
 };
 
 // Defined in entry.s
@@ -101,3 +105,4 @@ fn _irq12(regs: *opaque) *opaque;
 fn _irq13(regs: *opaque) *opaque;
 fn _irq14(regs: *opaque) *opaque;
 fn _irq15(regs: *opaque) *opaque;
+fn _isr48(regs: *opaque) *opaque;
