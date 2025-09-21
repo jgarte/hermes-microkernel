@@ -21,3 +21,6 @@ export def EEXIST: errno = 6;
 
 // A required resource does not exist.
 export def ENOENT: errno = 7;
+
+// A required resource is currently in use.
+export def EBUSY: errno = 8;

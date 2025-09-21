@@ -1,14 +1,16 @@
 use arch::x86_64;
 
-// Invalidates the TLB for a virtual address.
-export fn invalidate(virt: uintptr) void = {
-	// TODO: Notify other cores (XXX SMP)
+// Invalidates the TLB for a virtual address on the local CPU.
+//
+// See [[arch::tlb_inval]] for TLB shootdowns.
+export fn tlb_inval_local(virt: uintptr) void = {
 	x86_64::invlpg(virt);
 };
 
-// Invalidates the entire TLB.
-export fn flush() void = {
-	// TODO: Notify other cores (XXX SMP)
+// Invalidates the entire TLB for the local CPU.
+//
+// See [[arch::tlb_flush]] for TLB shootdowns.
+export fn tlb_flush_local() void = {
 	const cr3 = x86_64::rdcr3();
 	x86_64::wrcr3(cr3);
 };

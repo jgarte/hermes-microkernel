@@ -17,9 +17,26 @@ export fn kmain(ctx: *boot::context) never = {
 
 	let memory_cslot = caps::cslot { ... };
 	let cspace_cslot = caps::cslot { ... };
+	let vspace_cslot = caps::cslot { ... };
 	const memory = get_bootstrap_memory(ctx, &memory_cslot);
 	const cspace = res::cspace_init(&cspace_cslot, memory,
-		loader::INIT_CSPACE_RADIX);
+		loader::INIT_CSPACE_RADIX)!;
+	const vspace = res::vspace_init(&vspace_cslot, memory)!;
+
+	// Map a test page in
+	let paging_slots: [4]caps::cslot = [caps::cslot { ... }...];
+	let paging_caps: [4]*caps::capability = [null: *caps::capability...];
+	paging_caps[0] =res::pdpt_init(&paging_slots[0], memory)!;
+	paging_caps[1] =res::pd_init(&paging_slots[1], memory)!;
+	paging_caps[2] =res::pt_init(&paging_slots[2], memory)!;
+	paging_caps[3] =res::page_init(&paging_slots[3], memory)!;
+	for (let cap .. paging_caps) {
+		res::vspace_map(vspace, 0x80000000, cap, res::map_flag::W)!;
+	};
+	res::vspace_activate(vspace)!;
+	let x: *int = 0x80000000: uintptr: *int;
+	*x = 1337;
+	assert(*x == 1337);
 
 	abort("Nothing to do...");
 };

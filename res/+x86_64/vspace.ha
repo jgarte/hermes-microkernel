@@ -4,7 +4,15 @@ use arch::x86_64::{pml4e, pdpte, pde, pte};
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{errno, EWRONGTYPE, EINVALID, ERANGE, EEXIST, ENOENT};
+use errno::{
+	errno,
+	EBUSY,
+	EEXIST,
+	EINVALID,
+	ENOENT,
+	ERANGE,
+	EWRONGTYPE,
+};
 use mmu;
 
 export type vspace = struct {
@@ -34,6 +42,9 @@ export fn vspace_init(
 	const phys = memory_alloc(mem, 1)?;
 	bytes::zero(mmu::page_bytes(phys));
 
+	const pml4 = mmu::phys_tokernel(phys): *x86_64::pml4;
+	mmu::map_kernel(pml4);
+
 	let cslot = cslot: *vspace;
 	*cslot = vspace {
 		header = ctype::VSPACE,
@@ -43,6 +54,11 @@ export fn vspace_init(
 };
 
 // Maps a page or page table into this address space.
+//
+// Returns ENOENT if the intermediate page tables are missing, EEXIST if this
+// virtual address is already mapped at the appropriate page table level, and
+// EBUSY if the page (or page table) object is already mapped in this or another
+// vspace.
 export fn vspace_map(
 	cap: *caps::capability,
 	vaddr: uintptr,
@@ -58,6 +74,12 @@ export fn vspace_map(
 	if (vaddr % mmu::UPAGESIZE != 0) {
 		return EINVALID;
 	};
+	switch (ct) {
+	case ctype::PAGE, ctype::PT, ctype::PD, ctype::PDPT =>
+		void;
+	case =>
+		return EINVALID;
+	};
 
 	const pml4i = vaddr >> 39;
 	const pdpti = vaddr >> 30 & 0x1FF;
@@ -71,12 +93,14 @@ export fn vspace_map(
 		};
 		const pdpt = object: *pdpt;
 		if (pdpt.pml4 != 0) {
-			return EEXIST;
+			return EBUSY;
 		};
 		pml4[pml4i] = pdpt.phys | pml4e::P | pml4e::U | pml4e::W;
 		pdpt.vaddr = vaddr;
 		pdpt.pml4 = vspace.pml4;
 		return;
+	} else if (ct == ctype::PDPT) {
+		return EEXIST;
 	};
 
 	const pdptphys = (pml4[pml4i] & ~0x7FF): uintptr;
@@ -87,12 +111,14 @@ export fn vspace_map(
 		};
 		const pd = object: *pd;
 		if (pd.pml4 != 0) {
-			return EEXIST;
+			return EBUSY;
 		};
 		pdpt[pdpti] = pd.phys | pdpte::P | pdpte::U | pdpte::W;
 		pd.vaddr = vaddr;
 		pd.pml4 = vspace.pml4;
 		return;
+	} else if (ct == ctype::PD) {
+		return EEXIST;
 	};
 
 	const pdphys = (pdpt[pdpti] & ~0x7FF): uintptr;
@@ -103,32 +129,41 @@ export fn vspace_map(
 		};
 		const pt = object: *pt;
 		if (pt.pml4 != 0) {
-			return EEXIST;
+			return EBUSY;
 		};
 		const pde = pt.phys | pde::P | pde::U | pde::W;
 		pd[pdi] = pde & mmu::pde_mask;
 		pt.vaddr = vaddr;
 		pt.pml4 = vspace.pml4;
 		return;
+	} else if (ct == ctype::PT) {
+		return EEXIST;
 	};
 
-	if (ct != ctype::PAGE) {
-		return EINVALID;
-	};
-
+	assert(ct == ctype::PAGE);
 	const page = object: *page;
 	if (page.pml4 != 0) {
-		return EEXIST;
+		return EBUSY;
 	};
 
 	const ptphys = (pd[pdi] & ~0x7FF): uintptr;
 	let pt = mmu::phys_tokernel(ptphys): *x86_64::pt;
+	if (pt[pti] & pte::P != 0) {
+		return EEXIST;
+	};
+
 	const pte = page.phys | pte::P | map_flag_to_pte(flags);
 	pt[pti] = pte & mmu::pte_mask;
 	page.pml4 = vspace.pml4;
 	page.vaddr = vaddr;
-	// TODO: Use invpcid instead of invalidating the whole TLB for this page
-	mmu::invalidate(vaddr);
+
+	arch::tlb_inval(vaddr);
+};
+
+// Maps the given vspace onto this CPU.
+export fn vspace_activate(cap: *caps::capability) (void | errno) = {
+	const vspace = vspace_open(cap)?;
+	x86_64::wrcr3(vspace.pml4);
 };
 
 fn vspace_open(cap: *caps::capability) (*vspace | errno) = {
