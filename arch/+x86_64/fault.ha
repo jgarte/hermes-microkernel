@@ -5,8 +5,9 @@ use log;
 
 // Prints a [[context]] structure to the kernel log.
 export fn log_context(ctx: *context) void = {
-	log::printfln("cs {:.2x} ss {:.2x} intno {} errcode {:.16x}",
-		ctx.cs, ctx.ss, ctx.intno, ctx.errcode);
+	const cpu = getcpu();
+	log::printfln("CPU {} cs {:.2x} ss {:.2x} intno {} errcode {:.16x}",
+		cpu.id, ctx.cs, ctx.ss, ctx.intno, ctx.errcode);
 	log::printfln("{:.16x} rip    {:.16x} rsp    {:.16x} rflags",
 		ctx.rip, ctx.rsp, ctx.rflags);
 	log::printfln("{:.16x} rax    {:.16x} rbx    {:.16x} rcx",
