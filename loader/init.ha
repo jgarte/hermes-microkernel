@@ -1,20 +1,43 @@
 use bytes;
+use caps;
+use errno::{errno};
 use format::elf;
+use res;
 
 export type loader = struct {
 	header: *elf::header64,
 	image: []u8,
+	memory: *caps::capability,
+	cspace: *caps::capability,
+	vspace: *caps::capability,
 };
 
 // Initializes the program loader.
-export fn init(image: []u8) loader = {
+export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 	let header = &image[0]: *elf::header64;
 	sanity_check(header);
-	let ld = loader {
+
+	// Initialize init cspace with a cslot on the stack
+	let cspace_slot_init = &caps::cslot { ... };
+	let cspace = res::cspace_init(cspace_slot_init,
+		memory, INIT_CSPACE_RADIX)?;
+
+	// Move the cspace into itself and update the reference
+	let cspace_slot = res::cspace_resolve(cspace, INIT_CADDR_CSPACE)?;
+	caps::move(cspace_slot, cspace_slot_init)!;
+	cspace = cspace_slot;
+
+	// Proceed now that the circle is squared
+	let vspace_slot = res::cspace_resolve(cspace, INIT_CADDR_VSPACE)?;
+	const vspace = res::vspace_init(vspace_slot, memory)?;
+
+	return loader {
 		header = header,
 		image = image,
+		memory = memory,
+		cspace = cspace,
+		vspace = vspace,
 	};
-	return ld;
 };
 
 fn sanity_check(header: *elf::header64) void = {
