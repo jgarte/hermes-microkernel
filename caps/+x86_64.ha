@@ -28,3 +28,15 @@ fn arch_ctype_str(ct: ctype) const str = {
 		return "<unknown ctype>";
 	};
 };
+
+const ctables: [_]*ctable = [
+	&res::null_ctable,	// NULL
+	&res::null_ctable,	// MEMORY
+	&res::cspace_ctable,	// CSPACE
+	&res::null_ctable,	// VSPACE
+	&res::null_ctable,	// TASK
+	&res::null_ctable,	// PAGE
+	&res::null_ctable,	// PDPT
+	&res::null_ctable,	// PD
+	&res::null_ctable,	// PT
+];

@@ -15,6 +15,11 @@ export type cspace = struct {
 
 static assert(size(cspace) <= size(caps::cslot));
 
+export const cspace_ctable = caps::ctable {
+	move = &caps::move_generic,
+	...
+};
+
 fn cspace_open(cap: *caps::capability) (*cspace | errno) = {
 	if (!caps::istype(cap, ctype::CSPACE)) {
 		return EINVALID;
@@ -82,7 +87,7 @@ export fn cspace_set_guard(
 
 // Resolves a capability address to a specific cslot, possibly traversing nested
 // cspaces to get to it.
-export fn resolve(
+export fn cspace_resolve(
 	cap: *caps::capability,
 	addr: uint,
 	max_depth: uint = types::UINT_MAX,

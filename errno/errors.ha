@@ -24,3 +24,6 @@ export def ENOENT: errno = 7;
 
 // A required resource is currently in use.
 export def EBUSY: errno = 8;
+
+// The requested operation is not supported for this resource type.
+export def ENOTSUP: errno = 9;
