@@ -166,6 +166,11 @@ export fn vspace_activate(cap: *caps::capability) (void | errno) = {
 	x86_64::wrcr3(vspace.pml4);
 };
 
+// Returns the physical address of the vspace's PML4.
+export fn vspace_get_pml4(cap: *caps::capability) (uintptr | errno) = {
+	return vspace_open(cap)?.pml4;
+};
+
 fn vspace_open(cap: *caps::capability) (*vspace | errno) = {
 	if (!caps::istype(cap, ctype::VSPACE)) {
 		return EWRONGTYPE;

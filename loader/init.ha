@@ -10,6 +10,7 @@ export type loader = struct {
 	memory: *caps::capability,
 	cspace: *caps::capability,
 	vspace: *caps::capability,
+	bootinfo: *bootinfo,
 
 	// For dynamically allocating capabilities
 	range: nullable *cap_range,
@@ -17,6 +18,11 @@ export type loader = struct {
 };
 
 // Initializes the program loader.
+//
+// Allocates a cpsace and a vspace for init, maps the vspace into the lower
+// half, and allocates and maps enough page tables to complete loading without
+// further allocations. Also allocates and maps a page for the bootinfo
+// structure.
 export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 	let header = &image[0]: *elf::header64;
 	sanity_check(header);
@@ -36,7 +42,7 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 	const vspace = res::vspace_init(vspace_slot, memory)?;
 	res::vspace_activate(vspace)?;
 
-	return loader {
+	let ld = loader {
 		header = header,
 		image = image,
 		memory = memory,
@@ -44,7 +50,19 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 		vspace = vspace,
 		range = null,
 		next_caddr = INIT_CADDR_DYNAMIC_START,
+		bootinfo = null: *bootinfo,
 	};
+
+	// Fill in the vspace with enough page tables to map everything
+	//
+	// We use a temporary bootinfo to keep track of the page table
+	// capabilities, then we replace it with the real bootinfo we'll use for
+	// everything else.
+	let temp_bootinfo = bootinfo { ... };
+	arch_prepare_vspace(&ld, &temp_bootinfo);
+	ld.bootinfo = init_bootinfo(&ld, &temp_bootinfo);
+
+	return ld;
 };
 
 fn sanity_check(header: *elf::header64) void = {
