@@ -10,6 +10,10 @@ export type loader = struct {
 	memory: *caps::capability,
 	cspace: *caps::capability,
 	vspace: *caps::capability,
+
+	// For dynamically allocating capabilities
+	range: nullable *cap_range,
+	next_caddr: u32,
 };
 
 // Initializes the program loader.
@@ -30,6 +34,7 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 	// Proceed now that the circle is squared
 	let vspace_slot = res::cspace_resolve(cspace, INIT_CADDR_VSPACE)?;
 	const vspace = res::vspace_init(vspace_slot, memory)?;
+	res::vspace_activate(vspace)?;
 
 	return loader {
 		header = header,
@@ -37,6 +42,8 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 		memory = memory,
 		cspace = cspace,
 		vspace = vspace,
+		range = null,
+		next_caddr = INIT_CADDR_DYNAMIC_START,
 	};
 };
 
