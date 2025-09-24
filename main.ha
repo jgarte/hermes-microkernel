@@ -48,7 +48,7 @@ fn get_bootstrap_memory(
 	};
 	assert(bootstrap_mem != -1, "No suitable memory area for bootstrap");
 	const area = &ctx.mmap[bootstrap_mem];
-	log::printfln("Selected {:x} ({} pages) for bootstrap",
+	log::printfln("Selected memory area {:x} ({} pages) for bootstrap",
 		area.phys, area.pages);
 	return res::memory_init_from_phys(cslot, area.phys, area.pages);
 };
