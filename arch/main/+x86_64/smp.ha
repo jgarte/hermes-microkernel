@@ -13,7 +13,7 @@ export fn ap_main() void = {
 	arch::bootstrap(cpu);
 	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
 
-	log::printfln("SMP: Hello from AP {}! Nothing to do, idling", cpu.id);
+	log::printfln("SMP: AP {}: idling, nothing to do", cpu.id);
 
 	for (true) void;
 };
@@ -109,11 +109,11 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 		switch (entry.etype) {
 		case madt_entry_type::LAPIC =>
 			const entry = entry: *dev::madt_lapic;
-			log::printfln("SMP: Found processor ID {} => LAPIC {}",
-				entry.proc_id, entry.apic_id);
 			smp_initcpu(ctx, ncpu, entry);
 			ncpu += 1;
 		case => void;
 		};
 	};
+
+	log::printfln("SMP: {} CPUs online", ncpu);
 };

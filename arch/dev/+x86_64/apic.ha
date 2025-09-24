@@ -63,7 +63,6 @@ export fn init_lapic(madt: *madt) void = {
 		madt.lapic_addr: uintptr,
 		mmu::PAGESIZE,
 		true): *[*]u32;
-	log::printfln("Mapped LAPIC at {:x}", lapic);
 };
 
 // Reads a register from the LAPIC.
