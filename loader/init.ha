@@ -13,6 +13,7 @@ export type loader = struct {
 	memory: *caps::capability,
 	cspace: *caps::capability,
 	vspace: *caps::capability,
+	task: *caps::capability,
 	bootinfo: *bootinfo,
 
 	// For dynamically allocating capabilities
@@ -22,12 +23,12 @@ export type loader = struct {
 };
 
 // Loads init's program image and initializes its capabilities and other data
-// structures. Returns the task capability for init. (TODO)
+// structures. Returns the task capability for init.
 export fn load(
 	ctx: *boot::context,
 	image: []u8,
 	memory: *caps::capability,
-) (void | errno) = {
+) (*caps::capability | errno) = {
 	let header = &image[0]: *elf::header64;
 	sanity_check(header);
 	log::printfln("Load init with command line: {}", ctx.cmdline);
@@ -47,12 +48,16 @@ export fn load(
 	const vspace = res::vspace_init(vspace_slot, memory)?;
 	res::vspace_activate(vspace)?;
 
+	let task_slot = res::cspace_resolve(cspace, INIT_CADDR_TASK)?;
+	const task = res::task_init(task_slot, memory)?;
+
 	let ld = loader {
 		ctx = ctx,
 		header = header,
 		memory = memory,
 		cspace = cspace,
 		vspace = vspace,
+		task = task,
 		range = null,
 		next_caddr = INIT_CADDR_DYNAMIC_START,
 		bootinfo = null: *bootinfo,
@@ -75,6 +80,8 @@ export fn load(
 	argv[..] = strings::toutf8(ld.ctx.cmdline);
 
 	load_uimage(&ld)?;
+
+	return ld.task;
 };
 
 fn sanity_check(header: *elf::header64) void = {

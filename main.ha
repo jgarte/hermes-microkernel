@@ -18,9 +18,7 @@ export fn kmain(ctx: *boot::context) never = {
 
 	const image = mmu::phys_tokernel(ctx.mods[0].phys): *[*]u8;
 	const image = image[..ctx.mods[0].length];
-	loader::load(ctx, image, memory)!;
-
-	// TODO: Actually load init
+	const init = loader::load(ctx, image, memory)!;
 
 	abort("Nothing to do...");
 };
