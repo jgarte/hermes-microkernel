@@ -160,6 +160,26 @@ export fn vspace_map(
 	arch::tlb_inval(vaddr);
 };
 
+// Updates the map flags for a page capability mapped into this vspace.
+export fn vspace_remap(
+	cap: *caps::capability,
+	object: *caps::capability,
+	flags: map_flag,
+) (void | errno) = {
+	const vspace = vspace_open(cap)?;
+	assert(caps::istype(object, ctype::PAGE));
+
+	const page = object: *page;
+	if (page.pml4 != vspace.pml4) {
+		return EINVALID;
+	};
+
+	let pte = mmu::getpte(vspace.pml4, page.vaddr) as *x86_64::pte;
+	*pte = (page.phys | pte::P | map_flag_to_pte(flags)) & mmu::pte_mask;
+	// TODO: Use invpcid instead of invalidating the whole TLB for this page
+	arch::tlb_inval(page.vaddr);
+};
+
 // Maps the given vspace onto this CPU.
 export fn vspace_activate(cap: *caps::capability) (void | errno) = {
 	const vspace = vspace_open(cap)?;

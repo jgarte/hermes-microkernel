@@ -3,13 +3,13 @@ use bytes;
 use caps;
 use errno::{errno};
 use format::elf;
+use log;
 use res;
 use strings;
 
 export type loader = struct {
 	ctx: *boot::context,
 	header: *elf::header64,
-	image: []u8,
 	memory: *caps::capability,
 	cspace: *caps::capability,
 	vspace: *caps::capability,
@@ -21,19 +21,16 @@ export type loader = struct {
 	bootinfo_size: size,
 };
 
-// Initializes the program loader.
-//
-// Allocates a cpsace and a vspace for init, maps the vspace into the lower
-// half, and allocates and maps enough page tables to complete loading without
-// further allocations. Also allocates and maps a page for the bootinfo
-// structure.
-export fn init(
+// Loads init's program image and initializes its capabilities and other data
+// structures. Returns the task capability for init. (TODO)
+export fn load(
 	ctx: *boot::context,
 	image: []u8,
 	memory: *caps::capability,
-) (loader | errno) = {
+) (void | errno) = {
 	let header = &image[0]: *elf::header64;
 	sanity_check(header);
+	log::printfln("Load init with command line: {}", ctx.cmdline);
 
 	// Initialize init cspace with a cslot on the stack
 	let cspace_slot_init = &caps::cslot { ... };
@@ -53,7 +50,6 @@ export fn init(
 	let ld = loader {
 		ctx = ctx,
 		header = header,
-		image = image,
 		memory = memory,
 		cspace = cspace,
 		vspace = vspace,
@@ -72,13 +68,13 @@ export fn init(
 	arch_prepare_vspace(&ld, &temp_bootinfo);
 	ld.bootinfo = bootinfo_init(&ld, &temp_bootinfo);
 
+	// TODO: Provision initial capabilities for cspace
+
+	// Load the executable, stack, etc
 	let argv = bootinfo_alloc(&ld, len(ld.ctx.cmdline));
 	argv[..] = strings::toutf8(ld.ctx.cmdline);
 
-	// TODO: Load the user image
-	// TODO: Provision initial capabilities
-
-	return ld;
+	load_uimage(&ld)?;
 };
 
 fn sanity_check(header: *elf::header64) void = {
