@@ -1,7 +1,7 @@
 use arch;
 use caps;
 use caps::{ctype};
-use errno::{errno};
+use errno::{errno, EINVALID};
 use mmu;
 
 // TODO: Figure out how to synchronize task state changes
@@ -57,4 +57,11 @@ export fn task_init(
 		state = state,
 	};
 	return cslot;
+};
+
+fn task_open(cap: *caps::capability) (*task | errno) = {
+	if (!caps::istype(cap, ctype::TASK)) {
+		return EINVALID;
+	};
+	return cap: *task;
 };

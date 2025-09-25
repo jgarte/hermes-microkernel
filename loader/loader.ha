@@ -40,6 +40,8 @@ fn load_uimage(ld: *loader) (void | errno) = {
 			res::vspace_remap(ld.vspace, page, flags)!;
 		};
 	};
+
+	arch_load_uimage(ld)?;
 };
 
 fn phdr_map_flags(phdr: *elf::phdr64) map_flag = {
