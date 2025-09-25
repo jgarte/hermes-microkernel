@@ -5,7 +5,9 @@ use errno::{errno};
 use format::elf;
 use log;
 use res;
+use res::{map_flag};
 use strings;
+use mmu;
 
 export type loader = struct {
 	ctx: *boot::context,
@@ -73,15 +75,27 @@ export fn load(
 	arch_prepare_vspace(&ld, &temp_bootinfo);
 	ld.bootinfo = bootinfo_init(&ld, &temp_bootinfo);
 
-	// TODO: Provision initial capabilities for cspace
-
 	// Load the executable, stack, etc
 	let argv = bootinfo_alloc(&ld, len(ld.ctx.cmdline));
 	argv[..] = strings::toutf8(ld.ctx.cmdline);
 
 	load_uimage(&ld)?;
+	prepare_stack(&ld)?;
 
 	return ld.task;
+};
+
+fn prepare_stack(ld: *loader) (void | errno) = {
+	cap_range_begin(ld, &ld.bootinfo.stack);
+	defer cap_range_end(ld);
+
+	let vaddr = INIT_STACK_ADDR - mmu::UPAGESIZE;
+	for (let i = 0z; i < INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
+		const (_, cslot) = cap_alloc(ld);
+		const page = res::page_init(cslot, ld.memory)?;
+		res::vspace_map(ld.vspace, vaddr, page, map_flag::W)?;
+		vaddr -= mmu::UPAGESIZE;
+	};
 };
 
 fn sanity_check(header: *elf::header64) void = {

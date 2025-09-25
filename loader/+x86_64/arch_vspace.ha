@@ -39,7 +39,7 @@ fn map_tables(
 	// Map tables for bootinfo page
 	func(ld, INIT_BOOTINFO_ADDR);
 
-	// Map stack pages
+	// Map tables for stack pages
 	let base = INIT_STACK_ADDR - mmu::UPAGESIZE;
 	for (let i = 0z; i < INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
 		func(ld, base);
