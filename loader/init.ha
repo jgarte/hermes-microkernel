@@ -1,10 +1,13 @@
+use boot;
 use bytes;
 use caps;
 use errno::{errno};
 use format::elf;
 use res;
+use strings;
 
 export type loader = struct {
+	ctx: *boot::context,
 	header: *elf::header64,
 	image: []u8,
 	memory: *caps::capability,
@@ -15,6 +18,7 @@ export type loader = struct {
 	// For dynamically allocating capabilities
 	range: nullable *cap_range,
 	next_caddr: u32,
+	bootinfo_size: size,
 };
 
 // Initializes the program loader.
@@ -23,7 +27,11 @@ export type loader = struct {
 // half, and allocates and maps enough page tables to complete loading without
 // further allocations. Also allocates and maps a page for the bootinfo
 // structure.
-export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
+export fn init(
+	ctx: *boot::context,
+	image: []u8,
+	memory: *caps::capability,
+) (loader | errno) = {
 	let header = &image[0]: *elf::header64;
 	sanity_check(header);
 
@@ -43,6 +51,7 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 	res::vspace_activate(vspace)?;
 
 	let ld = loader {
+		ctx = ctx,
 		header = header,
 		image = image,
 		memory = memory,
@@ -51,6 +60,7 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 		range = null,
 		next_caddr = INIT_CADDR_DYNAMIC_START,
 		bootinfo = null: *bootinfo,
+		bootinfo_size = size(bootinfo),
 	};
 
 	// Fill in the vspace with enough page tables to map everything
@@ -60,7 +70,13 @@ export fn init(image: []u8, memory: *caps::capability) (loader | errno) = {
 	// everything else.
 	let temp_bootinfo = bootinfo { ... };
 	arch_prepare_vspace(&ld, &temp_bootinfo);
-	ld.bootinfo = init_bootinfo(&ld, &temp_bootinfo);
+	ld.bootinfo = bootinfo_init(&ld, &temp_bootinfo);
+
+	let argv = bootinfo_alloc(&ld, len(ld.ctx.cmdline));
+	argv[..] = strings::toutf8(ld.ctx.cmdline);
+
+	// TODO: Load the user image
+	// TODO: Provision initial capabilities
 
 	return ld;
 };

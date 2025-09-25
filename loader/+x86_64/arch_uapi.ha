@@ -1,3 +1,6 @@
+use arch;
+use boot;
+
 def INIT_BOOTINFO_ADDR: uintptr = 0x7fff80000000;
 def INIT_STACK_ADDR: uintptr = 0x7fff80000000;
 
@@ -11,6 +14,13 @@ export type arch_bootinfo = struct {
 	// TSC rate in Hz
 	tsc_rate: u64,
 
-	// vbe_mode_info physical address from multiboot (or zero)
-	vbe_mode_info: uintptr,
+	// Framebuffer provisioned by bootloader, if applicable
+	fb: boot::bootfb,
+};
+
+fn arch_bootinfo_init(ld: *loader, info: *bootinfo) void = {
+	info.tsc_rate = arch::tsc_rate;
+	if (ld.ctx.fb.fb_base != 0 && ld.ctx.fb.fb_size != 0) {
+		ld.ctx.fb = ld.ctx.fb;
+	};
 };

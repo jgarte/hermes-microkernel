@@ -1,6 +1,7 @@
 use caps;
 use res;
 use res::{map_flag};
+use mmu;
 
 // Radix of init's cspace.
 export def INIT_CSPACE_RADIX: uint = 16;
@@ -54,7 +55,8 @@ export type memory_desc = struct {
 	pages: uint,
 };
 
-fn init_bootinfo(ld: *loader, temp_bi: *bootinfo) *bootinfo = {
+// Allocates, maps, and partially initializes the bootinfo structure.
+fn bootinfo_init(ld: *loader, temp_bi: *bootinfo) *bootinfo = {
 	let bootinfo_range = cap_range { ... };
 	cap_range_begin(ld, &bootinfo_range);
 	defer cap_range_end(ld);
@@ -66,5 +68,17 @@ fn init_bootinfo(ld: *loader, temp_bi: *bootinfo) *bootinfo = {
 	let info = INIT_BOOTINFO_ADDR: *bootinfo;
 	*info = *temp_bi;
 	info.bootinfo = bootinfo_range;
+	arch_bootinfo_init(ld, info);
 	return info;
+};
+
+// Reserves space in the bootinfo page, e.g. for the argument vector.
+fn bootinfo_alloc(ld: *loader, bytes: size) []u8 = {
+	// TODO: Allow bootinfo size to exceed one page
+	assert(ld.bootinfo_size + bytes <= mmu::PAGESIZE);
+	const base = ld.bootinfo: *[*]u8;
+	const start = ld.bootinfo_size;
+	const end = ld.bootinfo_size + bytes;
+	defer ld.bootinfo_size += bytes;
+	return base[start..end];
 };
