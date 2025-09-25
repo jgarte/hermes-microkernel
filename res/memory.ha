@@ -5,6 +5,7 @@ use errno::{errno, EWRONGTYPE, EINVALID, ENOMEM};
 use log;
 use mmu;
 use mmu::{PAGESIZE, UPAGESIZE};
+use sync;
 
 export type memory = struct {
 	caps::capability,
@@ -17,6 +18,7 @@ export type memory = struct {
 static assert(size(memory) <= size(caps::cslot));
 
 export type memory_header = struct {
+	lock: sync::spinlock,
 	pages_used: uint,
 	min_free_page: uint,
 	bitmap: []u8,
@@ -77,6 +79,9 @@ export fn memory_alloc(
 	if (mem.pages - header.pages_used < npage) {
 		return ENOMEM;
 	};
+
+	sync::acquire(&header.lock);
+	defer sync::release(&header.lock);
 
 	let i = header.min_free_page;
 	for (i < mem.pages; i += 1) {

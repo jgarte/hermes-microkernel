@@ -3,6 +3,7 @@ use caps::{ctype};
 use errno::{errno, EINVALID, EINVALCADDR};
 use mmu;
 use mmu::{PAGESIZE};
+use sync;
 use types;
 
 export type cspace = struct {
@@ -15,16 +16,25 @@ export type cspace = struct {
 
 static assert(size(cspace) <= size(caps::cslot));
 
+// Stored at reserved cslot zero.
+type cspace_header = struct {
+	lock: sync::spinlock,
+};
+
+static assert(size(cspace_header) <= size(caps::cslot));
+
 export const cspace_ctable = caps::ctable {
 	move = &caps::move_generic,
 	...
 };
 
-fn cspace_open(cap: *caps::capability) (*cspace | errno) = {
+fn cspace_open(cap: *caps::capability) ((*cspace, *cspace_header) | errno) = {
 	if (!caps::istype(cap, ctype::CSPACE)) {
 		return EINVALID;
 	};
-	return cap: *cspace;
+	const cspace = cap: *cspace;
+	const header = &cspace.slots[0]: *cspace_header;
+	return (cspace, header);
 };
 
 // Initializes a cspace capability of a given radix, allocating from a provided
@@ -77,7 +87,7 @@ export fn cspace_set_guard(
 	guard: uint,
 	guardbits: u8,
 ) (void | errno) = {
-	let cspace = cspace_open(cap)?;
+	let (cspace, _) = cspace_open(cap)?;
 	if (guardbits > 32) {
 		return EINVALID;
 	};
@@ -86,13 +96,18 @@ export fn cspace_set_guard(
 };
 
 // Resolves a capability address to a specific cslot, possibly traversing nested
-// cspaces to get to it.
+// cspaces to get to it. The caller must hold the cspace lock if the scheduler
+// is running.
 export fn cspace_resolve(
 	cap: *caps::capability,
 	addr: uint,
 	max_depth: uint = types::UINT_MAX,
 ) (*caps::cslot | errno) = {
-	let parent = cspace_open(cap)?;
+	if (addr == 0) {
+		return EINVALCADDR;
+	};
+
+	let (parent, _) = cspace_open(cap)?;
 	let bits = 0u, slot = 0u, depth = 0u;
 	for (bits < 32 && depth < max_depth) {
 		if (!caps::istype(cap, ctype::CSPACE)) {
@@ -119,4 +134,16 @@ export fn cspace_resolve(
 		depth += 1;
 	};
 	return cap: *caps::cslot;
+};
+
+// Acquires the cspace lock.
+export fn cspace_lock_acquire(cap: *caps::capability) void = {
+	const (_, header) = cspace_open(cap)!;
+	sync::acquire(&header.lock);
+};
+
+// Releases the cspace lock.
+export fn cspace_lock_release(cap: *caps::capability) void = {
+	const (_, header) = cspace_open(cap)!;
+	sync::release(&header.lock);
 };
