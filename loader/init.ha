@@ -78,7 +78,6 @@ export fn load(
 	// Load the executable, stack, etc
 	let argv = bootinfo_alloc(&ld, len(ld.ctx.cmdline));
 	argv[..] = strings::toutf8(ld.ctx.cmdline);
-
 	load_uimage(&ld)?;
 	prepare_stack(&ld)?;
 

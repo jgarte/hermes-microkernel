@@ -1,11 +1,11 @@
 use arch::main; // link
-use arch;
 use boot;
 use caps;
 use loader;
 use log;
 use res;
 use mmu;
+use sched;
 
 export fn kmain(ctx: *boot::context) never = {
 	if (len(ctx.mods) < 1) {
@@ -19,8 +19,10 @@ export fn kmain(ctx: *boot::context) never = {
 	const image = mmu::phys_tokernel(ctx.mods[0].phys): *[*]u8;
 	const image = image[..ctx.mods[0].length];
 	const init = loader::load(ctx, image, memory)!;
+	res::task_resume(init)!;
 
-	abort("Nothing to do...");
+	log::println("Entering userspace");
+	sched::schedule();
 };
 
 // Identifies a suitable memory area for bootstrapping and initializes a memory

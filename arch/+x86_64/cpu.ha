@@ -1,5 +1,6 @@
 use arch::x86_64;
 use sync;
+use types;
 
 // Size of the kernel stack. 32 KiB.
 export def KERNEL_STACK_SIZE: size = 32768;
@@ -14,6 +15,7 @@ export type cpu = struct {
 	idt: x86_64::idt,
 	stack: uintptr,
 	ipi: ipi_message,
+	runq: types::list,
 };
 
 // TODO: Implement more than 64 CPUs
