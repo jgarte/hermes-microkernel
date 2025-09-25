@@ -4,10 +4,10 @@ use arch::x86_64::{irq};
 use log;
 
 // Prints a [[context]] structure to the kernel log.
-export fn log_context(ctx: *context) void = {
-	const cpu = getcpu();
-	log::printfln("CPU {} cs {:.2x} ss {:.2x} intno {} errcode {:.16x}",
-		cpu.id, ctx.cs, ctx.ss, ctx.intno, ctx.errcode);
+export fn log_context(ctx: *context, reason: str = "fault") void = {
+	log::printfln("CPU {}: {}", getcpu().id, reason);
+	log::printfln("{:.2x} cs {:.2x} ss {} intno {:.16x} errcode",
+		ctx.cs, ctx.ss, ctx.intno, ctx.errcode);
 	log::printfln("{:.16x} rip    {:.16x} rsp    {:.16x} rflags",
 		ctx.rip, ctx.rsp, ctx.rflags);
 	log::printfln("{:.16x} rax    {:.16x} rbx    {:.16x} rcx",
@@ -20,6 +20,9 @@ export fn log_context(ctx: *context) void = {
 		ctx.r10, ctx.r11, ctx.r12);
 	log::printfln("{:.16x} r13    {:.16x} r14    {:.16x} r15",
 		ctx.r13, ctx.r14, ctx.r15);
+	log::printfln("{:.16x} cr0 {:.16x} cr2 {:.16x} cr3 {:.16x} cr4",
+		x86_64::rdcr0(), x86_64::rdcr2(),
+		x86_64::rdcr3(), x86_64::rdcr4());
 };
 
 // Called via rt+hermes::target_abort
