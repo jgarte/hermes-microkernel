@@ -27,7 +27,7 @@ export fn task_set_registers(
 	registers: const *arch::context,
 ) (void | errno) = {
 	def MAX_COPY = offset(registers.intno) / size(u64);
-	let state = task_open(cap)?.state;
+	let state = task_open(cap)?;
 	const regs_src = &registers: *[*]u64;
 	let regs_dest = &state.registers: *[*]u64;
 	regs_dest[..MAX_COPY] = regs_src[..MAX_COPY];
