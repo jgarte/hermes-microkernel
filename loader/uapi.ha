@@ -22,7 +22,7 @@ fn bootinfo_init(ld: *loader, temp_bi: *uapi::bootinfo) *uapi::bootinfo = {
 };
 
 // Reserves space in the bootinfo page, e.g. for the argument vector.
-fn bootinfo_alloc(ld: *loader, bytes: size) []u8 = {
+export fn bootinfo_alloc(ld: *loader, bytes: size) []u8 = {
 	// TODO: Allow bootinfo size to exceed one page
 	assert(ld.bootinfo_size + bytes <= mmu::PAGESIZE);
 	const base = ld.bootinfo: *[*]u8;
