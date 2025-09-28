@@ -1,13 +1,8 @@
 use boot;
-use bytes;
 use caps;
 use errno::{errno};
 use format::elf;
-use log;
 use res;
-use res::{map_flag};
-use strings;
-use mmu;
 use uapi;
 
 export type loader = struct {
@@ -27,14 +22,13 @@ export type loader = struct {
 
 // Loads init's program image and initializes its capabilities and other data
 // structures. Returns the task capability for init.
-export fn load(
+export fn init(
 	ctx: *boot::context,
 	image: []u8,
 	memory: *caps::capability,
-) (*caps::capability | errno) = {
+) (loader | errno) = {
 	let header = &image[0]: *elf::header64;
 	sanity_check(header);
-	log::printfln("Load init with command line: {}", ctx.cmdline);
 
 	// Initialize init cspace with a cslot on the stack
 	let cspace_slot_init = &caps::cslot { ... };
@@ -76,36 +70,5 @@ export fn load(
 	arch_prepare_vspace(&ld, &temp_bootinfo);
 	ld.bootinfo = bootinfo_init(&ld, &temp_bootinfo);
 
-	// Load the executable, stack, etc
-	let argv = bootinfo_alloc(&ld, len(ld.ctx.cmdline));
-	argv[..] = strings::toutf8(ld.ctx.cmdline);
-	load_uimage(&ld)?;
-	prepare_stack(&ld)?;
-
-	return ld.task;
-};
-
-fn prepare_stack(ld: *loader) (void | errno) = {
-	cap_range_begin(ld, &ld.bootinfo.stack);
-	defer cap_range_end(ld);
-
-	let vaddr = uapi::INIT_STACK_ADDR - mmu::UPAGESIZE;
-	for (let i = 0z; i < uapi::INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
-		const (_, cslot) = cap_alloc(ld);
-		const page = res::page_init(cslot, ld.memory)?;
-		res::vspace_map(ld.vspace, vaddr, page, map_flag::W)?;
-		vaddr -= mmu::UPAGESIZE;
-	};
-};
-
-fn sanity_check(header: *elf::header64) void = {
-	if (!bytes::equal(header.e_ident[..len(elf::MAGIC)], elf::MAGIC)) {
-		abort("loader: invalid ELF file (bad magic)");
-	};
-	if (header.e_type != elf::elf_type::EXEC) {
-		abort("loader: not an executable");
-	};
-	if (header.e_machine != elf::TARGET_MACHINE) {
-		abort("loader: binary for wrong target");
-	};
+	return ld;
 };

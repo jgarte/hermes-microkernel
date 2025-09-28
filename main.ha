@@ -18,10 +18,11 @@ export fn kmain(ctx: *boot::context) never = {
 
 	const image = mmu::phys_tokernel(ctx.mods[0].phys): *[*]u8;
 	const image = image[..ctx.mods[0].length];
-	const init = loader::load(ctx, image, memory)!;
+	const ld = loader::init(ctx, image, memory)!;
+	loader::load(&ld, image)!;
 
 	log::println("Entering userspace");
-	res::task_resume(init)!;
+	res::task_resume(ld.task)!;
 	sched::schedule();
 };
 

@@ -1,11 +1,35 @@
+use bytes;
 use errno::{errno};
 use format::elf;
 use format::elf::{pf};
+use log;
 use mmu;
 use res;
 use res::{map_flag};
+use strings;
+use uapi;
 
-fn load_uimage(ld: *loader) (void | errno) = {
+// Loads the user image into the init task's vspace and prepares the stack,
+// command line, entry point, etc.
+export fn load(
+	ld: *loader,
+	image: []u8,
+) (void | errno) = {
+	log::printfln("init command line: {}", ld.ctx.cmdline);
+
+	// Load the command line and set up a stack
+	let argv = bootinfo_alloc(ld, len(ld.ctx.cmdline));
+	argv[..] = strings::toutf8(ld.ctx.cmdline);
+	prepare_stack(ld)?;
+
+	// Load the user image
+	load_uimage(ld, image)?;
+};
+
+fn load_uimage(
+	ld: *loader,
+	image: []u8,
+) (void | errno) = {
 	cap_range_begin(ld, &ld.bootinfo.userimage);
 	defer cap_range_end(ld);
 
@@ -53,6 +77,31 @@ fn phdr_map_flags(phdr: *elf::phdr64) map_flag = {
 		flags |= map_flag::X;
 	};
 	return flags;
+};
+
+fn prepare_stack(ld: *loader) (void | errno) = {
+	cap_range_begin(ld, &ld.bootinfo.stack);
+	defer cap_range_end(ld);
+
+	let vaddr = uapi::INIT_STACK_ADDR - mmu::UPAGESIZE;
+	for (let i = 0z; i < uapi::INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
+		const (_, cslot) = cap_alloc(ld);
+		const page = res::page_init(cslot, ld.memory)?;
+		res::vspace_map(ld.vspace, vaddr, page, map_flag::W)?;
+		vaddr -= mmu::UPAGESIZE;
+	};
+};
+
+fn sanity_check(header: *elf::header64) void = {
+	if (!bytes::equal(header.e_ident[..len(elf::MAGIC)], elf::MAGIC)) {
+		abort("loader: invalid ELF file (bad magic)");
+	};
+	if (header.e_type != elf::elf_type::EXEC) {
+		abort("loader: not an executable");
+	};
+	if (header.e_machine != elf::TARGET_MACHINE) {
+		abort("loader: binary for wrong target");
+	};
 };
 
 type elf_iterator = struct {
