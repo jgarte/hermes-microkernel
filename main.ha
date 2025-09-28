@@ -6,21 +6,63 @@ use log;
 use res;
 use mmu;
 use sched;
+use types;
+use uapi;
 
 export fn kmain(ctx: *boot::context) never = {
 	if (len(ctx.mods) < 1) {
 		abort("No boot modules, cannot bootstrap init");
 	};
 
-	// TODO: move this cslot into init's cspace
+	// Set aside a cslot for the bootstrap memory area
 	let memory_cslot = caps::cslot { ... };
-	const memory = get_bootstrap_memory(ctx, &memory_cslot);
+	const (mem_index, mem) = get_bootstrap_memory(ctx, &memory_cslot);
 
 	const image = mmu::phys_tokernel(ctx.mods[0].phys): *[*]u8;
 	const image = image[..ctx.mods[0].length];
-	const ld = loader::init(ctx, image, memory)!;
+	const ld = loader::init(ctx, image, mem)!;
 	loader::load(&ld, image)!;
 
+	// Determine required number of memory capabilities
+	let nmem = 0u;
+	for (let i = 0u; i < len(ctx.mmap); i += 1) {
+		const area = &ctx.mmap[i];
+		if (!mem_is_user_conventional(area)) {
+			continue;
+		};
+		nmem += 1;
+	};
+
+	// Install memory capabilities & descriptors
+	let bootinfo = &ld.bootinfo;
+	let mem_descs = loader::bootinfo_alloc(&ld,
+		size(uapi::memory_desc) * nmem): *[*]uapi::memory_desc;
+	let mem_descs = mem_descs[..nmem][..0];
+
+	loader::cap_range_begin(&ld, &bootinfo.memory);
+
+	for (let i = 0u; i < len(ctx.mmap); i += 1) {
+		const area = &ctx.mmap[i];
+		if (!mem_is_user_conventional(area)) {
+			continue;
+		};
+
+		static append(mem_descs, uapi::memory_desc {
+			phys = area.phys,
+			pages = area.pages,
+		})!;
+
+		let (_, cslot) = loader::cap_alloc(&ld);
+		if (i == mem_index) {
+			caps::copy(cslot, &memory_cslot)!;
+			continue;
+		};
+		res::memory_init_from_phys(cslot, area.phys, area.pages);
+	};
+
+	loader::cap_range_end(&ld);
+
+	// Enter userspace
 	log::println("Entering userspace");
 	res::task_resume(ld.task)!;
 	sched::schedule();
@@ -31,15 +73,12 @@ export fn kmain(ctx: *boot::context) never = {
 fn get_bootstrap_memory(
 	ctx: *boot::context,
 	cslot: *caps::cslot,
-) *caps::capability = {
+) (uint, *caps::capability) = {
 	let mmax = 0u;
-	let bootstrap_mem = -1;
-	for (let i = 0; i < len(ctx.mmap): int; i += 1) {
+	let bootstrap_mem = types::UINT_MAX;
+	for (let i = 0u; i < len(ctx.mmap); i += 1) {
 		const area = &ctx.mmap[i];
-		if (area.mtype != boot::mtype::CONVENTIONAL) {
-			continue;
-		};
-		if (area.phys == 0 || area.pages <= 1) {
+		if (!mem_is_user_conventional(area)) {
 			continue;
 		};
 		if (area.pages > mmax) {
@@ -47,9 +86,23 @@ fn get_bootstrap_memory(
 			mmax = area.pages;
 		};
 	};
-	assert(bootstrap_mem != -1, "No suitable memory area for bootstrap");
+	assert(bootstrap_mem != types::UINT_MAX,
+		"No suitable memory area for bootstrap");
 	const area = &ctx.mmap[bootstrap_mem];
 	log::printfln("Selected memory area {:x} ({} pages) for bootstrap",
 		area.phys, area.pages);
-	return res::memory_init_from_phys(cslot, area.phys, area.pages);
+	const cap = res::memory_init_from_phys(cslot, area.phys, area.pages);
+	return (bootstrap_mem, cap);
+};
+
+// Returns true if this memory area should be passed along to userspace as
+// usable conventional memory.
+fn mem_is_user_conventional(area: *boot::marea) bool = {
+	if (area.mtype != boot::mtype::CONVENTIONAL) {
+		return false;
+	};
+	if (area.phys == 0 || area.pages <= 1) {
+		return false;
+	};
+	return true;
 };

@@ -8,6 +8,21 @@ export type ctable = struct {
 // Copies a capability into the specified [[cslot]].
 export type copyfn = fn(dest: *cslot, src: *cslot) void;
 
+// Copies a capability from one [[cslot]] to another.
+export fn copy(dest: *cslot, src: *cslot) (void | errno) = {
+	if (!istype(dest, ctype::NULL)) {
+		return EBUSY;
+	};
+	const ct = get_type(src);
+	const impl = ctables[ct];
+	match (impl.copy) {
+	case let func: *copyfn =>
+		return func(dest, src);
+	case null =>
+		return ENOTSUP;
+	};
+};
+
 // Moves a capability from one [[cslot]] to another, destroying the original.
 export type movefn = fn(dest: *cslot, src: *cslot) void;
 

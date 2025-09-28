@@ -24,6 +24,14 @@ export type memory_header = struct {
 	bitmap: []u8,
 };
 
+export const memory_ctable = caps::ctable {
+	move = &caps::move_generic,
+	// TODO: memory might not use copy_generic if it's derived from another
+	// memory capability and has to be refcounted
+	copy = &caps::copy_generic,
+	...
+};
+
 // Initializes a memory capability for a given physical address.
 export fn memory_init_from_phys(
 	cslot: *caps::cslot,
