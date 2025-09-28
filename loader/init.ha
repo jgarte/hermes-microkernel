@@ -8,6 +8,7 @@ use res;
 use res::{map_flag};
 use strings;
 use mmu;
+use uapi;
 
 export type loader = struct {
 	ctx: *boot::context,
@@ -16,10 +17,10 @@ export type loader = struct {
 	cspace: *caps::capability,
 	vspace: *caps::capability,
 	task: *caps::capability,
-	bootinfo: *bootinfo,
+	bootinfo: *uapi::bootinfo,
 
 	// For dynamically allocating capabilities
-	range: nullable *cap_range,
+	range: nullable *uapi::cap_range,
 	next_caddr: u32,
 	bootinfo_size: size,
 };
@@ -38,19 +39,19 @@ export fn load(
 	// Initialize init cspace with a cslot on the stack
 	let cspace_slot_init = &caps::cslot { ... };
 	let cspace = res::cspace_init(cspace_slot_init,
-		memory, INIT_CSPACE_RADIX)?;
+		memory, uapi::INIT_CSPACE_RADIX)?;
 
 	// Move the cspace into itself and update the reference
-	let cspace_slot = res::cspace_resolve(cspace, INIT_CADDR_CSPACE)?;
+	let cspace_slot = res::cspace_resolve(cspace, uapi::INIT_CADDR_CSPACE)?;
 	caps::move(cspace_slot, cspace_slot_init)!;
 	cspace = cspace_slot;
 
 	// Proceed now that the circle is squared
-	let vspace_slot = res::cspace_resolve(cspace, INIT_CADDR_VSPACE)?;
+	let vspace_slot = res::cspace_resolve(cspace, uapi::INIT_CADDR_VSPACE)?;
 	const vspace = res::vspace_init(vspace_slot, memory)?;
 	res::vspace_activate(vspace)?;
 
-	let task_slot = res::cspace_resolve(cspace, INIT_CADDR_TASK)?;
+	let task_slot = res::cspace_resolve(cspace, uapi::INIT_CADDR_TASK)?;
 	const task = res::task_init(task_slot, memory)?;
 
 	let ld = loader {
@@ -61,9 +62,9 @@ export fn load(
 		vspace = vspace,
 		task = task,
 		range = null,
-		next_caddr = INIT_CADDR_DYNAMIC_START,
-		bootinfo = null: *bootinfo,
-		bootinfo_size = size(bootinfo),
+		next_caddr = uapi::INIT_CADDR_DYNAMIC_START,
+		bootinfo = null: *uapi::bootinfo,
+		bootinfo_size = size(uapi::bootinfo),
 	};
 
 	// Fill in the vspace with enough page tables to map everything
@@ -71,7 +72,7 @@ export fn load(
 	// We use a temporary bootinfo to keep track of the page table
 	// capabilities, then we replace it with the real bootinfo we'll use for
 	// everything else.
-	let temp_bootinfo = bootinfo { ... };
+	let temp_bootinfo = uapi::bootinfo { ... };
 	arch_prepare_vspace(&ld, &temp_bootinfo);
 	ld.bootinfo = bootinfo_init(&ld, &temp_bootinfo);
 
@@ -88,8 +89,8 @@ fn prepare_stack(ld: *loader) (void | errno) = {
 	cap_range_begin(ld, &ld.bootinfo.stack);
 	defer cap_range_end(ld);
 
-	let vaddr = INIT_STACK_ADDR - mmu::UPAGESIZE;
-	for (let i = 0z; i < INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
+	let vaddr = uapi::INIT_STACK_ADDR - mmu::UPAGESIZE;
+	for (let i = 0z; i < uapi::INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
 		const (_, cslot) = cap_alloc(ld);
 		const page = res::page_init(cslot, ld.memory)?;
 		res::vspace_map(ld.vspace, vaddr, page, map_flag::W)?;

@@ -3,8 +3,9 @@ use format::elf;
 use res;
 use res::{map_flag};
 use mmu;
+use uapi;
 
-fn arch_prepare_vspace(ld: *loader, bi: *bootinfo) void = {
+fn arch_prepare_vspace(ld: *loader, bi: *uapi::bootinfo) void = {
 	const image = ld.header;
 	map_tables(ld, image, &bi.pdpt, &map_pdpt);
 	map_tables(ld, image, &bi.pd, &map_pd);
@@ -16,7 +17,7 @@ type mapfunc = fn(ld: *loader, vaddr: uintptr) void;
 fn map_tables(
 	ld: *loader,
 	image: *elf::header64,
-	range: *cap_range,
+	range: *uapi::cap_range,
 	func: *mapfunc,
 ) void = {
 	cap_range_begin(ld, range);
@@ -37,11 +38,11 @@ fn map_tables(
 	};
 
 	// Map tables for bootinfo page
-	func(ld, INIT_BOOTINFO_ADDR);
+	func(ld, uapi::INIT_BOOTINFO_ADDR);
 
 	// Map tables for stack pages
-	let base = INIT_STACK_ADDR - mmu::UPAGESIZE;
-	for (let i = 0z; i < INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
+	let base = uapi::INIT_STACK_ADDR - mmu::UPAGESIZE;
+	for (let i = 0z; i < uapi::INIT_STACK_SIZE / mmu::PAGESIZE; i += 1) {
 		func(ld, base);
 		base -= mmu::UPAGESIZE;
 	};

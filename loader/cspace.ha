@@ -1,7 +1,8 @@
 use caps;
 use res;
+use uapi;
 
-fn cap_range_begin(ld: *loader, range: *cap_range) void = {
+fn cap_range_begin(ld: *loader, range: *uapi::cap_range) void = {
 	assert(ld.range == null);
 	ld.range = range;
 	range.start = ld.next_caddr;
@@ -14,7 +15,7 @@ fn cap_range_end(ld: *loader) void = {
 };
 
 fn cap_alloc(ld: *loader) (u32, *caps::cslot) = {
-	let range = ld.range as *cap_range;
+	let range = ld.range as *uapi::cap_range;
 	let addr = ld.next_caddr;
 	range.end = addr;
 	ld.next_caddr += 1;
