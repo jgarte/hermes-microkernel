@@ -22,11 +22,11 @@ export let pte_mask: pte = ~0: uintptr: pte;
 // Mask to be applied to PD entries to mask out unsupported CPU features.
 export let pde_mask: pde = ~0: uintptr: pde;
 
-export let kernel_pml4: *pml4 = null: *pml4;
-export let kernel_pml4_phys: uintptr = 0;
-let kernel_pdpt: *pdpt = null: *pdpt;
-let kernel_pdpt_phys: uintptr = 0;
-let kernel_pt: *pt = null: *pt;
+export let kernel_pml4: *pml4 = @undefined;
+export let kernel_pml4_phys: uintptr = @undefined;
+let kernel_pdpt: *pdpt = @undefined;
+let kernel_pdpt_phys: uintptr = @undefined;
+let kernel_pt: *pt = @undefined;
 
 let @symbol("_kernel_start") kernel_start: u8;
 let @symbol("_kernel_end") kernel_end: u8;

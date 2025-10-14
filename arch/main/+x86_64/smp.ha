@@ -9,7 +9,7 @@ use log;
 use mmu;
 
 export fn ap_main() void = {
-	let cpu = ap_booting;
+	let cpu = ap_booting as *arch::cpu;
 	arch::bootstrap(cpu);
 	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
 
@@ -26,7 +26,7 @@ let @symbol("_ap_bootstrap_end") ap_bootstrap_end: [*]u8;
 let @symbol("_ap_bootstrap_pml4") ap_bootstrap_pml4: [*]u8;
 
 let ap_lock = 0u64;
-let ap_booting = null: *arch::cpu;
+let ap_booting: nullable *arch::cpu = null;
 
 fn bootstrap_addr(addr: *opaque) *opaque = {
 	// Convert addresses relative to the bootstrap payload in the kernel
@@ -76,6 +76,8 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 		(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
 
 	for (atomic::loadu64(&ap_lock, memorder::SEQ_CST) == 0) void;
+
+	ap_booting = null;
 };
 
 fn smp_wait(msec: u64) void = {

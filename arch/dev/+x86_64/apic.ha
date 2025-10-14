@@ -55,7 +55,7 @@ export type madt_ioapic = struct @packed {
 };
 
 // Kernel virtual address of LAPIC data.
-let lapic: *[*]u32 = null: *[*]u32;
+let lapic: *[*]u32 = @undefined;
 
 // Initializes the local APIC driver from an MADT header.
 export fn init_lapic(madt: *madt) void = {
