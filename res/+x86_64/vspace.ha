@@ -152,7 +152,7 @@ export fn vspace_map(
 		return EEXIST;
 	};
 
-	const pte = page.phys | pte::P | map_flag_to_pte(flags);
+	const pte = page.phys | pte::P | pte::U | map_flag_to_pte(flags);
 	pt[pti] = pte & mmu::pte_mask;
 	page.pml4 = vspace.pml4;
 	page.vaddr = vaddr;
