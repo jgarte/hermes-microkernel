@@ -2,6 +2,7 @@ use arch::dev;
 use arch::x86_64;
 use arch::x86_64::{irq};
 use log;
+use mmu;
 
 // Prints a [[context]] structure to the kernel log.
 export fn log_context(ctx: *context, reason: str = "fault") void = {
@@ -23,6 +24,38 @@ export fn log_context(ctx: *context, reason: str = "fault") void = {
 	log::printfln("{:.16x} cr0    {:.16x} cr2    {:.16x} cr3",
 		x86_64::rdcr0(), x86_64::rdcr2(), x86_64::rdcr3());
 	log::printfln("{:.16x} cr4", x86_64::rdcr4());
+};
+
+// Logs all of the page table structures associated with a virtual address.
+export fn log_page_tables(table_phys: uintptr, vaddr: uintptr) void = {
+	const pml4e = mmu::getpml4e(table_phys, vaddr);
+	log::printfln("Paging table entries via {:x} / vaddr {:x}:", table_phys, vaddr);
+	defer log::println();
+	log::printf("\t0x{:x} => ", *pml4e: u64);
+
+	match (mmu::getpdpte(table_phys, vaddr)) {
+	case let pdpte: *x86_64::pdpte =>
+		log::printf("0x{:x} => ", *pdpte: u64);
+	case null =>
+		log::printf("(null)");
+		return;
+	};
+
+	match (mmu::getpde(table_phys, vaddr)) {
+	case let pde: *x86_64::pde =>
+		log::printf("0x{:x} => ", *pde: u64);
+	case null =>
+		log::printf("(null)");
+		return;
+	};
+
+	match (mmu::getpte(table_phys, vaddr)) {
+	case let pte: *x86_64::pte =>
+		log::printf("0x{:x}", *pte: u64);
+	case null =>
+		log::printf("(null)");
+		return;
+	};
 };
 
 // Called via rt+hermes::target_abort

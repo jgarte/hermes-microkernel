@@ -1,6 +1,7 @@
 use arch::x86_64;
 use arch::x86_64::{irq};
 use log;
+use mmu;
 
 let irq_handlers: [256]nullable *irq_handler = [null...];
 
@@ -60,12 +61,15 @@ fn irq_handler_dispatch(ctx: *context, irq: u8) void = {
 };
 
 fn gp_fault(ctx: *context) void = {
-	log_context(ctx);
+	log_context(ctx, "General protection fault");
 	abort("General protection fault");
 };
 
 fn page_fault(ctx: *context) void = {
-	log_context(ctx);
+	log_context(ctx, "Page fault");
+	const table = x86_64::rdcr3();
+	const addr = x86_64::rdcr2();
+	log_page_tables(table: uintptr, addr: uintptr);
 	abort("Page fault");
 };
 
@@ -76,17 +80,17 @@ fn nmi(ctx: *context) void = {
 };
 
 fn ud(ctx: *context) void = {
-	log_context(ctx);
+	log_context(ctx, "Undefined instruction");
 	abort("Undefined instruction");
 };
 
 fn de(ctx: *context) void = {
-	log_context(ctx);
+	log_context(ctx, "Divide by zero");
 	abort("Divide by zero");
 };
 
 fn xm(ctx: *context) void = {
-	log_context(ctx);
+	log_context(ctx, "Floating point exception");
 	abort("Floating point exception");
 };
 
