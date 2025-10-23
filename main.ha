@@ -63,8 +63,9 @@ export fn kmain(ctx: *boot::context) never = {
 	loader::cap_range_end(&ld);
 
 	// Enter userspace
-	log::println("Entering userspace");
+	res::task_configure(ld.task, ld.cspace, ld.vspace)!;
 	res::task_resume(ld.task)!;
+	loader::finish(&ld);
 	sched::schedule();
 };
 

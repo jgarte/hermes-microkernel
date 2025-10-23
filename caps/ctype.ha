@@ -27,3 +27,8 @@ export fn get_type(cap: *capability) ctype = {
 export fn istype(cap: *capability, ct: ctype) bool = {
 	return cap.header == ct;
 };
+
+// Forward declarations
+let res::cspace_ctable: ctable;
+let res::vspace_ctable: ctable;
+let res::null_ctable: ctable;

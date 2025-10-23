@@ -1,1 +1,3 @@
-export fn main() void = void;
+export fn main() void = {
+	for (true) void;
+};

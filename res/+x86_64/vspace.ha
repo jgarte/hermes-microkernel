@@ -20,6 +20,8 @@ export type vspace = struct {
 	pml4: uintptr,
 };
 
+static assert(size(vspace) <= size(caps::cslot));
+
 // VSpace mapping flags.
 export type map_flag = enum u64 {
 	// Generic
@@ -32,7 +34,10 @@ export type map_flag = enum u64 {
 	PCD = 1 << 17,	// Page cache disable
 };
 
-static assert(size(vspace) <= size(caps::cslot));
+export const vspace_ctable = caps::ctable {
+	copy = &caps::copy_generic, // TODO: Bump refcount
+	move = &caps::move_generic,
+};
 
 // Allocates a vspace.
 export fn vspace_init(
@@ -183,6 +188,11 @@ export fn vspace_remap(
 // Maps the given vspace onto this CPU.
 export fn vspace_activate(cap: *caps::capability) (void | errno) = {
 	const vspace = vspace_open(cap)?;
+	let cpu = arch::getcpu();
+	if (cpu.pml4 == vspace.pml4) {
+		return;
+	};
+	cpu.pml4 = vspace.pml4;
 	x86_64::wrcr3(vspace.pml4);
 };
 
@@ -203,19 +213,19 @@ fn map_flag_to_pte(flags: map_flag) pte = {
 	if (flags & map_flag::W != 0) {
 		ent |= pte::W;
 	};
-	if (flags & map_flag::X == 0) {
-		ent |= pte::XD;
-	};
-	if (flags & map_flag::A == 0) {
+	//if (flags & map_flag::X == 0) {
+	//	ent |= pte::XD;
+	//};
+	if (flags & map_flag::A != 0) {
 		ent |= pte::A;
 	};
-	if (flags & map_flag::D == 0) {
+	if (flags & map_flag::D != 0) {
 		ent |= pte::D;
 	};
-	if (flags & map_flag::PWT == 0) {
+	if (flags & map_flag::PWT != 0) {
 		ent |= pte::PWT;
 	};
-	if (flags & map_flag::PCD == 0) {
+	if (flags & map_flag::PCD != 0) {
 		ent |= pte::PCD;
 	};
 	return ent & mmu::pte_mask;

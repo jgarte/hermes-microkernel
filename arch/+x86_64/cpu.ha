@@ -16,6 +16,7 @@ export type cpu = struct {
 	idt: x86_64::idt,
 	ipi: ipi_message,
 	runq: types::list,
+	pml4: uintptr,
 	task: nullable *context,
 };
 

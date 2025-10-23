@@ -15,7 +15,7 @@ export fn load(
 	ld: *loader,
 	image: []u8,
 ) (void | errno) = {
-	log::printfln("init command line: {}", ld.ctx.cmdline);
+	log::printfln("Starting init with cmdline: {}", ld.ctx.cmdline);
 
 	// Load the command line and set up a stack
 	let argv = bootinfo_alloc(ld, len(ld.ctx.cmdline)): *[*]u8;

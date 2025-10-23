@@ -1,7 +1,7 @@
 use arch;
 use caps;
 use caps::{ctype};
-use errno::{errno, EINVALID};
+use errno::{errno, EINVALID, EWRONGTYPE};
 use mmu;
 use sched;
 
@@ -23,7 +23,6 @@ export type task_state = struct {
 	sched::task,
 	flags: task_flag,
 	cspace: caps::cslot,
-	vspace: caps::cslot,
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);
@@ -45,6 +44,44 @@ export fn task_init(
 	return cslot;
 };
 
+// Configures the task's cspace and vspace capabilities.
+export fn task_configure(
+	cap: *caps::capability,
+	cspace: nullable *caps::capability,
+	vspace: nullable *caps::capability,
+) (void | errno) = {
+	let task = task_open(cap)?;
+	const before = task_can_schedule(task, task.flags);
+
+	match (cspace) {
+	case let cspace: *caps::capability =>
+		if (!caps::istype(cspace, ctype::CSPACE)) {
+			return EWRONGTYPE;
+		};
+		caps::copy(&task.cspace, cspace)?;
+	case null =>
+		caps::destroy(&task.cspace);
+	};
+
+	match (vspace) {
+	case let vspace: *caps::capability =>
+		if (!caps::istype(vspace, ctype::VSPACE)) {
+			return EWRONGTYPE;
+		};
+		caps::copy(&task.vspace, vspace)?;
+	case null =>
+		caps::destroy(&task.vspace);
+	};
+
+	const after = task_can_schedule(task, task.flags);
+	if (before && !after) {
+		sched::suspend(task);
+	};
+	if (!before && after) {
+		sched::resume(task);
+	};
+};
+
 // Marks a task as suspended. If the the task is currently running, it is
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
@@ -59,8 +96,8 @@ export fn task_resume(cap: *caps::capability) (void | errno) = {
 };
 
 fn task_update_flags(task: *task_state, new_flags: task_flag) void = {
-	const before = task_can_schedule(task.flags);
-	const after  = task_can_schedule(new_flags);
+	const before = task_can_schedule(task, task.flags);
+	const after  = task_can_schedule(task, new_flags);
 	if (before && !after) {
 		sched::suspend(task);
 	};
@@ -70,9 +107,18 @@ fn task_update_flags(task: *task_state, new_flags: task_flag) void = {
 	task.flags = new_flags;
 };
 
-fn task_can_schedule(flags: task_flag) bool = {
+fn task_can_schedule(task: *task_state, flags: task_flag) bool = {
 	def SCHEDULE_MASK = task_flag::SUSPENDED | task_flag::BLOCKED;
-	return flags & SCHEDULE_MASK == 0;
+	if (flags & SCHEDULE_MASK != 0) {
+		return false;
+	};
+	if (!caps::istype(&task.vspace, ctype::VSPACE)) {
+		return false;
+	};
+	if (!caps::istype(&task.cspace, ctype::CSPACE)) {
+		return false;
+	};
+	return true;
 };
 
 fn task_open(cap: *caps::capability) (*task_state | errno) = {

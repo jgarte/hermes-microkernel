@@ -33,7 +33,7 @@ const ctables: [_]*ctable = [
 	&res::null_ctable,	// NULL
 	&res::null_ctable,	// MEMORY
 	&res::cspace_ctable,	// CSPACE
-	&res::null_ctable,	// VSPACE
+	&res::vspace_ctable,	// VSPACE
 	&res::null_ctable,	// TASK
 	&res::null_ctable,	// PAGE
 	&res::null_ctable,	// PDPT

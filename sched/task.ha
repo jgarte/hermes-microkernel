@@ -1,10 +1,12 @@
 use arch;
+use caps;
 use types;
 
 // A schedulable task.
 export type task = struct {
-	registers: arch::context,
+	ctx: arch::context,
 	cpu: nullable *arch::cpu,
+	vspace: caps::cslot,
 	// CPU-local runq
 	link: types::list,
 };

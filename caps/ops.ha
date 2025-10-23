@@ -6,10 +6,10 @@ export type ctable = struct {
 };
 
 // Copies a capability into the specified [[cslot]].
-export type copyfn = fn(dest: *cslot, src: *cslot) void;
+export type copyfn = fn(dest: *cslot, src: const *capability) void;
 
 // Copies a capability from one [[cslot]] to another.
-export fn copy(dest: *cslot, src: *cslot) (void | errno) = {
+export fn copy(dest: *cslot, src: *capability) (void | errno) = {
 	if (!istype(dest, ctype::NULL)) {
 		return EBUSY;
 	};
@@ -41,6 +41,12 @@ export fn move(dest: *cslot, src: *cslot) (void | errno) = {
 	};
 };
 
+// Destroys a capability slot and releases any references to kernel resources it
+// holds.
+export fn destroy(slot: *cslot) void = {
+	abort(); // TODO
+};
+
 // Generic implementation of [[movefn]] for capabilities that are movable with a
 // trivial memory copy.
 export fn move_generic(dest: *cslot, src: *cslot) void = {
@@ -50,10 +56,7 @@ export fn move_generic(dest: *cslot, src: *cslot) void = {
 
 // Generic implementation of [[copyfn]] for capabilities that can be copied with
 // a trivial memory copy.
-export fn copy_generic(dest: *cslot, src: *cslot) void = {
-	*dest = *src;
+export fn copy_generic(dest: *cslot, src: const *capability) void = {
+	const slot = src: *cslot;
+	*dest = *slot;
 };
-
-// Forward declarations
-let res::cspace_ctable: ctable;
-let res::null_ctable: ctable;
