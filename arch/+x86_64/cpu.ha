@@ -8,15 +8,19 @@ export def KERNEL_STACK_SIZE: size = 32768;
 // Local CPU state, stored in %gp
 export type cpu = struct {
 	cpu: nullable *cpu,
+	stack: uintptr,
 	id: u32,
 	lapic: u32,
 	gdt: [NGDT]u64,
 	tss: x86_64::tss,
 	idt: x86_64::idt,
-	stack: uintptr,
 	ipi: ipi_message,
 	runq: types::list,
+	task: nullable *context,
 };
+
+// entry.s relies on this offset
+static assert(offset((null: *cpu).stack) == 8);
 
 // TODO: Implement more than 64 CPUs
 export def MAX_CPU = 64;

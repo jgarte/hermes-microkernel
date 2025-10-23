@@ -20,9 +20,9 @@ export fn log_context(ctx: *context, reason: str = "fault") void = {
 		ctx.r10, ctx.r11, ctx.r12);
 	log::printfln("{:.16x} r13    {:.16x} r14    {:.16x} r15",
 		ctx.r13, ctx.r14, ctx.r15);
-	log::printfln("{:.16x} cr0 {:.16x} cr2 {:.16x} cr3 {:.16x} cr4",
-		x86_64::rdcr0(), x86_64::rdcr2(),
-		x86_64::rdcr3(), x86_64::rdcr4());
+	log::printfln("{:.16x} cr0    {:.16x} cr2    {:.16x} cr3",
+		x86_64::rdcr0(), x86_64::rdcr2(), x86_64::rdcr3());
+	log::printfln("{:.16x} cr4", x86_64::rdcr4());
 };
 
 // Called via rt+hermes::target_abort

@@ -121,6 +121,11 @@ isr_common:
 	cld
 
 	mov %rsp, %rdi
+
+	// Switch to local CPU kernel stack
+	movq %gs:8, %rax
+	movq %rax, %rsp
+
 	call arch.isr_handler
 _isr_exit:
 	mov %rax, %rsp
