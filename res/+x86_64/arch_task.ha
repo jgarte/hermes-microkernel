@@ -3,7 +3,7 @@ use caps;
 use errno::{errno};
 
 fn arch_task_init(state: *task_state) void = {
-	state.registers = arch::context {
+	state.ctx = arch::context {
 		cs = 0x23,
 		ss = 0x1b,
 		rflags = (1 << 21) | (1 << 9),
@@ -24,15 +24,15 @@ def RFLAGS_SETTABLE: u64 =
 // Sets the registers configured for a task.
 export fn task_set_registers(
 	cap: *caps::capability,
-	registers: const *arch::context,
+	ctx: const *arch::context,
 ) (void | errno) = {
-	def MAX_COPY = offset(registers.intno) / size(u64);
+	def MAX_COPY = offset(ctx.intno) / size(u64);
 	let state = task_open(cap)?;
-	const regs_src = &registers: *[*]u64;
-	let regs_dest = &state.registers: *[*]u64;
+	const regs_src = ctx: *[*]u64;
+	let regs_dest = &state.ctx: *[*]u64;
 	regs_dest[..MAX_COPY] = regs_src[..MAX_COPY];
-	state.registers.rip = registers.rip;
-	state.registers.rsp = registers.rsp;
-	state.registers.rflags &= ~RFLAGS_SETTABLE;
-	state.registers.rflags |= registers.rflags & RFLAGS_SETTABLE;
+	state.ctx.rip = ctx.rip;
+	state.ctx.rsp = ctx.rsp;
+	state.ctx.rflags &= ~RFLAGS_SETTABLE;
+	state.ctx.rflags |= ctx.rflags & RFLAGS_SETTABLE;
 };
