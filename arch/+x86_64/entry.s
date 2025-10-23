@@ -5,6 +5,10 @@
 // (c) 2022 Drew DeVault <sir@cmpwn.com>
 .text
 
+// arch/+x86_64/cpu.ha
+.set CPULOCAL_KERNEL_STACK,	8
+.set CPULOCAL_USER_STACK,	16
+
 .macro IRQ index byte
 	.global arch._irq\index
 	.type arch._irq\index, @function
@@ -121,10 +125,7 @@ isr_common:
 	cld
 
 	mov %rsp, %rdi
-
-	// Switch to local CPU kernel stack
-	movq %gs:8, %rax
-	movq %rax, %rsp
+	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 
 	call arch.isr_handler
 _isr_exit:
@@ -163,9 +164,47 @@ arch.isr_return:
 	mov %rdi, %rax
 	jmp _isr_exit
 
+.set NSYSCALL, 1
+.set ENOSYS,   10
+
 .globl arch.syscall
 arch.syscall:
 	swapgs
-	// TODO: Figure out the syscall ABI
+
+	mov %rsp, %gs:CPULOCAL_USER_STACK
+	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
+	push %r11	/* rflags */
+	push %rcx	/* rip */
+	push %rax
+
+	and $0xFF, %rax /* syscall number */
+	shl $3, %rax
+	cmp $NSYSCALL, %rax
+	jl 1f
+
+	mov $ENOSYS, %rax
+	mov 8(%rsp), %rcx
+	mov 16(%rsp), %r11
+	mov %gs:CPULOCAL_USER_STACK, %rsp
 	swapgs
 	sysretq
+
+1:
+	add $systab, %rax
+	jmp *(%rax)
+
+sysret:
+	mov 8(%rsp), %rcx
+	mov 16(%rsp), %r11
+	mov %gs:CPULOCAL_USER_STACK, %rsp
+	swapgs
+	sysretq
+
+.extern uapi.sys_log
+.quad uapi.sys_log
+sys_log:
+	push $sysret
+	jmp uapi.sys_log
+
+systab:
+	.quad sys_log

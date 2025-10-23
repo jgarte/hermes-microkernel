@@ -27,3 +27,6 @@ export def EBUSY: errno = 8;
 
 // The requested operation is not supported for this resource type.
 export def ENOTSUP: errno = 9;
+
+// Invalid syscall.
+export def ENOSYS: errno = 10;

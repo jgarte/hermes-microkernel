@@ -3,7 +3,7 @@ use arch::x86_64;
 use log;
 
 // Forward declaration
-fn syscall() void; // entry.s
+fn arch::syscall() void; // entry.s
 
 // Flags indicating the availability of machine features
 export type machflag = enum u64 {
@@ -74,7 +74,7 @@ export fn bootstrap(cpu: *cpu) void = {
 
 	// Set up MSRs for syscalls etc
 	x86_64::wrmsr(x86_64::MSR_IA32_STAR, 0x08 << 32 | 0x13 << 48);
-	x86_64::wrmsr(x86_64::MSR_IA32_LSTAR, &syscall: uintptr: u64);
+	x86_64::wrmsr(x86_64::MSR_IA32_LSTAR, &arch::syscall: uintptr: u64);
 
 	// Disable interrupts during syscalls
 	x86_64::wrmsr(x86_64::MSR_IA32_FMASK, (1 << 8) | (1 << 9));
