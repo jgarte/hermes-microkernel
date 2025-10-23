@@ -46,8 +46,13 @@ fn load_uimage(
 		};
 
 		let vaddr = p_vaddr;
+		let cap_base: u32 = ~0;
 		for (let i = 0z; i < npage; i += 1) {
-			const (_, cslot) = cap_alloc(ld);
+			const (addr, cslot) = cap_alloc(ld);
+			if (cap_base == ~0) {
+				cap_base = addr;
+			};
+
 			const page = res::page_init(cslot, ld.memory)?;
 			res::vspace_map(ld.vspace, vaddr, page, map_flag::W)?;
 			vaddr += mmu::UPAGESIZE;
@@ -58,7 +63,7 @@ fn load_uimage(
 		dest[..p_filesz] = src[..p_filesz];
 
 		for (let i = 0u32; i < npage: u32; i += 1) {
-			const caddr = ld.bootinfo.userimage.start + i;
+			const caddr = cap_base + i;
 			const page = res::cspace_resolve(ld.cspace, caddr)!;
 			const flags = phdr_map_flags(phdr);
 			res::vspace_remap(ld.vspace, page, flags)!;

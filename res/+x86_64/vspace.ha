@@ -179,8 +179,8 @@ export fn vspace_remap(
 		return EINVALID;
 	};
 
-	let pte = mmu::getpte(vspace.pml4, page.vaddr) as *x86_64::pte;
-	*pte = (page.phys | pte::P | map_flag_to_pte(flags)) & mmu::pte_mask;
+	let entry = mmu::getpte(vspace.pml4, page.vaddr) as *x86_64::pte;
+	*entry = page.phys | pte::P | pte::U | map_flag_to_pte(flags);
 	// TODO: Use invpcid instead of invalidating the whole TLB for this page
 	arch::tlb_inval(page.vaddr);
 };
@@ -213,9 +213,9 @@ fn map_flag_to_pte(flags: map_flag) pte = {
 	if (flags & map_flag::W != 0) {
 		ent |= pte::W;
 	};
-	//if (flags & map_flag::X == 0) {
-	//	ent |= pte::XD;
-	//};
+	if (flags & map_flag::X == 0) {
+		ent |= pte::XD;
+	};
 	if (flags & map_flag::A != 0) {
 		ent |= pte::A;
 	};
