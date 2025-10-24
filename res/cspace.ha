@@ -1,6 +1,6 @@
 use caps;
 use caps::{ctype};
-use errors::{errno, EINVALID, EINVALCADDR};
+use errors::{errno, EINVALID, EINVALCADDR, EBUSY};
 use mmu;
 use mmu::{PAGESIZE};
 use sync;
@@ -19,24 +19,11 @@ static assert(size(cspace) <= size(caps::cslot));
 // Stored at reserved cslot zero.
 type cspace_header = struct {
 	lock: sync::spinlock,
+	// Saves us a translation step when updating refcounts
+	phys: uintptr,
 };
 
 static assert(size(cspace_header) <= size(caps::cslot));
-
-export const cspace_ctable = caps::ctable {
-	copy = &caps::copy_generic, // TODO: Refcount
-	move = &caps::move_generic,
-	destroy = null, // TODO: Decrement refcount
-};
-
-fn cspace_open(cap: *caps::capability) ((*cspace, *cspace_header) | errno) = {
-	if (!caps::istype(cap, ctype::CSPACE)) {
-		return EINVALID;
-	};
-	const cspace = cap: *cspace;
-	const header = &cspace.slots[0]: *cspace_header;
-	return (cspace, header);
-};
 
 // Initializes a cspace capability of a given radix, allocating from a provided
 // [[memory]] capability.
@@ -69,6 +56,12 @@ export fn cspace_init(
 
 	for (let slot &.. slots[..1 << radix]) {
 		slot.header = ctype::NULL;
+	};
+
+	let header = &slots[0]: *cspace_header;
+	*header = cspace_header {
+		lock = sync::SPINLOCK_INIT,
+		phys = phys,
 	};
 
 	return cslot;
@@ -147,4 +140,55 @@ export fn cspace_lock_acquire(cap: *caps::capability) void = {
 export fn cspace_lock_release(cap: *caps::capability) void = {
 	const (_, header) = cspace_open(cap)!;
 	sync::release(&header.lock);
+};
+
+// cspace ctable implementation
+export const cspace_ctable = caps::ctable {
+	copy = &cspace_copy,
+	move = &caps::move_generic,
+	destroy = &cspace_destroy,
+};
+
+fn cspace_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
+	// TODO: Resolve conflicts between refcounts and circular references
+	const (src, header) = cspace_open(src)!;
+	const npage = cspace_pages_required(src.radix);
+	memory_ref_range(header.phys, npage)?;
+	return caps::copy_generic(dest, src);
+};
+
+fn cspace_destroy(cap: *caps::capability) (void | errno) = {
+	const (cspace, header) = cspace_open(cap)!;
+
+	const mem = memory_from_phys(header.phys);
+	memory_lock(mem);
+	defer memory_unlock(mem);
+
+	const refcount = memory_get_refcount(mem, header.phys);
+	if (refcount == 1) {
+		// Cannot release final reference so long as the cspace is not
+		// empty (XXX: is this a good design?)
+		//
+		// Note: no need to acquire the cspace lock if the reference
+		// count is one.
+		for (let slot &.. cspace.slots[1..1 << cspace.radix]) {
+			if (slot.header != ctype::NULL) {
+				return EBUSY;
+			};
+		};
+	};
+
+	const length = cspace_pages_required(cspace.radix) * PAGESIZE;
+	memory_unref_range(mem, header.phys, length);
+};
+
+// Miscellaneous utilities
+
+fn cspace_open(cap: *caps::capability) ((*cspace, *cspace_header) | errno) = {
+	if (!caps::istype(cap, ctype::CSPACE)) {
+		return EINVALID;
+	};
+	const cspace = cap: *cspace;
+	const header = &cspace.slots[0]: *cspace_header;
+	return (cspace, header);
 };

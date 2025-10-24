@@ -171,6 +171,20 @@ export fn memory_ref_range(
 	};
 };
 
+// Returns the reference count for a given page-aligned physical memory address.
+//
+// The caller must hold a lock on the memory header via [[memory_lock]]. The
+// reference count remains accurate until the lock is released.
+export fn memory_get_refcount(
+	mem: *memory_header,
+	phys: uintptr,
+) uint = {
+	const max = mem.base + (len(mem.refcounts) * PAGESIZE): uintptr;
+	assert(phys >= mem.base && phys < max, "memory_get_refcount: invalid address");
+	const ix = ((phys - mem.base) / UPAGESIZE): uint;
+	return mem.refcounts[ix];
+};
+
 // Decrements the reference count for a segment of physical memory. Returns the
 // number of reclaimed pages.
 //

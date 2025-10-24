@@ -54,7 +54,7 @@ export fn kmain(ctx: *boot::context) never = {
 
 		let (_, cslot) = loader::cap_alloc(&ld);
 		if (i == mem_index) {
-			caps::copy(cslot, &memory_cslot)!;
+			caps::move(cslot, &memory_cslot)!;
 			continue;
 		};
 		res::memory_init_from_phys(cslot, area.phys, area.pages);
@@ -65,7 +65,6 @@ export fn kmain(ctx: *boot::context) never = {
 	// Enter userspace
 	res::task_configure(ld.task, ld.cspace, ld.vspace)!;
 	res::task_resume(ld.task)!;
-	loader::finish(&ld);
 	sched::schedule();
 };
 

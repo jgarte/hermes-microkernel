@@ -72,8 +72,3 @@ export fn init(
 
 	return ld;
 };
-
-// Finalizes resources associated with a [[loader]].
-export fn finish(ld: *loader) void = {
-	void; // TODO
-};
