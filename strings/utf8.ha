@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // (c) Hare authors <https://harelang.org>
 
+use errors::{errno, EINVALID};
 use format::utf8;
 use types;
 
@@ -19,9 +20,13 @@ export fn fromutf8_unsafe(in: []u8) str = {
 // Converts a byte slice into a string. The return value is borrowed from the
 // input. If the slice contains invalid UTF-8 sequences,
 // [[encoding::utf8::invalid]] is returned instead.
-export fn fromutf8(in: []u8) (str | utf8::invalid) = {
-	utf8::validate(in)?;
-	return fromutf8_unsafe(in);
+export fn fromutf8(in: []u8) (str | errno) = {
+	match (utf8::validate(in)) {
+	case void =>
+		return fromutf8_unsafe(in);
+	case utf8::invalid =>
+		return EINVALID;
+	};
 };
 
 // Converts a string to a UTF-8 byte slice. The return value is borrowed from

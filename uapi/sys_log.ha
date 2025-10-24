@@ -8,6 +8,6 @@ export fn sys_log(msg: uaddr, n: size) (u64, u64) = {
 
 fn do_sys_log(msg: uaddr, n: size) (void | errno) = {
 	const data = user_read(msg, n)?;
-	const msg = strings::fromutf8_unsafe(data);
+	const msg = strings::fromutf8(data)?;
 	log::print(msg);
 };
