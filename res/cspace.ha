@@ -150,7 +150,6 @@ export const cspace_ctable = caps::ctable {
 };
 
 fn cspace_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
-	// TODO: Resolve conflicts between refcounts and circular references
 	const (src, header) = cspace_open(src)!;
 	const npage = cspace_pages_required(src.radix);
 	memory_ref_range(header.phys, npage)?;
@@ -167,10 +166,8 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 	const refcount = memory_get_refcount(mem, header.phys);
 	if (refcount == 1) {
 		// Cannot release final reference so long as the cspace is not
-		// empty (XXX: is this a good design?)
-		//
-		// Note: no need to acquire the cspace lock if the reference
-		// count is one.
+		// empty. Note: no need to acquire the cspace lock if the
+		// reference count is one.
 		for (let slot &.. cspace.slots[1..1 << cspace.radix]) {
 			if (slot.header != ctype::NULL) {
 				return EBUSY;
