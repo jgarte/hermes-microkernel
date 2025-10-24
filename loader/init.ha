@@ -1,6 +1,6 @@
 use boot;
 use caps;
-use errno::{errno};
+use errors::{errno};
 use format::elf;
 use res;
 use uapi;

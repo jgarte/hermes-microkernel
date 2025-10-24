@@ -1,5 +1,5 @@
 use arch;
-use errno::{errno};
+use errors::{errno};
 use res;
 use uapi;
 

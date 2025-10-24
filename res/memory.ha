@@ -1,7 +1,7 @@
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{errno, EWRONGTYPE, EINVALID, ENOMEM};
+use errors::{errno, EWRONGTYPE, EINVALID, ENOMEM};
 use log;
 use mmu;
 use mmu::{PAGESIZE, UPAGESIZE};

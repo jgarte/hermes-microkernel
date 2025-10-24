@@ -1,5 +1,5 @@
 use arch;
-use errno::{errno};
+use errors::{errno};
 use caps;
 use res;
 use res::{map_flag};

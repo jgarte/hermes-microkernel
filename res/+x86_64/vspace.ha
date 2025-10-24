@@ -4,7 +4,7 @@ use arch::x86_64::{pml4e, pdpte, pde, pte};
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{
+use errors::{
 	errno,
 	EBUSY,
 	EEXIST,

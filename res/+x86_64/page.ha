@@ -1,7 +1,7 @@
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{errno};
+use errors::{errno};
 use mmu;
 
 export type page = struct {

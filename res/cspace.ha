@@ -1,6 +1,6 @@
 use caps;
 use caps::{ctype};
-use errno::{errno, EINVALID, EINVALCADDR};
+use errors::{errno, EINVALID, EINVALCADDR};
 use mmu;
 use mmu::{PAGESIZE};
 use sync;

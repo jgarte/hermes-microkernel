@@ -1,4 +1,4 @@
-use errno::{errno};
+use errors::{errno};
 use log;
 use strings;
 

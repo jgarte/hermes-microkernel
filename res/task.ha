@@ -1,7 +1,7 @@
 use arch;
 use caps;
 use caps::{ctype};
-use errno::{errno, EINVALID, EWRONGTYPE};
+use errors::{errno, EINVALID, EWRONGTYPE};
 use mmu;
 use sched;
 

@@ -1,6 +1,6 @@
 use arch;
 use caps;
-use errno::{errno};
+use errors::{errno};
 
 fn arch_task_init(state: *task_state) void = {
 	state.ctx = arch::context {

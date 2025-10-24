@@ -2,7 +2,7 @@ use arch::x86_64;
 use bytes;
 use caps;
 use caps::{ctype};
-use errno::{errno, EWRONGTYPE};
+use errors::{errno, EWRONGTYPE};
 use mmu;
 
 export type pdpt = struct {

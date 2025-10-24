@@ -1,5 +1,5 @@
 use bytes;
-use errno::{errno};
+use errors::{errno};
 use format::elf;
 use format::elf::{pf};
 use log;
