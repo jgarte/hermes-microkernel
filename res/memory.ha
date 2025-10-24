@@ -1,11 +1,12 @@
 use bytes;
 use caps;
 use caps::{ctype};
-use errors::{errno, EWRONGTYPE, EINVALID, ENOMEM, ERANGE};
+use errors::{errno, EWRONGTYPE, EINVALID, ENOMEM, ERANGE, EBUSY};
 use log;
 use mmu;
 use mmu::{PAGESIZE, UPAGESIZE};
 use sync;
+use types;
 
 export type memory = struct {
 	caps::capability,
@@ -15,25 +16,18 @@ export type memory = struct {
 static assert(size(memory) <= size(caps::cslot));
 
 export type memory_header = struct {
+	is_bootstrap: bool,
 	pages_used: uint,
 	min_free_page: uint,
 	lock: sync::spinlock,
 	base: uintptr,
-	next: nullable *memory_header,
+	link: types::list,
 	bitmap: []u8,
 	refcounts: []u8,
 };
 
-let memory_list: nullable *memory_header = null;
+let memory_list = types::list { ... };
 let memory_list_lock = sync::SPINLOCK_INIT;
-
-export const memory_ctable = caps::ctable {
-	move = &caps::move_generic,
-	// TODO: memory might not use copy_generic if it's derived from another
-	// memory capability and has to be refcounted
-	copy = &caps::copy_generic,
-	...
-};
 
 // Initializes a memory capability for a given physical address.
 export fn memory_init_from_phys(
@@ -59,6 +53,7 @@ export fn memory_init_from_phys(
 	let header = mmu::phys_tokernel(phys): *memory_header;
 	let ptr = phys + size(memory_header): uintptr;
 	header.base = phys;
+	header.is_bootstrap = true;
 
 	let bitmap = mmu::phys_tokernel(ptr): *[*]u8;
 	let bitmap = bitmap[..bitmap_bytes];
@@ -86,8 +81,7 @@ export fn memory_init_from_phys(
 	};
 
 	sync::acquire(&memory_list_lock);
-	header.next = memory_list;
-	memory_list = header;
+	memory_link(&memory_list, header);
 	sync::release(&memory_list_lock);
 
 	return cslot;
@@ -99,7 +93,7 @@ export fn memory_alloc(
 	npage: uint = 1,
 	zero: bool = true,
 ) (uintptr | errno) = {
-	let (mem, header) = memory_open(mem)?;
+	let header = memory_open(mem)?;
 	sync::acquire(&header.lock);
 	defer sync::release(&header.lock);
 
@@ -124,7 +118,7 @@ export fn memory_alloc(
 		return ENOMEM;
 	};
 
-	const base = mem.base + i * UPAGESIZE;
+	const base = header.base + i * UPAGESIZE;
 	for (let j = 0z; j < npage; j += 1) {
 		const ix = (i + j) / 8;
 		const shift = ((i + j) % 8): u8;
@@ -145,15 +139,18 @@ export fn memory_alloc(
 // Increments the reference count for a segment of physical memory. If the
 // maximum number of references is exceeded, returns ERANGE.
 //
-// The caller must hold a lock on the memory header via [[memory_lock]].
+// Acquires a lock on the relevant memory range.
 export fn memory_ref_range(
-	mem: *memory_header,
 	phys: uintptr,
 	length: size,
 ) (void | errno) = {
+	const mem = memory_from_phys(phys);
 	assert(phys + (length * PAGESIZE): uintptr <
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_ref_range: invalid range (length exceeds memory size)");
+
+	sync::acquire(&mem.lock);
+	defer sync::release(&mem.lock);
 
 	const max = phys + (length * PAGESIZE): uintptr;
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
@@ -184,7 +181,7 @@ export fn memory_unref_range(
 	mem: *memory_header,
 	phys: uintptr,
 	length: size,
-) (uint | errno) = {
+) uint = {
 	assert(phys + (length * PAGESIZE): uintptr <
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_unref_range: invalid range (length exceeds memory size)");
@@ -217,10 +214,10 @@ export fn memory_unref_range(
 // Increments the reference count for a page of physical memory. If the
 // maximum number of references is exceeded, returns ERANGE.
 //
-// The caller must hold a lock on the memory header via [[memory_lock]].
-export fn memory_ref(mem: *memory_header, phys: uintptr) (void | errno) = {
+// Acquires a lock on the relevant memory range.
+export fn memory_ref(phys: uintptr) (void | errno) = {
 	assert(phys % UPAGESIZE == 0);
-	return memory_ref_range(mem, phys, PAGESIZE);
+	return memory_ref_range(phys, PAGESIZE);
 };
 
 // Decrements the reference count for a page of physical memory. Returns true if
@@ -231,7 +228,7 @@ export fn memory_ref(mem: *memory_header, phys: uintptr) (void | errno) = {
 // released.
 export fn memory_unref(mem: *memory_header, phys: uintptr) (bool | errno) = {
 	assert(phys % UPAGESIZE == 0);
-	return memory_unref_range(mem, phys, PAGESIZE)? == 1;
+	return memory_unref_range(mem, phys, PAGESIZE) == 1;
 };
 
 // Looks up the [[memory_header]] which owns a given physical address.
@@ -240,8 +237,9 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 	defer sync::release(&memory_list_lock);
 
 	let best: nullable *memory_header = null;
-	for (let hdr = memory_list; hdr != null; hdr = (hdr: *memory_header).next) {
-		const hdr = hdr: *memory_header;
+	for (let link = memory_list.head; link != null; link = (link: *types::list).next) {
+		const link = link: *types::list;
+		const hdr = memory_list_get_header(link);
 		const min = hdr.base;
 		const max = hdr.base + (len(hdr.refcounts) * PAGESIZE): uintptr;
 		const present = phys >= min && phys < max;
@@ -273,11 +271,96 @@ export fn memory_unlock(hdr: *memory_header) void = {
 	sync::release(&hdr.lock);
 };
 
-fn memory_open(cap: *caps::capability) ((*memory, *memory_header) | errno) = {
+export const memory_ctable = caps::ctable {
+	move = &caps::move_generic,
+	copy = &memory_copy,
+	destroy = &memory_destroy,
+};
+
+fn memory_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
+	let dest = dest: *memory;
+	let src = src: const *memory;
+	let header = memory_open(src)!;
+	if (header.is_bootstrap) {
+		// Bootstrap memory does not have a reference count
+		*dest = *src;
+		return;
+	};
+
+	const length = (len(header.refcounts) * PAGESIZE): size;
+	memory_ref_range(header.base, length)?;
+	*dest = *src;
+};
+
+fn memory_destroy(cap: *caps::capability) (void | errno) = {
+	let header = memory_open(cap)!;
+	if (header.pages_used != 0) {
+		return EBUSY;
+	};
+	if (header.is_bootstrap) {
+		// Cannot reclaim bootstrap memory
+		return;
+	};
+
+	const parent = memory_from_phys(header.base);
+	memory_lock(parent);
+	defer memory_unlock(parent);
+
+	const length = len(header.refcounts) * PAGESIZE;
+	memory_unref_range(parent, header.base, length);
+	memory_unlink(&memory_list, header);
+};
+
+// Miscellaneous helper functions
+
+fn memory_open(cap: *caps::capability) (*memory_header | errno) = {
 	if (caps::get_type(cap) != ctype::MEMORY) {
 		return EWRONGTYPE;
 	};
 	const mem = cap: *memory;
-	const header = mmu::phys_tokernel(mem.base): *memory_header;
-	return (mem, header);
+	return mmu::phys_tokernel(mem.base): *memory_header;
+};
+
+fn memory_list_get_header(link: *types::list) *memory_header = {
+	const ptr = link: uintptr;
+	return (ptr - offset((null: *memory_header).link)): *memory_header;
+};
+
+// Links a [[memory_header]] to a [[types::list]].
+fn memory_link(list: *types::list, item: *memory_header) void = {
+	let link = &item.link;
+	assert(link.prev == null && link.next == null,
+		"res::memory_link: attempted to double link memory");
+
+	match (list.head) {
+	case let next: *types::list =>
+		assert(next.prev == null);
+		link.next = next;
+		next.prev = link;
+		list.head = link;
+	case null =>
+		list.head = link;
+		list.tail = link;
+	};
+};
+
+// Unlinks a [[memory_header]] from a [[types::list]].
+fn memory_unlink(list: *types::list, item: *memory_header) void = {
+	let link = &item.link;
+	match (link.prev) {
+	case let prev: *types::list =>
+		prev.next = link.next;
+	case null =>
+		list.head = link.next;
+	};
+
+	match (link.next) {
+	case let next: *types::list =>
+		next.prev = link.prev;
+	case null =>
+		list.tail = link.prev;
+	};
+
+	link.prev = null;
+	link.next = null;
 };

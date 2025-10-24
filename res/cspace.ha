@@ -26,6 +26,7 @@ static assert(size(cspace_header) <= size(caps::cslot));
 export const cspace_ctable = caps::ctable {
 	copy = &caps::copy_generic, // TODO: Refcount
 	move = &caps::move_generic,
+	destroy = null, // TODO: Decrement refcount
 };
 
 fn cspace_open(cap: *caps::capability) ((*cspace, *cspace_header) | errno) = {

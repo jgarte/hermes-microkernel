@@ -3,10 +3,11 @@ use errors::{errno, EBUSY, ENOTSUP};
 export type ctable = struct {
 	copy: nullable *copyfn,
 	move: nullable *movefn,
+	destroy: nullable *destroyfn,
 };
 
 // Copies a capability into the specified [[cslot]].
-export type copyfn = fn(dest: *cslot, src: const *capability) void;
+export type copyfn = fn(dest: *cslot, src: const *capability) (void | errno);
 
 // Copies a capability from one [[cslot]] to another.
 export fn copy(dest: *cslot, src: *capability) (void | errno) = {
@@ -41,10 +42,27 @@ export fn move(dest: *cslot, src: *cslot) (void | errno) = {
 	};
 };
 
+// Destroys a capability.
+export type destroyfn = fn(cap: *capability) (void | errno);
+
 // Destroys a capability slot and releases any references to kernel resources it
 // holds.
-export fn destroy(slot: *cslot) void = {
-	abort(); // TODO
+export fn destroy(slot: *cslot) (void | errno) = {
+	const ct = get_type(slot);
+	const impl = ctables[ct];
+	match (impl.destroy) {
+	case let func: *destroyfn =>
+		match (func(slot)) {
+		case let err: errno =>
+			return err;
+		case void =>
+			slot.header = ctype::NULL;
+		};
+	case null =>
+		// All capabilities can be destroyed, but some do not require
+		// destroy implementations
+		return;
+	};
 };
 
 // Generic implementation of [[movefn]] for capabilities that are movable with a
@@ -56,7 +74,7 @@ export fn move_generic(dest: *cslot, src: *cslot) void = {
 
 // Generic implementation of [[copyfn]] for capabilities that can be copied with
 // a trivial memory copy.
-export fn copy_generic(dest: *cslot, src: const *capability) void = {
+export fn copy_generic(dest: *cslot, src: const *capability) (void | errno) = {
 	const slot = src: *cslot;
 	*dest = *slot;
 };

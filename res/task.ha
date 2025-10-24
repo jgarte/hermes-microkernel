@@ -60,7 +60,7 @@ export fn task_configure(
 		};
 		caps::copy(&task.cspace, cspace)?;
 	case null =>
-		caps::destroy(&task.cspace);
+		caps::destroy(&task.cspace)!;
 	};
 
 	match (vspace) {
@@ -70,7 +70,7 @@ export fn task_configure(
 		};
 		caps::copy(&task.vspace, vspace)?;
 	case null =>
-		caps::destroy(&task.vspace);
+		caps::destroy(&task.vspace)!;
 	};
 
 	const after = task_can_schedule(task, task.flags);

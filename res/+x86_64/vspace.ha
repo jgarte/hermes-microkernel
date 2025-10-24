@@ -40,6 +40,7 @@ export type map_flag = enum u64 {
 export const vspace_ctable = caps::ctable {
 	copy = &caps::copy_generic, // TODO: Bump refcount
 	move = &caps::move_generic,
+	destroy = null, // TODO: Decrement refcount
 };
 
 // Allocates a vspace.
