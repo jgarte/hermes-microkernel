@@ -9,9 +9,6 @@ use sync;
 
 export type memory = struct {
 	caps::capability,
-	// Total number of pages
-	pages: uint,
-	// Physical memory address
 	base: uintptr,
 };
 
@@ -50,7 +47,6 @@ export fn memory_init_from_phys(
 	*cslot = memory {
 		header = ctype::MEMORY,
 		base = phys,
-		pages = pages,
 	};
 
 	log::printfln("Initializing memory bitmap at {:x} ({} pages)", phys, pages);
@@ -107,12 +103,12 @@ export fn memory_alloc(
 	sync::acquire(&header.lock);
 	defer sync::release(&header.lock);
 
-	if (mem.pages - header.pages_used < npage) {
+	if (len(header.refcounts) - header.pages_used < npage) {
 		return ENOMEM;
 	};
 
 	let i = header.min_free_page;
-	for (i < mem.pages; i += 1) {
+	for (i < len(header.refcounts); i += 1) {
 		let avail = true;
 		for (let j = 0z; j < npage; j += 1) {
 			const ix = (i + j) / 8;
@@ -124,7 +120,7 @@ export fn memory_alloc(
 			break;
 		};
 	};
-	if (i >= mem.pages) {
+	if (i >= len(header.refcounts)) {
 		return ENOMEM;
 	};
 
