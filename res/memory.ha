@@ -1,7 +1,7 @@
 use bytes;
 use caps;
 use caps::{ctype};
-use errors::{errno, EWRONGTYPE, EINVALID, ENOMEM};
+use errors::{errno, EWRONGTYPE, EINVALID, ENOMEM, ERANGE};
 use log;
 use mmu;
 use mmu::{PAGESIZE, UPAGESIZE};
@@ -28,6 +28,7 @@ export type memory_header = struct {
 };
 
 let memory_list: nullable *memory_header = null;
+let memory_list_lock = sync::SPINLOCK_INIT;
 
 export const memory_ctable = caps::ctable {
 	move = &caps::move_generic,
@@ -62,8 +63,6 @@ export fn memory_init_from_phys(
 	let header = mmu::phys_tokernel(phys): *memory_header;
 	let ptr = phys + size(memory_header): uintptr;
 	header.base = phys;
-	header.next = memory_list;
-	memory_list = header;
 
 	let bitmap = mmu::phys_tokernel(ptr): *[*]u8;
 	let bitmap = bitmap[..bitmap_bytes];
@@ -89,6 +88,11 @@ export fn memory_init_from_phys(
 	for (let i = 0z; i < overhead_pages; i += 1) {
 		bitmap[i / 8] |= (1 << (i % 8)): u8;
 	};
+
+	sync::acquire(&memory_list_lock);
+	header.next = memory_list;
+	memory_list = header;
+	sync::release(&memory_list_lock);
 
 	return cslot;
 };
@@ -142,17 +146,103 @@ export fn memory_alloc(
 	return base;
 };
 
-fn memory_open(cap: *caps::capability) ((*memory, *memory_header) | errno) = {
-	if (caps::get_type(cap) != ctype::MEMORY) {
-		return EWRONGTYPE;
+// Increments the reference count for a segment of physical memory. If the
+// maximum number of references is exceeded, returns ERANGE.
+//
+// The caller must hold a lock on the memory header via [[memory_lock]].
+export fn memory_ref_range(
+	mem: *memory_header,
+	phys: uintptr,
+	length: size,
+) (void | errno) = {
+	assert(phys + (length * PAGESIZE): uintptr <
+		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
+		"memory_ref_range: invalid range (length exceeds memory size)");
+
+	const max = phys + (length * PAGESIZE): uintptr;
+	for (let addr = phys; addr < max; addr += UPAGESIZE) {
+		const i = ((addr - mem.base) / UPAGESIZE): size;
+		if (mem.refcounts[i] < 255) {
+			mem.refcounts[i] += 1;
+			continue;
+		};
+
+		// Roll back changes and return ERANGE
+		addr -= UPAGESIZE;
+		for (addr >= phys; addr -= UPAGESIZE) {
+			const i = ((addr - mem.base) / UPAGESIZE): size;
+			mem.refcounts[i] -= 1;
+		};
+
+		return ERANGE;
 	};
-	const mem = cap: *memory;
-	const header = mmu::phys_tokernel(mem.base): *memory_header;
-	return (mem, header);
+};
+
+// Decrements the reference count for a segment of physical memory. Returns the
+// number of reclaimed pages.
+//
+// The caller must hold a lock on the memory header via [[memory_lock]]. The
+// freed memory can continue to be used by the caller until the lock is
+// released.
+export fn memory_unref_range(
+	mem: *memory_header,
+	phys: uintptr,
+	length: size,
+) (uint | errno) = {
+	assert(phys + (length * PAGESIZE): uintptr <
+		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
+		"memory_unref_range: invalid range (length exceeds memory size)");
+
+	let nreclaim = 0u;
+	const max = phys + (length * PAGESIZE): uintptr;
+	for (let addr = phys; addr < max; addr += UPAGESIZE) {
+		const ix = ((addr - mem.base) / UPAGESIZE): uint;
+		assert(mem.refcounts[ix] != 0, "memory_unref_range: attempted to unref page with no references");
+		if (mem.refcounts[ix] != 0) {
+			continue;
+		};
+
+		// Return page to the allocator
+		const bitmap_ix = ix / 8;
+		const bitmap_shift = (ix % 8): u8;
+		mem.bitmap[ix] &= ~(1 << bitmap_shift);
+
+		if (mem.min_free_page > ix) {
+			mem.min_free_page = ix;
+		};
+
+		nreclaim += 1;
+	};
+
+	mem.pages_used -= nreclaim;
+	return nreclaim;
+};
+
+// Increments the reference count for a page of physical memory. If the
+// maximum number of references is exceeded, returns ERANGE.
+//
+// The caller must hold a lock on the memory header via [[memory_lock]].
+export fn memory_ref(mem: *memory_header, phys: uintptr) (void | errno) = {
+	assert(phys % UPAGESIZE == 0);
+	return memory_ref_range(mem, phys, PAGESIZE);
+};
+
+// Decrements the reference count for a page of physical memory. Returns true if
+// the reference count became zero and the memory was reclaimed.
+//
+// The caller must hold a lock on the memory header via [[memory_lock]]. The
+// freed memory can continue to be used by the caller until the lock is
+// released.
+export fn memory_unref(mem: *memory_header, phys: uintptr) (bool | errno) = {
+	assert(phys % UPAGESIZE == 0);
+	return memory_unref_range(mem, phys, PAGESIZE)? == 1;
 };
 
 // Looks up the [[memory_header]] which owns a given physical address.
-fn memory_from_phys(phys: uintptr) *memory_header = {
+export fn memory_from_phys(phys: uintptr) *memory_header = {
+	sync::acquire(&memory_list_lock);
+	defer sync::release(&memory_list_lock);
+
 	let best: nullable *memory_header = null;
 	for (let hdr = memory_list; hdr != null; hdr = (hdr: *memory_header).next) {
 		const hdr = hdr: *memory_header;
@@ -172,6 +262,26 @@ fn memory_from_phys(phys: uintptr) *memory_header = {
 			best = hdr;
 		};
 	};
+
 	assert(best != null, "memory_from_phys: unknown physical address");
 	return best: *memory_header;
+};
+
+// Acquires a lock on this memory header. See [[memory_unlock]] to unlock.
+export fn memory_lock(hdr: *memory_header) void = {
+	sync::acquire(&hdr.lock);
+};
+
+// Releases the lock on this memory header.
+export fn memory_unlock(hdr: *memory_header) void = {
+	sync::release(&hdr.lock);
+};
+
+fn memory_open(cap: *caps::capability) ((*memory, *memory_header) | errno) = {
+	if (caps::get_type(cap) != ctype::MEMORY) {
+		return EWRONGTYPE;
+	};
+	const mem = cap: *memory;
+	const header = mmu::phys_tokernel(mem.base): *memory_header;
+	return (mem, header);
 };
