@@ -18,12 +18,16 @@ export type memory = struct {
 static assert(size(memory) <= size(caps::cslot));
 
 export type memory_header = struct {
-	lock: sync::spinlock,
 	pages_used: uint,
 	min_free_page: uint,
+	lock: sync::spinlock,
+	base: uintptr,
+	next: nullable *memory_header,
 	bitmap: []u8,
 	refcounts: []u8,
 };
+
+let memory_list: nullable *memory_header = null;
 
 export const memory_ctable = caps::ctable {
 	move = &caps::move_generic,
@@ -46,7 +50,6 @@ export fn memory_init_from_phys(
 		header = ctype::MEMORY,
 		base = phys,
 		pages = pages,
-		...
 	};
 
 	log::printfln("Initializing memory bitmap at {:x} ({} pages)", phys, pages);
@@ -58,6 +61,9 @@ export fn memory_init_from_phys(
 		else pages / 8 + 1;
 	let header = mmu::phys_tokernel(phys): *memory_header;
 	let ptr = phys + size(memory_header): uintptr;
+	header.base = phys;
+	header.next = memory_list;
+	memory_list = header;
 
 	let bitmap = mmu::phys_tokernel(ptr): *[*]u8;
 	let bitmap = bitmap[..bitmap_bytes];
@@ -143,4 +149,29 @@ fn memory_open(cap: *caps::capability) ((*memory, *memory_header) | errno) = {
 	const mem = cap: *memory;
 	const header = mmu::phys_tokernel(mem.base): *memory_header;
 	return (mem, header);
+};
+
+// Looks up the [[memory_header]] which owns a given physical address.
+fn memory_from_phys(phys: uintptr) *memory_header = {
+	let best: nullable *memory_header = null;
+	for (let hdr = memory_list; hdr != null; hdr = (hdr: *memory_header).next) {
+		const hdr = hdr: *memory_header;
+		const min = hdr.base;
+		const max = hdr.base + (len(hdr.refcounts) * PAGESIZE): uintptr;
+		const present = phys >= min && phys < max;
+		match (best) {
+		case let prev: *memory_header =>
+			// If there are fewer pages in hdr than the last best
+			// candidate, then hdr is a descendant of "best" (and
+			// therefore is the more proximate owner of the physical
+			// address in question).
+			if (len(prev.refcounts) > len(hdr.refcounts)) {
+				best = hdr;
+			};
+		case null =>
+			best = hdr;
+		};
+	};
+	assert(best != null, "memory_from_phys: unknown physical address");
+	return best: *memory_header;
 };
