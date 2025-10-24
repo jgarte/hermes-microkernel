@@ -22,6 +22,7 @@ export type memory_header = struct {
 	pages_used: uint,
 	min_free_page: uint,
 	bitmap: []u8,
+	refcounts: []u8,
 };
 
 export const memory_ctable = caps::ctable {
@@ -56,13 +57,22 @@ export fn memory_init_from_phys(
 		if (pages % 8 == 0) pages / 8
 		else pages / 8 + 1;
 	let header = mmu::phys_tokernel(phys): *memory_header;
-	let bitmap = mmu::phys_tokernel(phys + size(memory_header)): *[*]u8;
+	let ptr = phys + size(memory_header): uintptr;
+
+	let bitmap = mmu::phys_tokernel(ptr): *[*]u8;
 	let bitmap = bitmap[..bitmap_bytes];
 	bytes::zero(bitmap);
 	header.bitmap = bitmap;
+	ptr += bitmap_bytes: uintptr;
+
+	let refcounts = mmu::phys_tokernel(ptr): *[*]u8;
+	let refcounts = refcounts[..pages];
+	bytes::zero(refcounts);
+	header.refcounts = refcounts;
+	ptr += len(refcounts): uintptr;
 
 	// Total overhead
-	const overhead = bitmap_bytes + size(memory_header);
+	const overhead = (ptr - phys): size;
 	const overhead_pages =
 		if (overhead % PAGESIZE == 0) overhead / PAGESIZE
 		else overhead / PAGESIZE + 1;
@@ -113,6 +123,7 @@ export fn memory_alloc(
 		const ix = (i + j) / 8;
 		const shift = ((i + j) % 8): u8;
 		header.bitmap[ix] |= 1 << shift;
+		header.refcounts[i + j] = 1;
 	};
 
 	header.pages_used += npage;
