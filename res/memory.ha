@@ -104,12 +104,12 @@ export fn memory_alloc(
 	zero: bool = true,
 ) (uintptr | errno) = {
 	let (mem, header) = memory_open(mem)?;
+	sync::acquire(&header.lock);
+	defer sync::release(&header.lock);
+
 	if (mem.pages - header.pages_used < npage) {
 		return ENOMEM;
 	};
-
-	sync::acquire(&header.lock);
-	defer sync::release(&header.lock);
 
 	let i = header.min_free_page;
 	for (i < mem.pages; i += 1) {
