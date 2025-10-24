@@ -12,8 +12,10 @@ use errno::{
 	ENOENT,
 	ERANGE,
 	EWRONGTYPE,
+	EFAULT,
 };
 use mmu;
+use mmu::{PAGESIZE};
 
 export type vspace = struct {
 	caps::capability,
@@ -25,6 +27,7 @@ static assert(size(vspace) <= size(caps::cslot));
 // VSpace mapping flags.
 export type map_flag = enum u64 {
 	// Generic
+	R = 0,		// Read
 	W = 1 << 0,	// Write
 	X = 1 << 1,	// Execute
 	A = 1 << 2,	// Accessed
@@ -199,6 +202,29 @@ export fn vspace_activate(cap: *caps::capability) (void | errno) = {
 // Returns the physical address of the vspace's PML4.
 export fn vspace_get_pml4(cap: *caps::capability) (uintptr | errno) = {
 	return vspace_open(cap)?.pml4;
+};
+
+// Validates a range of userspace-provided addresses has a valid mapping.
+export fn vspace_validate_user(
+	cap: *caps::capability,
+	vaddr: uintptr,
+	length: size,
+	flags: map_flag = map_flag::R,
+) (void | errno) = {
+	const vspace = vspace_open(cap)?;
+	const flags = map_flag_to_pte(flags);
+	for (let i = 0z; i < length; i += PAGESIZE) {
+		const vaddr = vaddr + i: uintptr;
+		const ent = match (mmu::getpte(vspace.pml4, vaddr)) {
+		case let ent: *pte =>
+			yield ent;
+		case null =>
+			return EFAULT;
+		};
+		if (*ent & pte::P == 0 || *ent & flags != flags) {
+			return EFAULT;
+		};
+	};
 };
 
 fn vspace_open(cap: *caps::capability) (*vspace | errno) = {

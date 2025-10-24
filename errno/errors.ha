@@ -30,3 +30,6 @@ export def ENOTSUP: errno = 9;
 
 // Invalid syscall.
 export def ENOSYS: errno = 10;
+
+// Use of invalid address.
+export def EFAULT: errno = 11;
