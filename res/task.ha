@@ -45,6 +45,12 @@ export fn task_init(
 };
 
 // Configures the task's cspace and vspace capabilities.
+//
+// When assigning capabilities, EBUSY is returned if the applicable capability
+// slots in the task state are already configured.
+//
+// When unassigning the cspace (i.e. cspace = null), EBUSY is returned if the
+// task held the last reference to the cspace and the cspace is not empty.
 export fn task_configure(
 	cap: *caps::capability,
 	cspace: nullable *caps::capability,
@@ -60,7 +66,7 @@ export fn task_configure(
 		};
 		caps::copy(&task.cspace, cspace)?;
 	case null =>
-		caps::destroy(&task.cspace)!;
+		caps::destroy(&task.cspace)?;
 	};
 
 	match (vspace) {
