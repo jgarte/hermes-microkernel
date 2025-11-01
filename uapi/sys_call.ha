@@ -1,0 +1,32 @@
+use caps;
+use caps::{ctype};
+use errors::{errno, ENOTSUP};
+use res;
+
+export fn sys_call(user: u64, ...) (u64, u64) = {
+	const ap = vastart();
+	defer vaend(ap);
+
+	const cspace = get_cspace();
+	res::cspace_lock_acquire(cspace);
+	defer res::cspace_lock_release(cspace);
+
+	const addr = user: u32;
+	const user = (user >> 32): u32;
+	const slot = match (res::cspace_resolve(cspace, addr)) {
+	case let slot: *caps::cslot =>
+		yield slot;
+	case let err: errno =>
+		return sys_return_void(err);
+	};
+
+	let result: (u64 | errno) = 0u64;
+	switch (caps::get_type(slot)) {
+	case ctype::MEMORY =>
+		result = sys_call_memory(slot, user, ap);
+	case =>
+		return (ENOTSUP, 0);
+	};
+
+	return sys_return_u64(result);
+};

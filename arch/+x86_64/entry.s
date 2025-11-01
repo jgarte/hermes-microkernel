@@ -164,7 +164,7 @@ arch.isr_return:
 	mov %rdi, %rax
 	jmp _isr_exit
 
-.set NSYSCALL, 1
+.set NSYSCALL, 2
 .set ENOSYS,   10
 
 .globl arch.syscall
@@ -175,27 +175,29 @@ arch.syscall:
 	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 	push %r11	/* rflags */
 	push %rcx	/* rip */
-	push %rax
+	push %rax	/* syscall number + flags */
+	subq $8, %rsp   /* align on 32-byte boundary */
+	movq %r10, %rcx /* System-V ABI 4th argument */
 
 	and $0xFF, %rax /* syscall number */
-	shl $3, %rax
 	cmp $NSYSCALL, %rax
 	jl 1f
 
 	mov $ENOSYS, %rax
-	mov 8(%rsp), %rcx
-	mov 16(%rsp), %r11
+	mov 16(%rsp), %rcx
+	mov 24(%rsp), %r11
 	mov %gs:CPULOCAL_USER_STACK, %rsp
 	swapgs
 	sysretq
 
 1:
+	shl $3, %rax    /* ×8 (size(uintptr)) */
 	add $systab, %rax
 	jmp *(%rax)
 
 sysret:
-	mov 8(%rsp), %rcx
-	mov 16(%rsp), %r11
+	mov 16(%rsp), %rcx
+	mov 24(%rsp), %r11
 	mov %gs:CPULOCAL_USER_STACK, %rsp
 	swapgs
 	sysretq
@@ -206,5 +208,13 @@ sys_log:
 	push $sysret
 	jmp uapi.sys_log
 
+.extern uapi.sys_call
+.quad uapi.sys_call
+sys_call:
+	push $sysret
+	jmp uapi.sys_call
+
+.data
 systab:
 	.quad sys_log
+	.quad sys_call
