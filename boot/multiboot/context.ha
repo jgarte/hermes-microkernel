@@ -36,7 +36,7 @@ fn bootctx_init(mb: *mb::multiboot) *boot::context = {
 	match (strings::fromascii(cmdline)) {
 	case let s: str =>
 		ctx.cmdline = s;
-	case strings::invalid =>
+	case =>
 		abort("Kernel command line is not valid ASCII");
 	};
 

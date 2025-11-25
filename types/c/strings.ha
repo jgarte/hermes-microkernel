@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // (c) Hare authors <https://harelang.org>
 
+use errors::{errno, EINVALID};
 use strings;
 use types;
 
@@ -36,14 +37,14 @@ export fn tostrn_unsafe(cstr: *const char, length: size) const str = {
 };
 
 // Converts a C string to a Hare string in O(n). If the string is not valid
-// ASCII, return [[strings::invalid]].
-export fn tostr(cstr: *const char) (const str | strings::invalid) = {
+// ASCII, return EINVAL.
+export fn tostr(cstr: *const char) (const str | errno) = {
 	return tostrn(cstr, strlen(cstr));
 };
 
 // Converts a C string with a given length to a Hare string. If the string is
-// not valid UTF-8, return [[strings::invalid]].
-export fn tostrn(cstr: *const char, length: size) (const str | strings::invalid) = {
+// not valid UTF-8, return EINVAL.
+export fn tostrn(cstr: *const char, length: size) (const str | errno) = {
 	const bytes = (cstr: *[*]u8)[..length];
 	return strings::fromascii(bytes);
 };
