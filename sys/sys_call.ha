@@ -1,7 +1,7 @@
 use caps;
-use caps::{ctype};
 use errors::{errno, ENOTSUP};
 use res;
+use uapi::{ctype};
 
 export fn sys_call(user: u64, ...) (u64, u64) = {
 	const ap = vastart();

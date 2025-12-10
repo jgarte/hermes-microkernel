@@ -1,9 +1,9 @@
 use arch;
 use caps;
-use caps::{ctype};
 use errors::{errno, EINVALID, EWRONGTYPE};
 use mmu;
 use sched;
+use uapi::{ctype};
 
 // TODO: Figure out how to synchronize task state changes
 

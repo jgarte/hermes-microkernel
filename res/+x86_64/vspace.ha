@@ -3,7 +3,6 @@ use arch::x86_64;
 use arch::x86_64::{pml4e, pdpte, pde, pte};
 use bytes;
 use caps;
-use caps::{ctype};
 use errors::{
 	errno,
 	EBUSY,
@@ -16,6 +15,7 @@ use errors::{
 };
 use mmu;
 use mmu::{PAGESIZE};
+use uapi::{ctype};
 
 export type vspace = struct {
 	caps::capability,

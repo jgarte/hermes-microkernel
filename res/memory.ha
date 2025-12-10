@@ -1,12 +1,12 @@
 use bytes;
 use caps;
-use caps::{ctype};
 use errors::{errno, EWRONGTYPE, EINVALID, ENOMEM, ERANGE, EBUSY};
 use log;
 use mmu;
 use mmu::{PAGESIZE, UPAGESIZE};
 use sync;
 use types;
+use uapi::{ctype};
 
 export type memory = struct {
 	caps::capability,

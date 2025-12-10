@@ -11,7 +11,7 @@ fn sys_call_memory(
 	const func = user: uapi::memory_func;
 	switch (func) {
 	case uapi::memory_func::ALLOC =>
-		const otype = vaarg(args, caps::ctype);
+		const otype = vaarg(args, uapi::ctype);
 		const osize = vaarg(args, size);
 		// TODO: Something useful
 		return 0u64;

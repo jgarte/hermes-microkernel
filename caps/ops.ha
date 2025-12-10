@@ -1,4 +1,5 @@
 use errors::{errno, EBUSY, ENOTSUP};
+use uapi::{ctype};
 
 export type ctable = struct {
 	copy: nullable *copyfn,

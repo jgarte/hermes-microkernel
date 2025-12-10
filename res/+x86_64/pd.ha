@@ -1,9 +1,9 @@
 use arch::x86_64;
 use bytes;
 use caps;
-use caps::{ctype};
 use errors::{errno, EWRONGTYPE};
 use mmu;
+use uapi::{ctype};
 
 export type pd = struct {
 	caps::capability,

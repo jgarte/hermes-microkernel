@@ -1,10 +1,10 @@
 use caps;
-use caps::{ctype};
 use errors::{errno, EINVALID, EINVALCADDR, EBUSY};
 use mmu;
 use mmu::{PAGESIZE};
 use sync;
 use types;
+use uapi::{ctype};
 
 export type cspace = struct {
 	caps::capability,

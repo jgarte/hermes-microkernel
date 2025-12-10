@@ -1,8 +1,8 @@
 use bytes;
 use caps;
-use caps::{ctype};
 use errors::{errno};
 use mmu;
+use uapi::{ctype};
 
 export type page = struct {
 	caps::capability,
