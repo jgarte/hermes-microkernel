@@ -104,14 +104,14 @@ endif
 
 QEMU_TARGETS=target/hermes.iso
 
-run: $(QEMU_TARGETS)
-	qemu-system-$(QEMUARCH) $(QEMUARGS) \
-		-display sdl \
-		-serial stdio
-
-nographic: $(QEMU_TARGETS)
+check: $(QEMU_TARGETS)
 	qemu-system-$(QEMUARCH) $(QEMUARGS) \
 		-display none \
+		-serial stdio
+
+check-gfx: $(QEMU_TARGETS)
+	qemu-system-$(QEMUARCH) $(QEMUARGS) \
+		-display sdl \
 		-serial stdio
 
 gdb: $(QEMU_TARGETS)
@@ -119,7 +119,7 @@ gdb: $(QEMU_TARGETS)
 		-display sdl \
 		-serial stdio
 
-nographic-gdb: $(QEMU_TARGETS)
+check-gdb: $(QEMU_TARGETS)
 	qemu-system-$(QEMUARCH) $(QEMUARGS) -s -S \
 		-display none \
 		-serial stdio
@@ -127,4 +127,4 @@ nographic-gdb: $(QEMU_TARGETS)
 gdbc:
 	gdb -x gdb.cmd
 
-.PHONY: run nographic gdb nographic-gdb gdbc
+.PHONY: run check gdb check-gdb gdbc

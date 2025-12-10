@@ -1,3 +1,20 @@
+// Signature for abort handler function.
+export type abort_handler = fn(
+	path: *str,
+	line: u64,
+	col: u64,
+	msg: str,
+) never;
+
+let handle_abort: *abort_handler = &target_abort;
+
+// Sets a new global runtime abort handler, returning the previous handler.
+export fn onabort(handler: *abort_handler) *abort_handler = {
+	const prev = handle_abort;
+	handle_abort = handler;
+	return prev;
+};
+
 // See harec:include/gen.h
 const reasons: [_]str = [
 	"slice or array access out of bounds",			// 0
@@ -9,7 +26,7 @@ const reasons: [_]str = [
 ];
 
 export fn abort_fixed(path: *str, line: u64, col: u64, i: u64) void = {
-	target_abort(path, line, col, reasons[i]);
+	handle_abort(path, line, col, reasons[i]);
 };
 
 export @symbol("rt.abort") fn _abort(
@@ -18,5 +35,5 @@ export @symbol("rt.abort") fn _abort(
 	col: u64,
 	msg: str,
 ) never = {
-	target_abort(path, line, col, msg);
+	handle_abort(path, line, col, msg);
 };

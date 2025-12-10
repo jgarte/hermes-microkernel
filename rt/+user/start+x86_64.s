@@ -3,7 +3,7 @@
 _start:
 	xor %rbp, %rbp
 	andq $-16, %rsp
-	jmp main
+	jmp rt.start_ha
 
 .type _start, @function
 .size _start, .-_start
