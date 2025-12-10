@@ -21,9 +21,9 @@ export fn ap_main() void = {
 def AP_STARTUP_ADDR: uintptr = 0;
 
 export let ap_stack_base: uintptr = 0;
-let @symbol("_ap_bootstrap_start") ap_bootstrap_start: [*]u8;
-let @symbol("_ap_bootstrap_end") ap_bootstrap_end: [*]u8;
-let @symbol("_ap_bootstrap_pml4") ap_bootstrap_pml4: [*]u8;
+@symbol("_ap_bootstrap_start") const ap_bootstrap_start: [*]u8;
+@symbol("_ap_bootstrap_end") const ap_bootstrap_end: [*]u8;
+@symbol("_ap_bootstrap_pml4") const ap_bootstrap_pml4: [*]u8;
 
 let ap_lock = 0u64;
 let ap_booting: nullable *arch::cpu = null;

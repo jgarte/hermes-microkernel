@@ -6,7 +6,7 @@ use mmu;
 use rt;
 
 // Bootstrap CPU stack
-let @symbol("_kernel_stack_top") _kernel_stack_top: [*]u8;
+@symbol("_kernel_stack_top") let _kernel_stack_top: [*]u8;
 
 // Generic entry point
 @symbol("kmain") fn kmain(ctx: *boot::context) never;

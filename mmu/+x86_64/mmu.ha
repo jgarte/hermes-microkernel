@@ -28,9 +28,9 @@ let kernel_pdpt: *pdpt = @undefined;
 let kernel_pdpt_phys: uintptr = @undefined;
 let kernel_pt: *pt = @undefined;
 
-let @symbol("_kernel_start") kernel_start: u8;
-let @symbol("_kernel_end") kernel_end: u8;
-let @symbol("_kernel_brk") _kernel_brk: [*]u8;
+@symbol("_kernel_start") const kernel_start: u8;
+@symbol("_kernel_end") const kernel_end: u8;
+@symbol("_kernel_brk") let _kernel_brk: [*]u8;
 
 // Initialize MMU-related data structures.
 export fn init(bootctx: *boot::context) *boot::context = {

@@ -1,7 +1,7 @@
-const @symbol("__init_array_start") init_start: [*]*fn() void;
-const @symbol("__init_array_end") init_end: [*]*fn() void;
-const @symbol("__fini_array_start") fini_start: [*]*fn() void;
-const @symbol("__fini_array_end") fini_end: [*]*fn() void;
+@symbol("__init_array_start") const init_start: [*]*fn() void;
+@symbol("__init_array_end") const init_end: [*]*fn() void;
+@symbol("__fini_array_start") const fini_start: [*]*fn() void;
+@symbol("__fini_array_end") const fini_end: [*]*fn() void;
 
 // Run @init functions
 export fn do_init() void = {

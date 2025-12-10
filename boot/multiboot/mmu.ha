@@ -9,11 +9,11 @@ def IDENT_SIZE: size = IDENT_PDS * 1024 * 1024 * 1024;
 def IDENT_START: uintptr = 0xFFFFFF8000000000: uintptr;
 def IDENT_END: uintptr = IDENT_START + IDENT_SIZE: uintptr;
 
-let @symbol("pml4") pml4: x86_64::pml4;
-let @symbol("pdpt") pdpt: x86_64::pdpt;
-let @symbol("ident_pd") ident_pd: [IDENT_PDS]x86_64::pd;
-let @symbol("kernel_pd") kernel_pd: x86_64::pd;
-let @symbol("kernel_pt") kernel_pt: x86_64::pt;
+@symbol("pml4") let pml4: x86_64::pml4;
+@symbol("pdpt") let pdpt: x86_64::pdpt;
+@symbol("ident_pd") let ident_pd: [IDENT_PDS]x86_64::pd;
+@symbol("kernel_pd") let kernel_pd: x86_64::pd;
+@symbol("kernel_pt") let kernel_pt: x86_64::pt;
 
 fn mmu_init() void = {
 	// Identity map lower half for boot setup

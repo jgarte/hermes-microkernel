@@ -2,12 +2,12 @@ use arch::x86_64;
 use boot;
 use mb;
 
-let @symbol("_loader_code_start") loader_code_start: [*]u8;
-let @symbol("_loader_code_end") loader_code_end: [*]u8;
-let @symbol("_loader_data_start") loader_data_start: [*]u8;
-let @symbol("_loader_data_end") loader_data_end: [*]u8;
-let @symbol("_loader_data_runtime_start") loader_data_runtime_start: [*]u8;
-let @symbol("_loader_data_runtime_end") loader_data_runtime_end: [*]u8;
+@symbol("_loader_code_start") let loader_code_start: [*]u8;
+@symbol("_loader_code_end") let loader_code_end: [*]u8;
+@symbol("_loader_data_start") let loader_data_start: [*]u8;
+@symbol("_loader_data_end") let loader_data_end: [*]u8;
+@symbol("_loader_data_runtime_start") let loader_data_runtime_start: [*]u8;
+@symbol("_loader_data_runtime_end") let loader_data_runtime_end: [*]u8;
 
 def STATIC_MAREA: size = 256;
 
