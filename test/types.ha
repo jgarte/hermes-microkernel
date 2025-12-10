@@ -13,7 +13,7 @@ type status = enum {
 };
 
 type abort_reason = struct {
-	path: nullable *str,
+	path: *str,
 	line: u64,
 	col: u64,
 	msg: str,

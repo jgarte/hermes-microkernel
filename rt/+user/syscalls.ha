@@ -1,2 +1,27 @@
-export fn sys_log(data: *[*]u8, n: size) void;
-export fn sys_call(user: u64, ...) void;
+use errors;
+use errors::{errno};
+use uapi;
+
+fn check_void(r: (u64, u64)) (void | errno) = {
+	const (err, _) = r;
+	if (err != 0) {
+		return err: errno;
+	};
+};
+
+fn check_u64(r: (u64, u64)) (u64 | errno) = {
+	const (err, res) = r;
+	if (err != 0) {
+		return err: errno;
+	};
+	return res;
+};
+
+export @symbol("rt.do_sys_log") fn sys_log(data: *[*]u8, n: size) void;
+export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) void;
+
+@symbol("rt.do_sys_ident") fn do_sys_ident(caddr: u64) (u64, u64);
+
+export fn sys_ident(caddr: u64) (uapi::ctype | errno) = {
+	return check_u64(do_sys_ident(caddr))?: uapi::ctype;
+};

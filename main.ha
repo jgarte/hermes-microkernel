@@ -63,6 +63,9 @@ export fn kmain(ctx: *boot::context) never = {
 
 	loader::cap_range_end(&ld);
 
+	ld.bootinfo.unused.start = ld.next_caddr;
+	ld.bootinfo.unused.end = 1u << uapi::INIT_CSPACE_RADIX;
+
 	// Enter userspace
 	res::task_configure(ld.task, ld.cspace, ld.vspace)!;
 	res::task_resume(ld.task)!;

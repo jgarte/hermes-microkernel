@@ -1,14 +1,23 @@
 .text
+.set SYS_log,	0
+.set SYS_ident,	1
+.set SYS_call,	2
 
-.global rt.sys_log
-rt.sys_log:
-	mov $0, %rax
+.global rt.do_sys_log
+rt.do_sys_log:
+	mov $SYS_log, %rax
 	syscall
 	ret
 
-.global rt.sys_call
-rt.sys_call:
+.global rt.do_sys_ident
+rt.do_sys_ident:
+	mov $SYS_ident, %rax
+	syscall
+	ret
+
+.global rt.do_sys_call
+rt.do_sys_call:
 	/* TODO: Flags? */
-	mov $1, %rax
+	mov $SYS_call, %rax
 	syscall
 	ret

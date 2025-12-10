@@ -25,20 +25,27 @@ export @symbol("__test_main") fn main() void = {
 	let ctx = context {
 		maxname = maxname,
 	};
+	let npass = 0z;
+	let nfail = 0z;
 
 	// TODO: Record test timing info
 	for (let test &.. tests) {
 		const outcome = do_test(&ctx, test);
-		interpret_status(outcome);
+		if (interpret_status(outcome)) {
+			npass += 1;
+		} else {
+			nfail += 1;
+		};
 		log::println();
 	};
 
-	log::printfln("\n{} tests completed", ntest);
+	log::printfln("\n{} tests completed; {} passed, {} failed",
+		ntest, npass, nfail);
 };
 
 let jmp_buf = rt::jmp_buf { ... };
 let jmp: nullable *rt::jmp_buf = null;
-let reason: abort_reason = abort_reason { ... };
+let reason: abort_reason = @undefined;
 let default_abort: *rt::abort_handler = @undefined;
 
 fn do_test(ctx: *context, test: *test) status = {
@@ -66,6 +73,9 @@ fn interpret_status(status: status) bool = {
 		return false;
 	case status::ABORT =>
 		styled_print(91, "FAIL");
+		log::printf("\n{}:{}:{}: {}",
+			*reason.path, reason.line, reason.col,
+			reason.msg);
 		return true;
 	};
 };
