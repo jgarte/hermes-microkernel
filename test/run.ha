@@ -28,13 +28,16 @@ export @symbol("__test_main") fn main() void = {
 	let npass = 0z;
 	let nfail = 0z;
 
+	arch_test_begin();
+	defer arch_test_end(nfail);
+
 	// TODO: Record test timing info
 	for (let test &.. tests) {
 		const outcome = do_test(&ctx, test);
 		if (interpret_status(outcome)) {
-			npass += 1;
-		} else {
 			nfail += 1;
+		} else {
+			npass += 1;
 		};
 		log::println();
 	};

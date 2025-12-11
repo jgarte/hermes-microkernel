@@ -85,7 +85,8 @@ endif
 include $(ROOT)/mk/iso.mk
 
 # qemu targets
-QEMUARGS=$(QEMUFLAGS) -m 1G -no-reboot -no-shutdown -smp 4
+QEMUARGS=$(QEMUFLAGS) -m 1G -no-reboot -smp 4 \
+	 -device isa-debug-exit
 
 #QEMUARGS+=-d int,cpu_reset
 
@@ -105,22 +106,17 @@ endif
 QEMU_TARGETS=target/hermes.iso
 
 check: $(QEMU_TARGETS)
-	qemu-system-$(QEMUARCH) $(QEMUARGS) \
+	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
 		-display none \
 		-serial stdio
 
 check-gfx: $(QEMU_TARGETS)
-	qemu-system-$(QEMUARCH) $(QEMUARGS) \
-		-display sdl \
-		-serial stdio
-
-gdb: $(QEMU_TARGETS)
-	qemu-system-$(QEMUARCH) $(QEMUARGS) -s -S \
+	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
 		-display sdl \
 		-serial stdio
 
 check-gdb: $(QEMU_TARGETS)
-	qemu-system-$(QEMUARCH) $(QEMUARGS) -s -S \
+	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) -s -S \
 		-display none \
 		-serial stdio
 
