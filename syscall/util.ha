@@ -7,9 +7,6 @@ use res::{map_flag};
 // Userspace-supplied address. Use via [[user_read]] and [[user_write]].
 export type uaddr = uintptr;
 
-// A capability address.
-export type caddr = u32;
-
 fn return_void(result: (void | errno)) (u64, u64) = {
 	match (result) {
 	case void =>

@@ -2,14 +2,16 @@ use errors;
 use errors::{errno};
 use uapi;
 
-fn check_void(r: (u64, u64)) (void | errno) = {
+// Checks a syscall outcome which returns an error or void.
+export fn check_void(r: (u64, u64)) (void | errno) = {
 	const (err, _) = r;
 	if (err != 0) {
 		return err: errno;
 	};
 };
 
-fn check_u64(r: (u64, u64)) (u64 | errno) = {
+// Checks a syscall outcome which returns an error or a u64.
+export fn check_u64(r: (u64, u64)) (u64 | errno) = {
 	const (err, res) = r;
 	if (err != 0) {
 		return err: errno;
@@ -18,7 +20,7 @@ fn check_u64(r: (u64, u64)) (u64 | errno) = {
 };
 
 export @symbol("rt.do_sys_log") fn sys_log(data: *[*]u8, n: size) void;
-export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) void;
+export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) (u64, u64);
 
 @symbol("rt.do_sys_ident") fn do_sys_ident(caddr: u64) (u64, u64);
 
