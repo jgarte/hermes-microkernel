@@ -215,6 +215,7 @@ sys_ident:
 .extern syscall.call
 sys_call:
 	push $sysret
+	mov %r10, %rcx
 	jmp syscall.call
 
 .data

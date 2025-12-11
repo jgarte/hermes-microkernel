@@ -1,6 +1,7 @@
 use caps;
-use errors::{errno, ENOTSUP, EEXIST};
+use errors::{errno, ENOTSUP, EEXIST, ERANGE};
 use res;
+use types;
 use uapi;
 use uapi::{ctype};
 
@@ -31,7 +32,12 @@ fn sys_call_memory(
 		const otype = vaarg(args, uapi::ctype);
 		switch (otype) {
 		case ctype::MEMORY =>
-			abort(); // TODO
+			const osize = vaarg(args, size);
+			if (osize >= types::UINT_MAX) {
+				return ERANGE;
+			};
+			res::memory_init(cslot, mem, osize: uint)?;
+			return 1u64;
 		case ctype::CSPACE =>
 			abort(); // TODO
 		case ctype::VSPACE =>
@@ -44,6 +50,8 @@ fn sys_call_memory(
 		case =>
 			return arch_memory_alloc(mem, cslot, otype, args);
 		};
+	case uapi::memory_func::GET_FREE_PAGES =>
+		return res::memory_get_free_pages(mem)?: u64;
 	case =>
 		return ENOTSUP;
 	};

@@ -20,3 +20,9 @@ export fn memory_alloc(
 			caddr, otype));
 	};
 };
+
+// Returns the number of free pages in a memory capability.
+export fn memory_get_free_pages(mem: uapi::caddr) (uint | errno) = {
+	return rt::check_u64(rt::sys_call(
+		mem | memory_func::GET_FREE_PAGES << 32))?: uint;
+};

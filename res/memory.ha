@@ -34,6 +34,7 @@ export fn memory_init_from_phys(
 	cslot: *caps::cslot,
 	phys: uintptr,
 	pages: uint,
+	init: bool = true,
 ) *caps::capability = {
 	assert(pages > 1, "memory_init_from_phys: not enough pages");
 
@@ -43,7 +44,9 @@ export fn memory_init_from_phys(
 		base = phys,
 	};
 
-	log::printfln("Initializing memory bitmap at {:x} ({} pages)", phys, pages);
+	if (init) {
+		log::printfln("Initializing memory bitmap at {:x} ({} pages)", phys, pages);
+	};
 
 	// Bitmap length in bytes
 	// TODO: May consider replacing this with a buddy allocator
@@ -79,12 +82,27 @@ export fn memory_init_from_phys(
 	for (let i = 0z; i < overhead_pages; i += 1) {
 		bitmap[i / 8] |= (1 << (i % 8)): u8;
 	};
+	header.pages_used = overhead_pages;
 
 	sync::acquire(&memory_list_lock);
 	memory_link(&memory_list, header);
 	sync::release(&memory_list_lock);
 
 	return cslot;
+};
+
+// Allocates a new memory capability.
+export fn memory_init(
+	cslot: *caps::cslot,
+	mem: *caps::capability,
+	npage: uint,
+) (*caps::capability | errno) = {
+	if (npage <= 1) {
+		return ERANGE;
+	};
+
+	const phys = memory_alloc(mem, npage)?;
+	return memory_init_from_phys(cslot, phys, npage, false);
 };
 
 // Allocates page(s) from a memory capability. Returns a physical address.
@@ -97,7 +115,7 @@ export fn memory_alloc(
 	sync::acquire(&header.lock);
 	defer sync::release(&header.lock);
 
-	if (len(header.refcounts) - header.pages_used < npage) {
+	if (memory_get_free_pages(mem)? < npage) {
 		return ENOMEM;
 	};
 
@@ -134,6 +152,12 @@ export fn memory_alloc(
 		bytes::zero(data[..npage * PAGESIZE]);
 	};
 	return base;
+};
+
+// Returns the number of pages free in this memory capability.
+export fn memory_get_free_pages(mem: *caps::capability) (uint | errno) = {
+	let header = memory_open(mem)?;
+	return (len(header.refcounts) - header.pages_used): uint;
 };
 
 // Increments the reference count for a segment of physical memory. If the
