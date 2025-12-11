@@ -16,7 +16,7 @@ fn sys_call_memory(
 		// alloc(caddr, ctype[, size])
 		//
 		// Returns:
-		// - Number of capabilities allocated (1)
+		// - Number of free pages remaining
 		//
 		// Errors:
 		// - EEXIST: A non-null capability exists at this address
@@ -37,7 +37,6 @@ fn sys_call_memory(
 				return ERANGE;
 			};
 			res::memory_init(cslot, mem, osize: uint)?;
-			return 1u64;
 		case ctype::CSPACE =>
 			abort(); // TODO
 		case ctype::VSPACE =>
@@ -46,10 +45,11 @@ fn sys_call_memory(
 			abort(); // TODO
 		case ctype::PAGE =>
 			res::page_init(cslot, mem)?;
-			return 1u64;
 		case =>
-			return arch_memory_alloc(mem, cslot, otype, args);
+			arch_memory_alloc(mem, cslot, otype, args)?;
 		};
+
+		return res::memory_get_free_pages(mem)?: u64;
 	case uapi::memory_func::GET_FREE_PAGES =>
 		return res::memory_get_free_pages(mem)?: u64;
 	case =>

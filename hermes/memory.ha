@@ -9,15 +9,15 @@ export fn memory_alloc(
 	caddr: uapi::caddr,
 	otype: ctype,
 	osize: size = 0z,
-) (u64 | errno) = {
+) (uint | errno) = {
 	if (osize != 0) {
 		return rt::check_u64(rt::sys_call(
 			mem | memory_func::ALLOC << 32,
-			caddr, otype, osize));
+			caddr, otype, osize))?: uint;
 	} else {
 		return rt::check_u64(rt::sys_call(
 			mem | memory_func::ALLOC << 32,
-			caddr, otype));
+			caddr, otype))?: uint;
 	};
 };
 

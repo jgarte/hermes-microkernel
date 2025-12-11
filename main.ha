@@ -38,7 +38,8 @@ export fn kmain(ctx: *boot::context) never = {
 	let bootinfo = &ld.bootinfo;
 	let mem_descs = loader::bootinfo_alloc(&ld,
 		size(uapi::memory_desc) * nmem): *[*]uapi::memory_desc;
-	let mem_descs = mem_descs[..nmem][..0];
+	bootinfo.memory_info = mem_descs[..nmem][..0];
+	let mem_descs = &bootinfo.memory_info;
 
 	loader::cap_range_begin(&ld, &bootinfo.memory);
 
