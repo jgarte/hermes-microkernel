@@ -1,2 +1,2 @@
 target remote localhost:1234
-file hermes
+file target/hermes

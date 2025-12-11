@@ -1,4 +1,4 @@
-all: hermes
+all: target/hermes
 
 ROOT=.
 include mk/conf.mk
@@ -6,14 +6,14 @@ include mk/$(ARCH).mk
 
 HARE_SOURCES != find . -name '*.ha' && find . -name '*.s' && find . -name '*.sc'
 
-hermes: $(HARE_SOURCES)
+target/hermes: $(HARE_SOURCES)
 	$(HAREBUILD) -T+hermes -o $@ main.ha
 
-hermes-test: $(HARE_SOURCES)
-	$(HARETEST) -o hermes-test tests
+target/hermes-test: $(HARE_SOURCES)
+	$(HARETEST) -o $@ tests
 
 clean-hermes:
-	rm -f hermes hermes-test
+	rm -f target
 
 clean: clean-hermes
 .PHONY: clean-hermes

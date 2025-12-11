@@ -2,7 +2,7 @@
 arch/main/+x86_64/ap_bootstrap.o: arch/main/+x86_64/ap_bootstrap.S
 	$(AS) -o $@ $<
 
-hermes: arch/main/+x86_64/ap_bootstrap.o
+target/hermes: arch/main/+x86_64/ap_bootstrap.o
 
 # Legacy boot support
 ifeq ($(ENABLE_LEGACY),1)

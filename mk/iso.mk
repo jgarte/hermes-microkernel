@@ -18,7 +18,7 @@ clean-boot-efi:
 clean: clean-boot-efi
 .PHONY: clean-boot-efi
 
-target/iso/EFI/isoboot.img: hermes hermes-test boot/efi/boot$(EFI_ARCH).efi
+target/iso/EFI/isoboot.img: target/hermes target/hermes-test boot/efi/boot$(EFI_ARCH).efi
 	@$(MKDIR)
 	qemu-img create -f raw $@ $(EFI_PARTSZ)
 	mkdosfs $@
@@ -26,18 +26,18 @@ target/iso/EFI/isoboot.img: hermes hermes-test boot/efi/boot$(EFI_ARCH).efi
 	mmd -i $@ ::EFI/boot
 	mmd -i $@ ::modules
 	mcopy -i $@ boot/efi/boot$(EFI_ARCH).efi ::EFI/boot/boot$(EFI_ARCH).efi
-	mcopy -i $@ hermes ::hermes
-	mcopy -i $@ hermes-test ::modules/00-hermes-test
+	mcopy -i $@ target/hermes ::hermes
+	mcopy -i $@ target/hermes-test ::modules/00-hermes-test
 
 ISO_TARGETS+=target/iso/EFI/isoboot.img
 
 endif
 
-target/iso/hermes: hermes
+target/iso/hermes: target/hermes
 	@$(MKDIR)
 	cp $< $@
 
-target/iso/hermes-test: hermes-test
+target/iso/hermes-test: target/hermes-test
 	@$(MKDIR)
 	cp $< $@
 
