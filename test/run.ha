@@ -69,19 +69,15 @@ fn do_test(ctx: *context, test: *test) status = {
 fn interpret_status(status: status) bool = {
 	switch (status) {
 	case status::RETURN =>
-		styled_print(92, "PASS");
+		log::print("PASS");
 		return false;
 	case status::ABORT =>
-		styled_print(91, "FAIL");
+		log::print("FAIL");
 		log::printf("\n{}:{}:{}: {}",
 			*reason.path, reason.line, reason.col,
 			reason.msg);
 		return true;
 	};
-};
-
-fn styled_print(color: int, result: log::formattable) void = {
-	log::printf("\x1b[{}m" "{}" "\x1b[m", color, result);
 };
 
 fn dots(n: size) void = {
