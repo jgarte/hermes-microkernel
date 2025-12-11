@@ -19,5 +19,6 @@ rt.do_sys_ident:
 rt.do_sys_call:
 	/* TODO: Flags? */
 	mov $SYS_call, %rax
+	mov %rcx, %r11
 	syscall
 	ret
