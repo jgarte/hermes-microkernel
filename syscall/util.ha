@@ -10,7 +10,7 @@ export type uaddr = uintptr;
 // A capability address.
 export type caddr = u32;
 
-fn sys_return_void(result: (void | errno)) (u64, u64) = {
+fn return_void(result: (void | errno)) (u64, u64) = {
 	match (result) {
 	case void =>
 		return (0, 0);
@@ -19,7 +19,7 @@ fn sys_return_void(result: (void | errno)) (u64, u64) = {
 	};
 };
 
-fn sys_return_u64(result: (u64 | errno)) (u64, u64) = {
+fn return_u64(result: (u64 | errno)) (u64, u64) = {
 	match (result) {
 	case let u: u64 =>
 		return (0, u);

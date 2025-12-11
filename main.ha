@@ -6,7 +6,7 @@ use log;
 use res;
 use mmu;
 use sched;
-use sys;
+use syscall;
 use types;
 use uapi;
 

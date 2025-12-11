@@ -202,23 +202,20 @@ sysret:
 	swapgs
 	sysretq
 
-.extern sys.sys_log
-.quad sys.sys_log
+.extern syscall.log
 sys_log:
 	push $sysret
-	jmp sys.sys_log
+	jmp syscall.log
 
-.extern sys.sys_ident
-.quad sys.sys_ident
+.extern syscall.ident
 sys_ident:
 	push $sysret
-	jmp sys.sys_ident
+	jmp syscall.ident
 
-.extern sys.sys_call
-.quad sys.sys_call
+.extern syscall.call
 sys_call:
 	push $sysret
-	jmp sys.sys_call
+	jmp syscall.call
 
 .data
 systab:

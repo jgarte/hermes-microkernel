@@ -3,7 +3,7 @@ use errors::{errno, ENOTSUP};
 use res;
 use uapi::{ctype};
 
-export fn sys_call(user: u64, ...) (u64, u64) = {
+export fn call(user: u64, ...) (u64, u64) = {
 	const ap = vastart();
 	defer vaend(ap);
 
@@ -17,7 +17,7 @@ export fn sys_call(user: u64, ...) (u64, u64) = {
 	case let slot: *caps::cslot =>
 		yield slot;
 	case let err: errno =>
-		return sys_return_void(err);
+		return return_void(err);
 	};
 
 	let result: (u64 | errno) = 0u64;
@@ -28,5 +28,5 @@ export fn sys_call(user: u64, ...) (u64, u64) = {
 		return (ENOTSUP, 0);
 	};
 
-	return sys_return_u64(result);
+	return return_u64(result);
 };
