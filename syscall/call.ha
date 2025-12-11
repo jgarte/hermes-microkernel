@@ -25,7 +25,7 @@ export fn call(user: u64, ...) (u64, u64) = {
 	case ctype::MEMORY =>
 		result = sys_call_memory(slot, user, ap);
 	case =>
-		return (ENOTSUP, 0);
+		result = arch_call(slot, user, ap);
 	};
 
 	return return_u64(result);

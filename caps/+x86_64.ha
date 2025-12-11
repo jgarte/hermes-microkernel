@@ -13,4 +13,9 @@ const ctables: [_]*ctable = [
 	&res::null_ctable,	// PDPT
 	&res::null_ctable,	// PD
 	&res::null_ctable,	// PT
+	&res::iocontrol_ctable,	// IOCONTROL
+	&res::ioport_ctable,	// IOPORT
 ];
+
+let res::iocontrol_ctable: ctable;
+let res::ioport_ctable: ctable;

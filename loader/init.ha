@@ -61,6 +61,8 @@ export fn init(
 		bootinfo_size = size(uapi::bootinfo),
 	};
 
+	arch_install_caps(&ld);
+
 	// Fill in the vspace with enough page tables to map everything
 	//
 	// We use a temporary bootinfo to keep track of the page table

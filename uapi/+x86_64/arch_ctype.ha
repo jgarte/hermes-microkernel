@@ -12,6 +12,8 @@ export type ctype = enum u8 {
 	PDPT,
 	PD,
 	PT,
+	IOCONTROL,
+	IOPORT,
 };
 
 fn arch_ctype_str(ct: ctype) const str = {
@@ -22,6 +24,10 @@ fn arch_ctype_str(ct: ctype) const str = {
 		return "PD";
 	case ctype::PT =>
 		return "PT";
+	case ctype::IOCONTROL =>
+		return "IOCONTROL";
+	case ctype::IOPORT =>
+		return "IOPORT";
 	case =>
 		return "<unknown ctype>";
 	};
