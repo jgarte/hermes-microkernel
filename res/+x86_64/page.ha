@@ -48,7 +48,7 @@ export fn page_unmap(cap: *caps::capability) (void | errno) = {
 	defer sync::release(&vspace_lock);
 
 	let ent = mmu::getpte(page.pml4, page.vaddr) as *pte;
-	*ent &= ~pte::P;
+	*ent = 0;
 
 	page.pml4 = 0;
 
@@ -74,9 +74,9 @@ fn page_destroy(cap: *caps::capability) (void | errno) = {
 		page_unmap(cap)!;
 	};
 
-	const mem = memory_from_phys(page.pml4);
+	const mem = memory_from_phys(page.phys);
 	const mem = memory_lock(mem);
 	defer memory_unlock(mem);
 
-	memory_unref_range(mem, page.pml4, 1);
+	memory_unref_range(mem, page.phys, 1);
 };

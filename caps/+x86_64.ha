@@ -9,13 +9,16 @@ const ctables: [_]*ctable = [
 	&res::cspace_ctable,	// CSPACE
 	&res::vspace_ctable,	// VSPACE
 	&res::null_ctable,	// TASK
-	&res::null_ctable,	// PAGE
-	&res::null_ctable,	// PDPT
-	&res::null_ctable,	// PD
-	&res::null_ctable,	// PT
+	&res::page_ctable,	// PAGE
+	&res::pdpt_ctable,	// PDPT
+	&res::pd_ctable,	// PD
+	&res::pt_ctable,	// PT
 	&res::iocontrol_ctable,	// IOCONTROL
 	&res::ioport_ctable,	// IOPORT
 ];
 
-let res::iocontrol_ctable: ctable;
-let res::ioport_ctable: ctable;
+const res::iocontrol_ctable: ctable;
+const res::ioport_ctable: ctable;
+const res::pdpt_ctable: ctable;
+const res::pd_ctable: ctable;
+const res::pt_ctable: ctable;

@@ -12,3 +12,21 @@ export type ioport_func = enum u64 {
 	OUT16,
 	OUT32,
 };
+
+// Functions implemented by PDPT capabilities.
+export type pdpt_func = enum u64 {
+	UNMAP,
+	GET_PHYS,
+};
+
+// Functions implemented by PD capabilities.
+export type pd_func = enum u64 {
+	UNMAP,
+	GET_PHYS,
+};
+
+// Functions implemented by PT capabilities.
+export type pt_func = enum u64 {
+	UNMAP,
+	GET_PHYS,
+};

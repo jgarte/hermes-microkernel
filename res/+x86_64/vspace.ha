@@ -19,6 +19,8 @@ use sync;
 use uapi::{ctype};
 
 // XXX: Would be nice to not have a global vspace lock
+//
+// This lock must be held when mutating page tables
 let vspace_lock = sync::SPINLOCK_INIT;
 
 export type vspace = struct {
