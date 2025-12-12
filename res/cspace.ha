@@ -10,7 +10,7 @@ export type cspace = struct {
 	caps::capability,
 	radix: u8,
 	guardbits: u8,
-	guard: uint,
+	guard: u32,
 	slots: *[*]caps::cslot,
 };
 
@@ -78,7 +78,7 @@ export fn cspace_pages_required(radix: u8) uint = {
 // Changes the guard and guard bits for a cspace.
 export fn cspace_set_guard(
 	cap: *caps::capability,
-	guard: uint,
+	guard: u32,
 	guardbits: u8,
 ) (void | errno) = {
 	let (cspace, _) = cspace_open(cap)?;
@@ -114,7 +114,7 @@ export fn cspace_resolve(
 
 		const gshift = 32u - (parent.guardbits + bits);
 		const gmask = (1u << parent.guardbits) - 1;
-		const guard = (addr >> gshift) & gmask;
+		const guard = ((addr >> gshift) & gmask): u32;
 
 		const ashift = 32u - (rbits + bits);
 		const amask = (1u << parent.radix) - 1;

@@ -6,7 +6,7 @@ use uapi;
 fn sys_call_iocontrol(
 	ioctl: *caps::cslot,
 	user: u32,
-	args: valist,
+	ap: valist,
 ) (u64 | errno) = {
 	const func = user: uapi::iocontrol_func;
 	switch (func) {
@@ -16,9 +16,9 @@ fn sys_call_iocontrol(
 		// Errors:
 		// - EEXIST: A non-null capability exists at this address
 		// - EBUSY: This port range is already mapped
-		const caddr = vaarg(args, uapi::caddr);
-		const min = vaarg(args, u16);
-		const max = vaarg(args, u16);
+		const caddr = vaarg(ap, uapi::caddr);
+		const min = vaarg(ap, u16);
+		const max = vaarg(ap, u16);
 		const cspace = get_cspace();
 		let cslot = res::cspace_resolve(cspace, caddr)?;
 		res::iocontrol_map(ioctl, cslot, min, max)?;

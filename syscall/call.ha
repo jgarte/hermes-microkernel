@@ -26,6 +26,8 @@ export fn call(user: u64, ...) (u64, u64) = {
 
 	let result: (u64 | errno) = 0u64;
 	switch (caps::get_type(slot)) {
+	case ctype::CSPACE =>
+		result = sys_call_cspace(slot, user, ap);
 	case ctype::MEMORY =>
 		result = sys_call_memory(slot, user, ap);
 	case =>

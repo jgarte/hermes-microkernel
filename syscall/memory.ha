@@ -8,7 +8,7 @@ use uapi::{ctype};
 fn sys_call_memory(
 	mem: *caps::cslot,
 	user: u32,
-	args: valist,
+	ap: valist,
 ) (u64 | errno) = {
 	const func = user: uapi::memory_func;
 	switch (func) {
@@ -22,23 +22,23 @@ fn sys_call_memory(
 		// - EEXIST: A non-null capability exists at this address
 		// - EINVALCADDR: Unable to resolve target cslot
 		// - ENOMEM: Insufficient memory available for operation
-		const caddr = vaarg(args, uapi::caddr);
+		const caddr = vaarg(ap, uapi::caddr);
 		const cspace = get_cspace();
 		let cslot = res::cspace_resolve(cspace, caddr)?;
 		if (!caps::istype(cslot, ctype::NULL)) {
 			return EEXIST;
 		};
 
-		const otype = vaarg(args, uapi::ctype);
+		const otype = vaarg(ap, uapi::ctype);
 		switch (otype) {
 		case ctype::MEMORY =>
-			const osize = vaarg(args, size);
+			const osize = vaarg(ap, size);
 			if (osize >= types::UINT_MAX) {
 				return ERANGE;
 			};
 			res::memory_init(cslot, mem, osize: uint)?;
 		case ctype::CSPACE =>
-			const radix = vaarg(args, uint);
+			const radix = vaarg(ap, uint);
 			res::cspace_init(cslot, mem, radix)?;
 		case ctype::VSPACE =>
 			res::vspace_init(cslot, mem)?;
@@ -47,7 +47,7 @@ fn sys_call_memory(
 		case ctype::PAGE =>
 			res::page_init(cslot, mem)?;
 		case =>
-			arch_memory_alloc(mem, cslot, otype, args)?;
+			arch_memory_alloc(mem, cslot, otype, ap)?;
 		};
 
 		return res::memory_get_free_pages(mem)?: u64;
