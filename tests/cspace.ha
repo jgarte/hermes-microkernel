@@ -8,3 +8,9 @@ use uapi::{ctype};
 	hermes::destroy(page)!;
 	assert(rt::sys_ident(page)! == ctype::NULL, "expected page to be destroyed");
 };
+
+@test fn cspace::destroy_cspace() void = {
+	const cspace = memory_alloc(ctype::CSPACE, 8)!;
+	defer hermes::destroy(cspace)!;
+	assert(rt::sys_ident(cspace)! == ctype::CSPACE);
+};

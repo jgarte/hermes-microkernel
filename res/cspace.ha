@@ -168,14 +168,14 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 		// Cannot release final reference so long as the cspace is not
 		// empty. Note: no need to acquire the cspace lock if the
 		// reference count is one.
-		for (let slot &.. cspace.slots[1..1 << cspace.radix]) {
+		for (let slot &.. cspace.slots[1..1 << cspace.radix - 1]) {
 			if (slot.header != ctype::NULL) {
 				return EBUSY;
 			};
 		};
 	};
 
-	const length = cspace_pages_required(cspace.radix) * PAGESIZE;
+	const length = cspace_pages_required(cspace.radix);
 	memory_unref_range(locked, header.phys, length);
 };
 
