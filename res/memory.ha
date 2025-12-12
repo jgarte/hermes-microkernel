@@ -222,7 +222,7 @@ export fn memory_unref_range(
 	phys: uintptr,
 	length: size,
 ) uint = {
-	assert(phys + (length * PAGESIZE): uintptr <
+	assert(phys + (length * PAGESIZE): uintptr <=
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_unref_range: invalid range (length exceeds memory size)");
 
@@ -231,6 +231,8 @@ export fn memory_unref_range(
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
 		const ix = ((addr - mem.base) / UPAGESIZE): uint;
 		assert(mem.refcounts[ix] != 0, "memory_unref_range: attempted to unref page with no references");
+
+		mem.refcounts[ix] -= 1;
 		if (mem.refcounts[ix] != 0) {
 			continue;
 		};
@@ -238,7 +240,7 @@ export fn memory_unref_range(
 		// Return page to the allocator
 		const bitmap_ix = ix / 8;
 		const bitmap_shift = (ix % 8): u8;
-		mem.bitmap[ix] &= ~(1 << bitmap_shift);
+		mem.bitmap[bitmap_ix] &= ~(1 << bitmap_shift);
 
 		if (mem.min_free_page > ix) {
 			mem.min_free_page = ix;
@@ -332,14 +334,15 @@ fn memory_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) 
 		return;
 	};
 
-	const length = (len(header.refcounts) * PAGESIZE): size;
-	memory_ref_range(header.base, length)?;
+	memory_ref_range(header.base, len(header.refcounts))?;
 	*dest = *src;
 };
 
 fn memory_destroy(cap: *caps::capability) (void | errno) = {
 	let header = memory_open(cap)!;
-	if (header.pages_used != 0) {
+
+	const overhead = memory_overhead(len(header.refcounts));
+	if (header.pages_used != overhead) {
 		return EBUSY;
 	};
 	if (header.is_bootstrap) {
@@ -351,12 +354,27 @@ fn memory_destroy(cap: *caps::capability) (void | errno) = {
 	const locked = memory_lock(parent);
 	defer memory_unlock(locked);
 
-	const length = len(header.refcounts) * PAGESIZE;
-	memory_unref_range(locked, header.base, length);
+	memory_unref_range(locked, header.base, len(header.refcounts));
 	memory_unlink(&memory_list, header);
 };
 
 // Miscellaneous helper functions
+
+// Returns the required overhead, in pages, for a memory capability which
+// manages the given number of pages (in total, including the overhead).
+fn memory_overhead(pages: size) size = {
+	const bitmap_bytes =
+		if (pages % 8 == 0) pages / 8
+		else pages / 8 + 1;
+	const refcount_bytes = pages * size(u8);
+	const overhead_bytes = size(memory_header) +
+		bitmap_bytes +
+		refcount_bytes;
+	const overhead_pages =
+		if (overhead_bytes % PAGESIZE == 0) overhead_bytes / PAGESIZE
+		else overhead_bytes / PAGESIZE + 1;
+	return overhead_pages;
+};
 
 fn memory_open(cap: *caps::capability) (*memory_header | errno) = {
 	if (caps::get_type(cap) != ctype::MEMORY) {
