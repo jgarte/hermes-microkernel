@@ -26,6 +26,8 @@ export type memory_header = struct {
 	refcounts: []u8,
 };
 
+export type locked_memory_header = memory_header;
+
 let memory_list = types::list { ... };
 let memory_list_lock = sync::SPINLOCK_INIT;
 
@@ -200,7 +202,7 @@ export fn memory_ref_range(
 // The caller must hold a lock on the memory header via [[memory_lock]]. The
 // reference count remains accurate until the lock is released.
 export fn memory_get_refcount(
-	mem: *memory_header,
+	mem: *locked_memory_header,
 	phys: uintptr,
 ) uint = {
 	const max = mem.base + (len(mem.refcounts) * PAGESIZE): uintptr;
@@ -216,7 +218,7 @@ export fn memory_get_refcount(
 // freed memory can continue to be used by the caller until the lock is
 // released.
 export fn memory_unref_range(
-	mem: *memory_header,
+	mem: *locked_memory_header,
 	phys: uintptr,
 	length: size,
 ) uint = {
@@ -264,7 +266,7 @@ export fn memory_ref(phys: uintptr) (void | errno) = {
 // The caller must hold a lock on the memory header via [[memory_lock]]. The
 // freed memory can continue to be used by the caller until the lock is
 // released.
-export fn memory_unref(mem: *memory_header, phys: uintptr) (bool | errno) = {
+export fn memory_unref(mem: *locked_memory_header, phys: uintptr) (bool | errno) = {
 	assert(phys % UPAGESIZE == 0);
 	return memory_unref_range(mem, phys, PAGESIZE) == 1;
 };
@@ -300,12 +302,13 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 };
 
 // Acquires a lock on this memory header. See [[memory_unlock]] to unlock.
-export fn memory_lock(hdr: *memory_header) void = {
+export fn memory_lock(hdr: *memory_header) *locked_memory_header = {
 	sync::acquire(&hdr.lock);
+	return hdr: *locked_memory_header;
 };
 
 // Releases the lock on this memory header.
-export fn memory_unlock(hdr: *memory_header) void = {
+export fn memory_unlock(hdr: *locked_memory_header) void = {
 	sync::release(&hdr.lock);
 };
 
@@ -341,11 +344,11 @@ fn memory_destroy(cap: *caps::capability) (void | errno) = {
 	};
 
 	const parent = memory_from_phys(header.base);
-	memory_lock(parent);
-	defer memory_unlock(parent);
+	const locked = memory_lock(parent);
+	defer memory_unlock(locked);
 
 	const length = len(header.refcounts) * PAGESIZE;
-	memory_unref_range(parent, header.base, length);
+	memory_unref_range(locked, header.base, length);
 	memory_unlink(&memory_list, header);
 };
 

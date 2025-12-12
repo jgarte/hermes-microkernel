@@ -160,10 +160,10 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 	const (cspace, header) = cspace_open(cap)!;
 
 	const mem = memory_from_phys(header.phys);
-	memory_lock(mem);
-	defer memory_unlock(mem);
+	const locked = memory_lock(mem);
+	defer memory_unlock(locked);
 
-	const refcount = memory_get_refcount(mem, header.phys);
+	const refcount = memory_get_refcount(locked, header.phys);
 	if (refcount == 1) {
 		// Cannot release final reference so long as the cspace is not
 		// empty. Note: no need to acquire the cspace lock if the
@@ -176,7 +176,7 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 	};
 
 	const length = cspace_pages_required(cspace.radix) * PAGESIZE;
-	memory_unref_range(mem, header.phys, length);
+	memory_unref_range(locked, header.phys, length);
 };
 
 // Miscellaneous utilities

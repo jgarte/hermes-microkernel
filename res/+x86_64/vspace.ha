@@ -15,7 +15,11 @@ use errors::{
 };
 use mmu;
 use mmu::{PAGESIZE};
+use sync;
 use uapi::{ctype};
+
+// XXX: Would be nice to not have a global vspace lock
+let vspace_lock = sync::SPINLOCK_INIT;
 
 export type vspace = struct {
 	caps::capability,
@@ -35,12 +39,6 @@ export type map_flag = enum u64 {
 	// Arch-specific
 	PWT = 1 << 16,	// Page write through
 	PCD = 1 << 17,	// Page cache disable
-};
-
-export const vspace_ctable = caps::ctable {
-	copy = &caps::copy_generic, // TODO: Bump refcount
-	move = &caps::move_generic,
-	destroy = null, // TODO: Decrement refcount
 };
 
 // Allocates a vspace.
@@ -89,6 +87,9 @@ export fn vspace_map(
 	case =>
 		return EINVALID;
 	};
+
+	sync::acquire(&vspace_lock);
+	defer sync::release(&vspace_lock);
 
 	const pml4i = vaddr >> 39;
 	const pdpti = vaddr >> 30 & 0x1FF;
@@ -178,6 +179,9 @@ export fn vspace_remap(
 	const vspace = vspace_open(cap)?;
 	assert(caps::istype(object, ctype::PAGE));
 
+	sync::acquire(&vspace_lock);
+	defer sync::release(&vspace_lock);
+
 	const page = object: *page;
 	if (page.pml4 != vspace.pml4) {
 		return EINVALID;
@@ -226,6 +230,45 @@ export fn vspace_validate_user(
 			return EFAULT;
 		};
 	};
+};
+
+export const vspace_ctable = caps::ctable {
+	copy = &vspace_copy,
+	move = &caps::move_generic,
+	destroy = &vspace_destroy,
+};
+
+fn vspace_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
+	const vspace = vspace_open(src)?;
+	memory_ref_range(vspace.pml4, 1)?;
+	return caps::copy_generic(dest, src);
+};
+
+fn vspace_destroy(cap: *caps::capability) (void | errno) = {
+	const vspace = vspace_open(cap)?;
+
+	const mem = memory_from_phys(vspace.pml4);
+	const locked = memory_lock(mem);
+	defer memory_unlock(locked);
+
+	const refcount = memory_get_refcount(locked, vspace.pml4);
+	if (refcount == 1) {
+		// Cannot release final reference so long as the vspace is not
+		// empty.
+		let pml4 = mmu::phys_tokernel(vspace.pml4): *x86_64::pml4;
+
+		sync::acquire(&vspace_lock);
+		defer sync::release(&vspace_lock);
+
+		// Kernel is always mapped at 511
+		for (let i = 0z; i < 511; i += 1) {
+			if (pml4[i] & pml4e::P != 0) {
+				return EBUSY;
+			};
+		};
+	};
+
+	memory_unref_range(locked, vspace.pml4, 1);
 };
 
 fn vspace_open(cap: *caps::capability) (*vspace | errno) = {

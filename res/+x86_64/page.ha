@@ -1,7 +1,10 @@
+use arch;
+use arch::x86_64::{pte};
 use bytes;
 use caps;
-use errors::{errno};
+use errors::{errno, ENOENT};
 use mmu;
+use sync;
 use uapi::{ctype};
 
 export type page = struct {
@@ -32,4 +35,48 @@ export fn page_init(
 		vaddr = 0,
 	};
 	return cslot;
+};
+
+// Unmaps a mapped page capability.
+export fn page_unmap(cap: *caps::capability) (void | errno) = {
+	const page = cap: *page;
+	if (page.pml4 == 0) {
+		return ENOENT;
+	};
+
+	sync::acquire(&vspace_lock);
+	defer sync::release(&vspace_lock);
+
+	let ent = mmu::getpte(page.pml4, page.vaddr) as *pte;
+	*ent &= ~pte::P;
+
+	page.pml4 = 0;
+
+	arch::tlb_inval(page.vaddr);
+};
+
+export const page_ctable = caps::ctable {
+	copy = &page_copy,
+	move = &caps::move_generic,
+	destroy = &page_destroy,
+};
+
+fn page_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
+	const page = src: *page;
+	memory_ref_range(page.phys, 1)?;
+	return caps::copy_generic(dest, src);
+};
+
+fn page_destroy(cap: *caps::capability) (void | errno) = {
+	const page = cap: *page;
+
+	if (page.pml4 != 0) {
+		page_unmap(cap)!;
+	};
+
+	const mem = memory_from_phys(page.pml4);
+	const mem = memory_lock(mem);
+	defer memory_unlock(mem);
+
+	memory_unref_range(mem, page.pml4, 1);
 };
