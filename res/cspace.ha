@@ -97,10 +97,6 @@ export fn cspace_resolve(
 	addr: uint,
 	max_depth: uint = types::UINT_MAX,
 ) (*caps::cslot | errno) = {
-	if (addr == 0) {
-		return EINVALCADDR;
-	};
-
 	let (parent, _) = cspace_open(cap)?;
 	let bits = 0u, slot = 0u, depth = 0u;
 	for (bits < 32 && depth < max_depth) {
@@ -119,6 +115,9 @@ export fn cspace_resolve(
 		const ashift = 32u - (rbits + bits);
 		const amask = (1u << parent.radix) - 1;
 		slot = (addr >> ashift) & amask;
+		if (slot == 0) {
+			return EINVALCADDR;
+		};
 
 		if (guard != parent.guard) {
 			return EINVALCADDR;
