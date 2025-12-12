@@ -1,9 +1,9 @@
 use arch::x86_64;
 use format::elf;
 use res;
-use res::{map_flag};
 use mmu;
 use uapi;
+use uapi::{map_flag};
 
 fn arch_prepare_vspace(ld: *loader, bi: *uapi::bootinfo) void = {
 	const image = ld.header;

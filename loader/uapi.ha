@@ -1,8 +1,8 @@
 use caps;
 use res;
-use res::{map_flag};
 use mmu;
 use uapi;
+use uapi::{map_flag};
 
 // Allocates, maps, and partially initializes the bootinfo structure.
 fn bootinfo_init(ld: *loader, temp_bi: *uapi::bootinfo) *uapi::bootinfo = {

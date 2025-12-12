@@ -5,9 +5,9 @@ use format::elf::{pf};
 use log;
 use mmu;
 use res;
-use res::{map_flag};
 use strings;
 use uapi;
+use uapi::{map_flag};
 
 // Loads the user image into the init task's vspace and prepares the stack,
 // command line, entry point, etc.

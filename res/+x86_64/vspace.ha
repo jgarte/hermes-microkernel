@@ -16,7 +16,7 @@ use errors::{
 use mmu;
 use mmu::{PAGESIZE};
 use sync;
-use uapi::{ctype};
+use uapi::{ctype, map_flag};
 
 // XXX: Would be nice to not have a global vspace lock
 //
@@ -29,19 +29,6 @@ export type vspace = struct {
 };
 
 static assert(size(vspace) <= size(caps::cslot));
-
-// VSpace mapping flags.
-export type map_flag = enum u64 {
-	// Generic
-	R = 0,		// Read
-	W = 1 << 0,	// Write
-	X = 1 << 1,	// Execute
-	A = 1 << 2,	// Accessed
-	D = 1 << 3,	// Dirty
-	// Arch-specific
-	PWT = 1 << 16,	// Page write through
-	PCD = 1 << 17,	// Page cache disable
-};
 
 // Allocates a vspace.
 export fn vspace_init(
@@ -179,7 +166,9 @@ export fn vspace_remap(
 	flags: map_flag,
 ) (void | errno) = {
 	const vspace = vspace_open(cap)?;
-	assert(caps::istype(object, ctype::PAGE));
+	if (!caps::istype(object, ctype::PAGE)) {
+		return EINVALID;
+	};
 
 	sync::acquire(&vspace_lock);
 	defer sync::release(&vspace_lock);

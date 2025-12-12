@@ -2,7 +2,7 @@ use arch;
 use errors::{errno};
 use caps;
 use res;
-use res::{map_flag};
+use uapi::{map_flag};
 
 // Userspace-supplied address. Use via [[user_read]] and [[user_write]].
 export type uaddr = uintptr;
