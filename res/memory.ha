@@ -283,6 +283,10 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 		const min = hdr.base;
 		const max = hdr.base + (len(hdr.refcounts) * PAGESIZE): uintptr;
 		const present = phys >= min && phys < max;
+		if (!present) {
+			continue;
+		};
+
 		match (best) {
 		case let prev: *memory_header =>
 			// If there are fewer pages in hdr than the last best
