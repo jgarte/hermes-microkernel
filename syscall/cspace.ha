@@ -18,7 +18,9 @@ fn sys_call_cspace(
 		res::cspace_set_guard(cspace, guard, bits)?;
 		return 0u64;
 	case uapi::cspace_func::COPY =>
-		// copy(dest, src)
+		// copy(dest: caddr, src: caddr)
+		//
+		// Capability addresses are relative to the invoked CSpace.
 		const dest_addr = vaarg(ap, uapi::caddr);
 		const src_addr = vaarg(ap, uapi::caddr);
 
@@ -31,7 +33,9 @@ fn sys_call_cspace(
 		caps::copy(dest_slot, src_slot)?;
 		return 0u64;
 	case uapi::cspace_func::MOVE =>
-		// move(dest, src)
+		// move(dest: caddr, src: caddr)
+		//
+		// Capability addresses are relative to the invoked CSpace.
 		const dest_addr = vaarg(ap, uapi::caddr);
 		const src_addr = vaarg(ap, uapi::caddr);
 
@@ -44,7 +48,9 @@ fn sys_call_cspace(
 		caps::move(dest_slot, src_slot)?;
 		return 0u64;
 	case uapi::cspace_func::DESTROY =>
-		// destroy(caddr)
+		// destroy(addr: caddr)
+		//
+		// Capability addresses are relative to the invoked CSpace.
 		const addr = vaarg(ap, uapi::caddr);
 		const slot = res::cspace_resolve(cspace, addr)?;
 		caps::destroy(slot)?;

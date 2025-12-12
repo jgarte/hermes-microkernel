@@ -3,7 +3,6 @@ use hermes;
 use rt;
 use uapi;
 use uapi::{memory_func, ctype};
-use log;
 
 def MAX_POOLS = 256;
 
@@ -51,21 +50,27 @@ fn memory_alloc(
 @test fn memory::ALLOC() void = {
 	const page = memory_alloc(ctype::PAGE)!;
 	assert(rt::sys_ident(page)! == ctype::PAGE, "expected to allocate page");
-	assert(memory_alloc(ctype::PAGE, 0, page)
-		as errno == EEXIST, "should not be able to allocate with occupied cslot");
+	assert(memory_alloc(ctype::PAGE, 0, page) as errno == EEXIST,
+		"should not be able to allocate with occupied cslot");
+	hermes::destroy(page)!;
 
 	assert(memory_alloc(ctype::MEMORY, 1) as errno == ERANGE,
 		"should not be able to allocate memory cap of one page in length");
 
 	const mem = memory_alloc(ctype::MEMORY, 16)!;
+	defer hermes::destroy(mem)!;
 
 	// 15 to account for one page of overhead for bitmap etc
 	assert(hermes::memory_get_free_pages(mem)! == 15,
 		"expected memory capability to have 15 free pages");
 
-	for (let i = 0z; i < 15; i += 1) {
-		const caddr = capalloc();
-		hermes::memory_alloc(mem, caddr, ctype::PAGE)!;
+	let page_caps: [15]uapi::caddr = [@undefined...];
+	for (let caddr &.. page_caps) {
+		*caddr = capalloc();
+		hermes::memory_alloc(mem, *caddr, ctype::PAGE)!;
+	};
+	defer for (let caddr .. page_caps) {
+		hermes::destroy(caddr)!;
 	};
 
 	assert(hermes::memory_alloc(mem, capalloc(), ctype::PAGE)
