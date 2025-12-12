@@ -54,8 +54,8 @@ fn memory_alloc(
 	assert(memory_alloc(ctype::PAGE, 0, page)
 		as errno == EEXIST, "should not be able to allocate with occupied cslot");
 
-	assert(memory_alloc(ctype::MEMORY, 1)
-		as errno == ERANGE, "should not be able to allocate memory cap of one page in length");
+	assert(memory_alloc(ctype::MEMORY, 1) as errno == ERANGE,
+		"should not be able to allocate memory cap of one page in length");
 
 	const mem = memory_alloc(ctype::MEMORY, 16)!;
 

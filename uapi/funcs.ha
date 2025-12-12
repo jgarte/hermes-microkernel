@@ -11,3 +11,15 @@ export type cspace_func = enum u64 {
 	MOVE,
 	DESTROY,
 };
+
+// Functions implemented by cspace capabilities.
+export type vspace_func = enum u64 {
+	MAP = 1,
+	REMAP,
+};
+
+// Functions implemented by page capabilities.
+export type page_func = enum u64 {
+	UNMAP = 1,
+	GET_PHYS,
+};
