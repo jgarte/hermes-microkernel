@@ -26,7 +26,19 @@ use uapi::{ctype};
 	hermes::destroy(cspace)!;
 };
 
-@test fn cspace::move() void = {
+@test fn cspace::COPY() void = {
+	const page = memory_alloc(ctype::PAGE)!;
+	defer hermes::destroy(page)!;
+
+	const page2 = capalloc();
+	hermes::copy(page2, page)!;
+	defer hermes::destroy(page2)!;
+
+	assert(rt::sys_ident(page)! == ctype::PAGE);
+	assert(rt::sys_ident(page2)! == ctype::PAGE);
+};
+
+@test fn cspace::MOVE() void = {
 	const page = memory_alloc(ctype::PAGE)!;
 	defer hermes::destroy(page)!;
 
