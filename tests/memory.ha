@@ -1,4 +1,4 @@
-use errors::{errno, ENOMEM, ERANGE, EEXIST};
+use errors::{errno, ENOMEM, ERANGE, EEXIST, EBUSY};
 use hermes;
 use rt;
 use uapi;
@@ -93,4 +93,25 @@ fn memory_alloc(
 	assert(hermes::memory_get_free_pages(mem)! == free_pages);
 	hermes::destroy(page2)!;
 	assert(hermes::memory_get_free_pages(mem)! == free_pages + 1);
+};
+
+@test fn memory::destroy() void = {
+	const mem = memory_alloc(ctype::MEMORY, 16)!;
+	const page = capalloc();
+	hermes::memory_alloc(mem, page, ctype::PAGE)!;
+
+	const copy = capalloc();
+	hermes::copy(copy, mem)!;
+
+	// Can destroy memory so long as a copy exists
+	hermes::destroy(mem)!;
+
+	// Cannot destroy last reference when there are outstanding allocations
+	assert(hermes::destroy(copy) as errno == EBUSY,
+		"should not be able to destroy busy memory");
+
+	// Destroy the last allocation and then we can destroy the last
+	// reference to the memory cap
+	hermes::destroy(page)!;
+	hermes::destroy(copy)!;
 };

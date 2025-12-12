@@ -36,7 +36,7 @@ export fn memory_init_from_phys(
 	cslot: *caps::cslot,
 	phys: uintptr,
 	pages: uint,
-	init: bool = true,
+	is_bootstrap: bool = true,
 ) *caps::capability = {
 	assert(pages > 1, "memory_init_from_phys: not enough pages");
 
@@ -46,7 +46,7 @@ export fn memory_init_from_phys(
 		base = phys,
 	};
 
-	if (init) {
+	if (is_bootstrap) {
 		log::printfln("Initializing memory bitmap at {:x} ({} pages)", phys, pages);
 	};
 
@@ -58,7 +58,7 @@ export fn memory_init_from_phys(
 	let header = mmu::phys_tokernel(phys): *memory_header;
 	let ptr = phys + size(memory_header): uintptr;
 	header.base = phys;
-	header.is_bootstrap = true;
+	header.is_bootstrap = is_bootstrap;
 
 	let bitmap = mmu::phys_tokernel(ptr): *[*]u8;
 	let bitmap = bitmap[..bitmap_bytes];
@@ -282,8 +282,9 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 	for (let link = memory_list.head; link != null; link = (link: *types::list).next) {
 		const link = link: *types::list;
 		const hdr = memory_list_get_header(link);
-		const min = hdr.base;
-		const max = hdr.base + (len(hdr.refcounts) * PAGESIZE): uintptr;
+		const overhead = memory_overhead(len(hdr.refcounts));
+		const min = hdr.base + overhead: uintptr * UPAGESIZE;
+		const max = hdr.base + len(hdr.refcounts): uintptr * UPAGESIZE;
 		const present = phys >= min && phys < max;
 		if (!present) {
 			continue;
@@ -295,7 +296,7 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 			// candidate, then hdr is a descendant of "best" (and
 			// therefore is the more proximate owner of the physical
 			// address in question).
-			if (len(prev.refcounts) > len(hdr.refcounts)) {
+			if (len(hdr.refcounts) < len(prev.refcounts)) {
 				best = hdr;
 			};
 		case null =>
@@ -340,11 +341,6 @@ fn memory_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) 
 
 fn memory_destroy(cap: *caps::capability) (void | errno) = {
 	let header = memory_open(cap)!;
-
-	const overhead = memory_overhead(len(header.refcounts));
-	if (header.pages_used != overhead) {
-		return EBUSY;
-	};
 	if (header.is_bootstrap) {
 		// Cannot reclaim bootstrap memory
 		return;
@@ -354,8 +350,17 @@ fn memory_destroy(cap: *caps::capability) (void | errno) = {
 	const locked = memory_lock(parent);
 	defer memory_unlock(locked);
 
+	const overhead = memory_overhead(len(header.refcounts));
+	const refs = memory_get_refcount(locked, header.base);
+	if (refs == 1 && header.pages_used != overhead) {
+		// Cannot destroy last reference so long as allocations are
+		// outstanding
+		return EBUSY;
+	} else if (refs == 1) {
+		memory_unlink(&memory_list, header);
+	};
+
 	memory_unref_range(locked, header.base, len(header.refcounts));
-	memory_unlink(&memory_list, header);
 };
 
 // Miscellaneous helper functions
