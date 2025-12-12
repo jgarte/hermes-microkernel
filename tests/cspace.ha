@@ -1,5 +1,7 @@
+use errors::{errno, EBUSY};
 use hermes;
 use rt;
+use uapi;
 use uapi::{ctype};
 
 @test fn cspace::DESTROY() void = {
@@ -11,10 +13,17 @@ use uapi::{ctype};
 
 @test fn cspace::destroy_cspace() void = {
 	const cspace = memory_alloc(ctype::CSPACE, 8)!;
-	defer hermes::destroy(cspace)!;
 	assert(rt::sys_ident(cspace)! == ctype::CSPACE);
 
-	// TODO: Test destruction of in-use cspace
+	const page = cspace_relative(cspace, 0);
+	memory_alloc(ctype::PAGE, 0, page)!;
+	assert(rt::sys_ident(page)! == ctype::PAGE);
+
+	assert(hermes::destroy(cspace) as errno == EBUSY,
+		"should not be able to destroy cspace with occupied slots");
+
+	hermes::destroy(page)!;
+	hermes::destroy(cspace)!;
 };
 
 @test fn cspace::move() void = {

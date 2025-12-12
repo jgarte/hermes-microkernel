@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 // (c) Hare authors <https://harelang.org>
 
+use hermes;
 use log;
 use rt;
+use uapi;
 
 type context = struct {
 	maxname: size,
@@ -11,6 +13,13 @@ type context = struct {
 export @symbol("__test_main") fn main() void = {
 	const ntest = (&test_end: uintptr - &test_start: uintptr): size / size(test);
 	const tests = test_start[..ntest];
+
+	// Setting the guard bits to zero allows us to address capabilities in
+	// nested cspaces by shifting the nested cspace address left by
+	// INIT_CSPACE_RADIX bits and bitwise OR'ing the address with the
+	// address of the desired capability local to the nested cspace.
+	hermes::cspace_set_guard(uapi::INIT_CADDR_CSPACE, 0, 0)!;
+	hermes::task_set_guard(uapi::INIT_CADDR_TASK, 0, 0)!;
 
 	log::register(&klog);
 	log::printfln("Running {} tests:\n", ntest);
