@@ -175,8 +175,8 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 		};
 	};
 
-	const length = cspace_pages_required(cspace.radix);
-	memory_unref_range(locked, header.phys, length);
+	const pages = cspace_pages_required(cspace.radix);
+	memory_unref_range(locked, header.phys, pages);
 };
 
 // Miscellaneous utilities

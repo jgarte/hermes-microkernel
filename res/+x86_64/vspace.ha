@@ -242,7 +242,7 @@ export const vspace_ctable = caps::ctable {
 
 fn vspace_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
 	const vspace = vspace_open(src)?;
-	memory_ref_range(vspace.pml4, 1)?;
+	memory_ref(vspace.pml4)?;
 	return caps::copy_generic(dest, src);
 };
 
@@ -270,7 +270,7 @@ fn vspace_destroy(cap: *caps::capability) (void | errno) = {
 		};
 	};
 
-	memory_unref_range(locked, vspace.pml4, 1);
+	memory_unref(locked, vspace.pml4);
 };
 
 fn vspace_open(cap: *caps::capability) (*vspace | errno) = {

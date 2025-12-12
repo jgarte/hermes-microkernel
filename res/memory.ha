@@ -168,17 +168,17 @@ export fn memory_get_free_pages(mem: *caps::capability) (uint | errno) = {
 // Acquires a lock on the relevant memory range.
 export fn memory_ref_range(
 	phys: uintptr,
-	length: size,
+	pages: size,
 ) (void | errno) = {
 	const mem = memory_from_phys(phys);
-	assert(phys + (length * PAGESIZE): uintptr <
+	assert(phys + (pages * PAGESIZE): uintptr <
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_ref_range: invalid range (length exceeds memory size)");
 
 	sync::acquire(&mem.lock);
 	defer sync::release(&mem.lock);
 
-	const max = phys + (length * PAGESIZE): uintptr;
+	const max = phys + (pages * PAGESIZE): uintptr;
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
 		const i = ((addr - mem.base) / UPAGESIZE): size;
 		if (mem.refcounts[i] < 255) {
@@ -220,14 +220,14 @@ export fn memory_get_refcount(
 export fn memory_unref_range(
 	mem: *locked_memory_header,
 	phys: uintptr,
-	length: size,
+	pages: size,
 ) uint = {
-	assert(phys + (length * PAGESIZE): uintptr <=
+	assert(phys + (pages * PAGESIZE): uintptr <=
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_unref_range: invalid range (length exceeds memory size)");
 
 	let nreclaim = 0u;
-	const max = phys + (length * PAGESIZE): uintptr;
+	const max = phys + (pages * PAGESIZE): uintptr;
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
 		const ix = ((addr - mem.base) / UPAGESIZE): uint;
 		assert(mem.refcounts[ix] != 0, "memory_unref_range: attempted to unref page with no references");
@@ -259,7 +259,7 @@ export fn memory_unref_range(
 // Acquires a lock on the relevant memory range.
 export fn memory_ref(phys: uintptr) (void | errno) = {
 	assert(phys % UPAGESIZE == 0);
-	return memory_ref_range(phys, PAGESIZE);
+	return memory_ref_range(phys, 1);
 };
 
 // Decrements the reference count for a page of physical memory. Returns true if
@@ -268,9 +268,9 @@ export fn memory_ref(phys: uintptr) (void | errno) = {
 // The caller must hold a lock on the memory header via [[memory_lock]]. The
 // freed memory can continue to be used by the caller until the lock is
 // released.
-export fn memory_unref(mem: *locked_memory_header, phys: uintptr) (bool | errno) = {
+export fn memory_unref(mem: *locked_memory_header, phys: uintptr) bool = {
 	assert(phys % UPAGESIZE == 0);
-	return memory_unref_range(mem, phys, PAGESIZE) == 1;
+	return memory_unref_range(mem, phys, 1) == 1;
 };
 
 // Looks up the [[memory_header]] which owns a given physical address.

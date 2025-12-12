@@ -66,7 +66,7 @@ export const pd_ctable = caps::ctable {
 
 fn pd_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
 	const src = src: *pd;
-	memory_ref_range(src.phys, 1)?;
+	memory_ref(src.phys)?;
 
 	// Copies are not mapped
 	let dest = dest: *pd;
@@ -88,5 +88,5 @@ fn pd_destroy(cap: *caps::capability) (void | errno) = {
 	const mem = memory_lock(mem);
 	defer memory_unlock(mem);
 
-	memory_unref_range(mem, pd.phys, 1);
+	memory_unref(mem, pd.phys);
 };
