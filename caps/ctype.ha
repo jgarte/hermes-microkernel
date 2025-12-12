@@ -11,7 +11,8 @@ export fn istype(cap: *capability, ct: uapi::ctype) bool = {
 };
 
 // Forward declarations
+const res::null_ctable: ctable;
+const res::memory_ctable: ctable;
 const res::cspace_ctable: ctable;
 const res::vspace_ctable: ctable;
 const res::page_ctable: ctable;
-const res::null_ctable: ctable;

@@ -5,7 +5,7 @@ export def CSLOT_SIZE: size = 64;
 
 const ctables: [_]*ctable = [
 	&res::null_ctable,	// NULL
-	&res::null_ctable,	// MEMORY
+	&res::memory_ctable,	// MEMORY
 	&res::cspace_ctable,	// CSPACE
 	&res::vspace_ctable,	// VSPACE
 	&res::null_ctable,	// TASK
