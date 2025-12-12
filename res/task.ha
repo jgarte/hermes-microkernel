@@ -101,6 +101,16 @@ export fn task_resume(cap: *caps::capability) (void | errno) = {
 	task_update_flags(task, task.flags & ~task_flag::SUSPENDED);
 };
 
+// Sets the guard bits on the task's cspace.
+export fn task_set_guard(
+	cap: *caps::capability,
+	guard: u32,
+	bits: u8,
+) (void | errno) = {
+	let task = task_open(cap)?;
+	cspace_set_guard(&task.cspace, guard, bits)?;
+};
+
 fn task_update_flags(task: *task_state, new_flags: task_flag) void = {
 	const before = task_can_schedule(task, task.flags);
 	const after  = task_can_schedule(task, new_flags);

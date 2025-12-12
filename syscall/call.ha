@@ -30,6 +30,8 @@ export fn call(user: u64, ...) (u64, u64) = {
 		result = sys_call_cspace(slot, user, ap);
 	case ctype::MEMORY =>
 		result = sys_call_memory(slot, user, ap);
+	case ctype::TASK =>
+		result = sys_call_task(slot, user, ap);
 	case =>
 		result = arch_call(slot, user, ap);
 	};

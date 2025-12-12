@@ -12,6 +12,11 @@ export type cspace_func = enum u64 {
 	DESTROY,
 };
 
+// Functions implemented by task capabilities.
+export type task_func = enum u64 {
+	SET_GUARD = 1,
+};
+
 // Functions implemented by cspace capabilities.
 export type vspace_func = enum u64 {
 	MAP = 1,

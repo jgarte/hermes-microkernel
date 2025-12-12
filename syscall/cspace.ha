@@ -3,7 +3,6 @@ use errors::{errno, ENOTSUP, EEXIST};
 use res;
 use uapi;
 use uapi::{ctype};
-use log;
 
 fn sys_call_cspace(
 	cspace: *caps::cslot,
