@@ -33,3 +33,15 @@ export def ENOSYS: errno = 10;
 
 // Use of invalid address.
 export def EFAULT: errno = 11;
+
+// VSpace mapping is missing a required level 1 page table.
+export def EL1PT: errno = 12;
+
+// VSpace mapping is missing a required level 2 page table.
+export def EL2PT: errno = 13;
+
+// VSpace mapping is missing a required level 3 page table.
+export def EL3PT: errno = 14;
+
+// VSpace mapping is missing a required level 4 page table.
+export def EL4PT: errno = 15;

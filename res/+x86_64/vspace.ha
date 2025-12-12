@@ -8,10 +8,12 @@ use errors::{
 	EBUSY,
 	EEXIST,
 	EINVALID,
-	ENOENT,
 	ERANGE,
 	EWRONGTYPE,
 	EFAULT,
+	EL1PT,
+	EL2PT,
+	EL3PT,
 };
 use mmu;
 use mmu::{PAGESIZE};
@@ -51,10 +53,10 @@ export fn vspace_init(
 
 // Maps a page or page table into this address space.
 //
-// Returns ENOENT if the intermediate page tables are missing, EEXIST if this
-// virtual address is already mapped at the appropriate page table level, and
-// EBUSY if the page (or page table) object is already mapped in this or another
-// vspace.
+// Returns e.g. EL1PT if the intermediate page tables are missing, EEXIST if
+// this virtual address is already mapped at the appropriate page table level,
+// and EBUSY if the page (or page table) object is already mapped in this or
+// another vspace.
 export fn vspace_map(
 	cap: *caps::capability,
 	vaddr: uintptr,
@@ -88,7 +90,7 @@ export fn vspace_map(
 	let pml4 = mmu::phys_tokernel(vspace.pml4): *x86_64::pml4;
 	if (pml4[pml4i] & pml4e::P != pml4e::P) {
 		if (ct != ctype::PDPT) {
-			return ENOENT;
+			return EL3PT;
 		};
 		const pdpt = object: *pdpt;
 		if (pdpt.pml4 != 0) {
@@ -106,7 +108,7 @@ export fn vspace_map(
 	let pdpt = mmu::phys_tokernel(pdptphys): *x86_64::pdpt;
 	if (pdpt[pdpti] & pdpte::P != pdpte::P) {
 		if (ct != ctype::PD) {
-			return ENOENT;
+			return EL2PT;
 		};
 		const pd = object: *pd;
 		if (pd.pml4 != 0) {
@@ -124,7 +126,7 @@ export fn vspace_map(
 	let pd = mmu::phys_tokernel(pdphys): *x86_64::pd;
 	if (pd[pdi] & pde::P != pde::P) {
 		if (ct != ctype::PT) {
-			return ENOENT;
+			return EL1PT;
 		};
 		const pt = object: *pt;
 		if (pt.pml4 != 0) {

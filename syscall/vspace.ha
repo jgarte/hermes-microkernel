@@ -35,7 +35,7 @@ fn sys_call_vspace(
 };
 
 fn validate_map_flags(flag: map_flag) (void | errno) = {
-	if (flag & map_flag::VALID_FLAGS != 0) {
+	if (flag & ~map_flag::VALID_FLAGS != 0) {
 		return ENOTSUP;
 	};
 };
