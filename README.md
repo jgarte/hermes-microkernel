@@ -47,8 +47,5 @@ Run `make` to build the kernel and the bootloader(s) for your target.
 
 **Running Hermes in a virtual machine**
 
-Run `make nographic` to boot Hermes in qemu with a serial console attached to
-stdin/stdout. `make nographic-gdb` will run the same configuration but pause for
-the gdb debugger to attach to the virtual machine; `make gdbc` in a second
-terminal will perform this step. `make run` will boot a virtual machine with a
-display attached (emulated in an SDL window).
+Run `make check` to boot Hermes in qemu and run the test suite. `make check-gdb`
+will boot the kernel and wait for gdb to connect; use `make gdbc` to do so.
