@@ -38,11 +38,12 @@ fn sys_call_memory(
 			};
 			res::memory_init(cslot, mem, osize: uint)?;
 		case ctype::CSPACE =>
-			abort(); // TODO
+			const radix = vaarg(args, uint);
+			res::cspace_init(cslot, mem, radix)?;
 		case ctype::VSPACE =>
-			abort(); // TODO
+			res::vspace_init(cslot, mem)?;
 		case ctype::TASK =>
-			abort(); // TODO
+			res::task_init(cslot, mem)?;
 		case ctype::PAGE =>
 			res::page_init(cslot, mem)?;
 		case =>

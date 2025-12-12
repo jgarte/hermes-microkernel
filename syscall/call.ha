@@ -4,6 +4,10 @@ use res;
 use uapi::{ctype};
 
 export fn call(user: u64, ...) (u64, u64) = {
+	// Note:
+	//
+	// SYS_call will acquire the lock on the current task's cspace for the
+	// duration of its execution.
 	const ap = vastart();
 	defer vaend(ap);
 

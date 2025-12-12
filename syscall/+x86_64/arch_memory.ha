@@ -1,5 +1,6 @@
 use errors::{errno, ENOTSUP};
 use caps;
+use res;
 use uapi::{ctype};
 
 fn arch_memory_alloc(
@@ -7,14 +8,14 @@ fn arch_memory_alloc(
 	cslot: *caps::cslot,
 	otype: ctype,
 	args: valist,
-) (u64 | errno) = {
+) (void | errno) = {
 	switch (otype) {
 	case ctype::PDPT =>
-		abort(); // TODO
+		res::pdpt_init(cslot, mem)?;
 	case ctype::PD =>
-		abort(); // TODO
+		res::pd_init(cslot, mem)?;
 	case ctype::PT =>
-		abort(); // TODO
+		res::pt_init(cslot, mem)?;
 	case =>
 		return ENOTSUP;
 	};
