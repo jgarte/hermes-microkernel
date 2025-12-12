@@ -3,6 +3,7 @@ use errors::{errno, ENOTSUP, EEXIST};
 use res;
 use uapi;
 use uapi::{ctype};
+use log;
 
 fn sys_call_cspace(
 	cspace: *caps::cslot,
@@ -26,7 +27,7 @@ fn sys_call_cspace(
 
 		const dest_slot = res::cspace_resolve(cspace, dest_addr)?;
 		const src_slot = res::cspace_resolve(cspace, src_addr)?;
-		if (!caps::istype(src_slot, ctype::NULL)) {
+		if (!caps::istype(dest_slot, ctype::NULL)) {
 			return EEXIST;
 		};
 

@@ -76,3 +76,21 @@ fn memory_alloc(
 	assert(hermes::memory_alloc(mem, capalloc(), ctype::PAGE)
 		as errno == ENOMEM, "expected out of memory");
 };
+
+@test fn memory::refcounts() void = {
+	const mem = memory_alloc(ctype::MEMORY, 16)!;
+	defer hermes::destroy(mem)!;
+
+	const page = capalloc();
+	hermes::memory_alloc(mem, page, ctype::PAGE)!;
+	const page2 = capalloc();
+	hermes::copy(page2, page)!;
+	assert(rt::sys_ident(page)! == ctype::PAGE);
+	assert(rt::sys_ident(page2)! == ctype::PAGE);
+
+	const free_pages = hermes::memory_get_free_pages(mem)!;
+	hermes::destroy(page)!;
+	assert(hermes::memory_get_free_pages(mem)! == free_pages);
+	hermes::destroy(page2)!;
+	assert(hermes::memory_get_free_pages(mem)! == free_pages + 1);
+};

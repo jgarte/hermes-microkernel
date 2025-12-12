@@ -180,35 +180,21 @@ export fn memory_ref_range(
 
 	const max = phys + (pages * PAGESIZE): uintptr;
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
-		const i = ((addr - mem.base) / UPAGESIZE): size;
-		if (mem.refcounts[i] < 255) {
-			mem.refcounts[i] += 1;
+		const ix = ((addr - mem.base) / UPAGESIZE): size;
+		if (mem.refcounts[ix] < 255) {
+			mem.refcounts[ix] += 1;
 			continue;
 		};
 
 		// Roll back changes and return ERANGE
 		addr -= UPAGESIZE;
 		for (addr >= phys; addr -= UPAGESIZE) {
-			const i = ((addr - mem.base) / UPAGESIZE): size;
-			mem.refcounts[i] -= 1;
+			const ix = ((addr - mem.base) / UPAGESIZE): size;
+			mem.refcounts[ix] -= 1;
 		};
 
 		return ERANGE;
 	};
-};
-
-// Returns the reference count for a given page-aligned physical memory address.
-//
-// The caller must hold a lock on the memory header via [[memory_lock]]. The
-// reference count remains accurate until the lock is released.
-export fn memory_get_refcount(
-	mem: *locked_memory_header,
-	phys: uintptr,
-) uint = {
-	const max = mem.base + (len(mem.refcounts) * PAGESIZE): uintptr;
-	assert(phys >= mem.base && phys < max, "memory_get_refcount: invalid address");
-	const ix = ((phys - mem.base) / UPAGESIZE): uint;
-	return mem.refcounts[ix];
 };
 
 // Decrements the reference count for a segment of physical memory. Returns the
@@ -271,6 +257,20 @@ export fn memory_ref(phys: uintptr) (void | errno) = {
 export fn memory_unref(mem: *locked_memory_header, phys: uintptr) bool = {
 	assert(phys % UPAGESIZE == 0);
 	return memory_unref_range(mem, phys, 1) == 1;
+};
+
+// Returns the reference count for a given page-aligned physical memory address.
+//
+// The caller must hold a lock on the memory header via [[memory_lock]]. The
+// reference count remains accurate until the lock is released.
+export fn memory_get_refcount(
+	mem: *locked_memory_header,
+	phys: uintptr,
+) uint = {
+	const max = mem.base + (len(mem.refcounts) * PAGESIZE): uintptr;
+	assert(phys >= mem.base && phys < max, "memory_get_refcount: invalid address");
+	const ix = ((phys - mem.base) / UPAGESIZE): uint;
+	return mem.refcounts[ix];
 };
 
 // Looks up the [[memory_header]] which owns a given physical address.
