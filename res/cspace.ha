@@ -11,13 +11,23 @@ export type cspace = struct {
 	radix: u8,
 	guardbits: u8,
 	guard: u32,
-	slots: *[*]caps::cslot,
+	slots: *opaque,
 };
 
 static assert(size(cspace) <= size(caps::cslot));
 
-// Stored at reserved cslot zero.
+// Stored at the the end of the list of slots, at the maximum address.
+//
+// The reserved address is chosen for the convenience of tasks which manage
+// cspaces, which can map their own cspace at cslot zero of the task cspace.
+//
+// This allows the task to address their own capabilities normally, and, given a
+// cspace at address N, and a capability at address C within cspace N, resolve C
+// like so:
+//
+// 	N << task.cspace.guardbits + task.cspace.radix | C
 type cspace_header = struct {
+	caps::capability,
 	lock: sync::spinlock,
 	// Saves us a translation step when updating refcounts
 	phys: uintptr,
@@ -54,12 +64,17 @@ export fn cspace_init(
 		slots = slots,
 	};
 
-	for (let slot &.. slots[..1 << radix]) {
+	let slots = cspace_slots(cslot);
+	for (let slot &.. slots) {
 		slot.header = ctype::NULL;
 	};
 
-	let header = &slots[0]: *cspace_header;
+	// Initialize the cspace header
+	let (_, header) = cspace_open(cslot)!;
 	*header = cspace_header {
+		// Set an invalid ctype as a guard against accidentally using
+		// this "capability"
+		header = 0xFF: ctype,
 		lock = sync::SPINLOCK_INIT,
 		phys = phys,
 	};
@@ -115,15 +130,16 @@ export fn cspace_resolve(
 		const ashift = 32u - (rbits + bits);
 		const amask = (1u << parent.radix) - 1;
 		slot = (addr >> ashift) & amask;
-		if (slot == 0) {
-			return EINVALCADDR;
-		};
-
 		if (guard != parent.guard) {
 			return EINVALCADDR;
 		};
 
-		cap = &parent.slots[slot];
+		const slots = cspace_slots(parent);
+		if (slot >= len(slots)) {
+			return EINVALCADDR;
+		};
+
+		cap = &slots[slot];
 		depth += 1;
 	};
 	return cap: *caps::cslot;
@@ -167,7 +183,8 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 		// Cannot release final reference so long as the cspace is not
 		// empty. Note: no need to acquire the cspace lock if the
 		// reference count is one.
-		for (let slot &.. cspace.slots[1..1 << cspace.radix - 1]) {
+		const slots = cspace_slots(cspace);
+		for (let slot &.. slots) {
 			if (slot.header != ctype::NULL) {
 				return EBUSY;
 			};
@@ -185,6 +202,12 @@ fn cspace_open(cap: *caps::capability) ((*cspace, *cspace_header) | errno) = {
 		return EINVALID;
 	};
 	const cspace = cap: *cspace;
-	const header = &cspace.slots[0]: *cspace_header;
+	const slots = cspace.slots: *[*]caps::cslot;
+	const header = &slots[(1 << cspace.radix) - 1]: *cspace_header;
 	return (cspace, header);
+};
+
+fn cspace_slots(cap: *cspace) []caps::cslot = {
+	const slots = cap.slots: *[*]caps::cslot;
+	return slots[..(1 << cap.radix) - 1];
 };
