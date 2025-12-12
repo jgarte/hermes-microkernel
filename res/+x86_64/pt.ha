@@ -65,9 +65,16 @@ export const pt_ctable = caps::ctable {
 };
 
 fn pt_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
-	const pt = src: *pt;
-	memory_ref_range(pt.phys, 1)?;
-	return caps::copy_generic(dest, src);
+	const src = src: *pt;
+	memory_ref_range(src.phys, 1)?;
+
+	// Copies are not mapped
+	let dest = dest: *pt;
+	*dest = pt {
+		header = ctype::PT,
+		phys = src.phys,
+		...
+	};
 };
 
 fn pt_destroy(cap: *caps::capability) (void | errno) = {

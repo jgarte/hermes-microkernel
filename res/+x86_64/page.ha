@@ -62,9 +62,16 @@ export const page_ctable = caps::ctable {
 };
 
 fn page_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
-	const page = src: *page;
-	memory_ref_range(page.phys, 1)?;
-	return caps::copy_generic(dest, src);
+	const src = src: *page;
+	memory_ref_range(src.phys, 1)?;
+
+	// Copies are not mapped
+	let dest = dest: *page;
+	*dest = page {
+		header = ctype::PAGE,
+		phys = src.phys,
+		...
+	};
 };
 
 fn page_destroy(cap: *caps::capability) (void | errno) = {
