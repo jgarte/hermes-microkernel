@@ -38,7 +38,7 @@ export fn irq_ack(irq: u8) void = {
 	pic_eoi(irq);
 };
 
-fn irq_handler_dispatch(ctx: *context, irq: u8) void = {
+fn pic_dispatch(irq: u8) void = {
 	if (irq == 7 || irq == 15) {
 		// Spurious IRQ
 		// TODO: handle these properly (check the PIC's ISR)
@@ -46,10 +46,13 @@ fn irq_handler_dispatch(ctx: *context, irq: u8) void = {
 		return;
 	};
 
-	let cur = irq_handlers[irq];
+	irq_dispatch(irq);
+};
+
+fn irq_dispatch(irq: u8) void = {
+	const cur = irq_handlers[irq];
 	if (cur == null) {
-		log::printfln("Warning: unhandled IRQ {}", irq);
-		pic_eoi(irq);
+		log::printfln("Warning: IRQ {} unhandled", irq);
 		return;
 	};
 
@@ -118,9 +121,9 @@ export fn isr_handler(ctx: *context) *context = {
 	case =>
 		if (ctx.intno >= 32 && ctx.intno < 48) {
 			const irq = (ctx.intno - 32): u8;
-			irq_handler_dispatch(ctx, irq);
+			pic_dispatch(irq);
 		} else {
-			abort("Unexpected interrupt");
+			irq_dispatch(ctx.intno: u8);
 		};
 	};
 

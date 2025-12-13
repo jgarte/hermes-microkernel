@@ -78,15 +78,12 @@ export fn bootstrap(cpu: *cpu) void = {
 
 	// Disable interrupts during syscalls
 	x86_64::wrmsr(x86_64::MSR_IA32_FMASK, (1 << 8) | (1 << 9));
+};
 
-	// TODO: This is wrong, we should set up the APIC on all CPUs including
-	// the BP and the BP probably has lapic 0 (but it's not known at the
-	// time the BP boots)
-	if (cpu.lapic != 0) {
-		// Enable APIC
-		const apic_base = x86_64::rdmsr(x86_64::MSR_APIC_BASE_ADDR);
-		x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR, apic_base | (1 << 11));
-		// Set spurious interrupt to 0xFF and enable
-		dev::lapic_write(0xF0, 0x1FF);
-	};
+// Initialize the APIC on the local CPU.
+export fn init_apic() void = {
+	const apic_base = x86_64::rdmsr(x86_64::MSR_APIC_BASE_ADDR);
+	x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR, apic_base | (1 << 11));
+	// Set spurious interrupt to 0xFF and enable
+	dev::lapic_write(0xF0, 0x1FF);
 };

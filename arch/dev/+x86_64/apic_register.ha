@@ -57,11 +57,17 @@ export def APIC_IER = 0x480;
 // APIC Extended interrupt local vector table registers
 export def APIC_EILVTR = 0x500;
 
-export def APIC_ICR_FIXED    = 0b000 << 8;
-export def APIC_ICR_LOPRI    = 0b001 << 8;
-export def APIC_ICR_SMI      = 0b010 << 8;
-export def APIC_ICR_RREAD    = 0b011 << 8;
-export def APIC_ICR_NMI      = 0b100 << 8;
-export def APIC_ICR_INIT     = 0b101 << 8;
-export def APIC_ICR_STARTUP  = 0b110 << 8;
-export def APIC_ICR_EXTERNAL = 0b111 << 8;
+export def APIC_ICR_FIXED : u32		= 0b000 << 8;
+export def APIC_ICR_LOPRI: u32		= 0b001 << 8;
+export def APIC_ICR_SMI: u32		= 0b010 << 8;
+export def APIC_ICR_RREAD: u32		= 0b011 << 8;
+export def APIC_ICR_NMI: u32		= 0b100 << 8;
+export def APIC_ICR_INIT: u32		= 0b101 << 8;
+export def APIC_ICR_STARTUP: u32	= 0b110 << 8;
+export def APIC_ICR_EXTERNAL: u32	= 0b111 << 8;
+
+export def APIC_LVT_TIMER_ONESHOT: u32		= 0b00 << 17;
+export def APIC_LVT_TIMER_PERIODIC: u32		= 0b01 << 17;
+export def APIC_LVT_TIMER_TSC_DEADLINE: u32	= 0b10 << 17;
+
+export def APIC_LVT_TIMER_MASK: u32	= 0b00 << 16;

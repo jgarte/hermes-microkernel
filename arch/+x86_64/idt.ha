@@ -54,6 +54,7 @@ fn init_idt(cpu: *cpu) void = {
 	x86_64::idt_set_gate(&cpu.idt, 47, &_irq15, SEG_KCODE, flags);
 	// IPIs
 	x86_64::idt_set_gate(&cpu.idt, 48, &_isr48, SEG_KCODE, flags);
+	x86_64::idt_set_gate(&cpu.idt, 49, &_isr49, SEG_KCODE, flags);
 };
 
 // Defined in entry.s
@@ -106,3 +107,4 @@ fn _irq13(regs: *opaque) *opaque;
 fn _irq14(regs: *opaque) *opaque;
 fn _irq15(regs: *opaque) *opaque;
 fn _isr48(regs: *opaque) *opaque;
+fn _isr49(regs: *opaque) *opaque;

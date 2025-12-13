@@ -38,9 +38,11 @@ export type irq = enum u8 {
 	CP = 21,
 	// 22-31 reserved
 	// 32-48 PIC
+	// TODO: Install handlers for all 256 vectors
 	IPI = 48,
+	LAPIC_TIMER = 49,
 	// Remainder available to users
-	SPUR = 0xFF,
+	SPUR = 255,
 };
 
 // Configures the specified gate in the IDT.

@@ -87,6 +87,7 @@ IRQ 14, 46
 IRQ 15, 47
 // IPI
 ISR_NOERR 48
+ISR_NOERR 49
 
 .macro _swapgs
 	cmpq $8, 24(%rsp)

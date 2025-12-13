@@ -11,6 +11,7 @@ use mmu;
 export fn ap_main() void = {
 	let cpu = ap_booting as *arch::cpu;
 	arch::bootstrap(cpu);
+	arch::init_apic();
 	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
 
 	log::printfln("SMP: AP {}: idling, nothing to do", cpu.id);
@@ -43,6 +44,7 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 		cpu.id = lapic.proc_id;
 		cpu.lapic = lapic.apic_id;
 		assert(dev::lapic_read(dev::APIC_IDR) == cpu.lapic);
+		arch::init_apic();
 		return;
 	};
 

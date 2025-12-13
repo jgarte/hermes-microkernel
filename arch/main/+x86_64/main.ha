@@ -1,9 +1,11 @@
 use arch;
 use arch::dev;
+use arch::x86_64;
 use boot;
 use log;
 use mmu;
 use rt;
+use sched;
 
 // Bootstrap CPU stack
 @symbol("_kernel_stack_top") let _kernel_stack_top: [*]u8;
@@ -33,8 +35,10 @@ export fn main(ctx: *boot::context) never = {
 	arch::bootstrap(self);
 
 	// SMP initialization, if appropriate
+	let acpi = false;
 	match (dev::acpi_init(ctx)) {
 	case let xsdp: *dev::xsdp =>
+		acpi = true;
 		smp_init(ctx, xsdp);
 	case null =>
 		log::printfln("Warning: ACPI not available");
@@ -44,8 +48,27 @@ export fn main(ctx: *boot::context) never = {
 	// until now:
 	mmu::unmap_lower_half();
 
-	// TODO: Configure PIT & timer interrupt
+	if (acpi) {
+		// TODO: Configure timer on all cores
+		static let apic_irq = arch::irq_handler { ... };
+		arch::install_irq(&apic_irq, x86_64::irq::LAPIC_TIMER, &on_apic_irq);
+		dev::apic_configure_timer(x86_64::irq::LAPIC_TIMER, 100);
+	} else {
+		static let pit_irq = arch::irq_handler { ... };
+		arch::install_irq(&pit_irq, dev::PIT_IRQ, &on_pit_irq);
+		dev::pit_setphase(100);
+	};
 
 	// Enter generic kernel
 	kmain(ctx);
+};
+
+fn on_pit_irq(irq: u8, user: nullable *opaque) void = {
+	arch::pic_eoi(dev::PIT_IRQ);
+	//sched::schedule(); TODO
+};
+
+fn on_apic_irq(irq: u8, user: nullable *opaque) void = {
+	dev::apic_eoi();
+	//sched::schedule(); TODO
 };
