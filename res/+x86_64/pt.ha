@@ -37,7 +37,7 @@ export fn pt_init(
 // Unmaps a PT.
 export fn pt_unmap(cap: *caps::capability) (void | errno) = {
 	const pt = cap: *pt;
-	if (pt.pml4 != 0) {
+	if (pt.pml4 == 0) {
 		return ENOENT;
 	};
 

@@ -37,7 +37,7 @@ export fn pdpt_init(
 // Unmaps a PDPT.
 export fn pdpt_unmap(cap: *caps::capability) (void | errno) = {
 	const pdpt = cap: *pdpt;
-	if (pdpt.pml4 != 0) {
+	if (pdpt.pml4 == 0) {
 		return ENOENT;
 	};
 

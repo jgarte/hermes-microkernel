@@ -10,6 +10,10 @@ export type map_flag = enum u64 {
 	PWT = 1 << 16,	// Page write through
 	PCD = 1 << 17,	// Page cache disable
 
+	RW = R | W,
+	RX = R | X,
 	VALID_FLAGS = W | X | A | D | PWT | PCD,
 };
 
+// Size of a page on this target.
+export def PAGESIZE = 4096;

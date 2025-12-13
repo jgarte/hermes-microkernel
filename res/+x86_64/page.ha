@@ -55,6 +55,12 @@ export fn page_unmap(cap: *caps::capability) (void | errno) = {
 	arch::tlb_inval(page.vaddr);
 };
 
+// Returns the physical address of this page.
+export fn page_get_phys(cap: *caps::capability) uintptr = {
+	const page = cap: *page;
+	return page.phys;
+};
+
 export const page_ctable = caps::ctable {
 	copy = &page_copy,
 	move = &caps::move_generic,

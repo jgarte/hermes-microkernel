@@ -92,7 +92,7 @@ export fn vspace_map(
 		if (ct != ctype::PDPT) {
 			return EL3PT;
 		};
-		const pdpt = object: *pdpt;
+		let pdpt = object: *pdpt;
 		if (pdpt.pml4 != 0) {
 			return EBUSY;
 		};
@@ -110,7 +110,7 @@ export fn vspace_map(
 		if (ct != ctype::PD) {
 			return EL2PT;
 		};
-		const pd = object: *pd;
+		let pd = object: *pd;
 		if (pd.pml4 != 0) {
 			return EBUSY;
 		};
@@ -128,7 +128,7 @@ export fn vspace_map(
 		if (ct != ctype::PT) {
 			return EL1PT;
 		};
-		const pt = object: *pt;
+		let pt = object: *pt;
 		if (pt.pml4 != 0) {
 			return EBUSY;
 		};
@@ -153,7 +153,7 @@ export fn vspace_map(
 		return EEXIST;
 	};
 
-	const pte = page.phys | pte::P | pte::U | map_flag_to_pte(flags);
+	const pte = page.phys | pte::P | pte::U | map_flag_to_pte(flags)?;
 	pt[pti] = pte & mmu::pte_mask;
 	page.pml4 = vspace.pml4;
 	page.vaddr = vaddr;
@@ -181,7 +181,7 @@ export fn vspace_remap(
 	};
 
 	let entry = mmu::getpte(vspace.pml4, page.vaddr) as *x86_64::pte;
-	*entry = page.phys | pte::P | pte::U | map_flag_to_pte(flags);
+	*entry = page.phys | pte::P | pte::U | map_flag_to_pte(flags)?;
 	// TODO: Use invpcid instead of invalidating the whole TLB for this page
 	arch::tlb_inval(page.vaddr);
 };
@@ -210,7 +210,7 @@ export fn vspace_validate_user(
 	flags: map_flag = map_flag::R,
 ) (void | errno) = {
 	const vspace = vspace_open(cap)?;
-	const flags = map_flag_to_pte(flags);
+	const flags = map_flag_to_pte(flags)!;
 	for (let i = 0z; i < length; i += PAGESIZE) {
 		const vaddr = vaddr + i: uintptr;
 		const ent = match (mmu::getpte(vspace.pml4, vaddr)) {
@@ -271,9 +271,12 @@ fn vspace_open(cap: *caps::capability) (*vspace | errno) = {
 	return cap: *vspace;
 };
 
-fn map_flag_to_pte(flags: map_flag) pte = {
+fn map_flag_to_pte(flags: map_flag) (pte | errno) = {
 	let ent: pte = 0;
 	if (flags & map_flag::W != 0) {
+		if (flags & map_flag::X != 0) {
+			return EINVALID; // W^X
+		};
 		ent |= pte::W;
 	};
 	if (flags & map_flag::X == 0) {

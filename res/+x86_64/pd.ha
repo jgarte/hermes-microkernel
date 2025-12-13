@@ -37,7 +37,7 @@ export fn pd_init(
 // Unmaps a PD.
 export fn pd_unmap(cap: *caps::capability) (void | errno) = {
 	const pd = cap: *pd;
-	if (pd.pml4 != 0) {
+	if (pd.pml4 == 0) {
 		return ENOENT;
 	};
 
