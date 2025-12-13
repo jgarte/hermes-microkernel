@@ -3,6 +3,7 @@ use caps;
 use errors::{errno, EINVALID, EWRONGTYPE};
 use mmu;
 use sched;
+use sync;
 use uapi::{ctype};
 
 // TODO: Figure out how to synchronize task state changes
@@ -21,6 +22,7 @@ export type task_flag = enum uint {
 
 export type task_state = struct {
 	sched::task,
+	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
 };
@@ -34,6 +36,7 @@ export fn task_init(
 ) (*caps::capability | errno) = {
 	let state = mmu::phys_tokernel(memory_alloc(mem, 1)?): *task_state;
 	state.flags |= task_flag::SUSPENDED;
+	state.lock = sync::SPINLOCK_INIT;
 	arch_task_init(state);
 
 	let cslot = cslot: *task;
@@ -57,7 +60,13 @@ export fn task_configure(
 	vspace: nullable *caps::capability,
 ) (void | errno) = {
 	let task = task_open(cap)?;
-	const before = task_can_schedule(task, task.flags);
+
+	const state = task_begin_state_change(task);
+	defer task_end_state_change(task, state);
+
+	if (task.flags & task_flag::SUSPENDED == 0) {
+		return EINVALID;
+	};
 
 	match (cspace) {
 	case let cspace: *caps::capability =>
@@ -78,27 +87,27 @@ export fn task_configure(
 	case null =>
 		caps::destroy(&task.vspace)!;
 	};
-
-	const after = task_can_schedule(task, task.flags);
-	if (before && !after) {
-		sched::suspend(task);
-	};
-	if (!before && after) {
-		sched::resume(task);
-	};
 };
 
 // Marks a task as suspended. If the the task is currently running, it is
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	let task = task_open(cap)?;
-	task_update_flags(task, task.flags | task_flag::SUSPENDED);
+
+	const state = task_begin_state_change(task);
+	defer task_end_state_change(task, state);
+
+	task.flags |= task_flag::SUSPENDED;
 };
 
 // Resumes a suspended task.
 export fn task_resume(cap: *caps::capability) (void | errno) = {
 	let task = task_open(cap)?;
-	task_update_flags(task, task.flags & ~task_flag::SUSPENDED);
+
+	const state = task_begin_state_change(task);
+	defer task_end_state_change(task, state);
+
+	task.flags &= ~task_flag::SUSPENDED;
 };
 
 // Sets the guard bits on the task's cspace.
@@ -108,7 +117,31 @@ export fn task_set_guard(
 	bits: u8,
 ) (void | errno) = {
 	let task = task_open(cap)?;
+
+	sync::acquire(&task.lock);
+	defer sync::release(&task.lock);
+
 	cspace_set_guard(&task.cspace, guard, bits)?;
+};
+
+// Begin modifying the state of a task. See [[task_end_state_change]]. Acquires
+// the task lock.
+fn task_begin_state_change(task: *task_state) bool = {
+	sync::acquire(&task.lock);
+	return task_can_schedule(task, task.flags);
+};
+
+// Finish modifying the state of a task, updating the scheduler if necessary.
+// Releases the task lock.
+fn task_end_state_change(task: *task_state, before: bool) void = {
+	const after = task_can_schedule(task, task.flags);
+	if (before && !after) {
+		sched::suspend(task);
+	};
+	if (!before && after) {
+		sched::resume(task);
+	};
+	sync::release(&task.lock);
 };
 
 fn task_update_flags(task: *task_state, new_flags: task_flag) void = {
