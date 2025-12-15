@@ -18,7 +18,7 @@ let vspace_self = vspace {
 	...
 };
 
-// Initializes a set of page [[vspace]].
+// Initializes a new [[vspace]].
 export fn vspace_init(cap: uapi::caddr = ~0) (vspace | errno) = {
 	if (cap == ~0) {
 		cap = memory_alloc(ctype::VSPACE)?;
@@ -30,7 +30,7 @@ export fn vspace_init(cap: uapi::caddr = ~0) (vspace | errno) = {
 	};
 };
 
-// Destroys capabilities associated with [[vspace]].
+// Destroys capabilities associated with a [[vspace]].
 export fn vspace_finish(vspace: *vspace) void = {
 	if (vspace.l1pt != 0) {
 		hermes::destroy(vspace.l1pt)!;
