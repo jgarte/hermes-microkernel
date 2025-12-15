@@ -98,6 +98,8 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	defer task_end_state_change(task, state);
 
 	task.flags |= task_flag::SUSPENDED;
+
+	// TODO: Do something useful if this task was running
 };
 
 // Resumes a suspended task.

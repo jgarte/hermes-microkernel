@@ -15,6 +15,11 @@ export type cspace_func = enum u64 {
 // Functions implemented by task capabilities.
 export type task_func = enum u64 {
 	SET_GUARD = 1,
+	CONFIGURE,
+	SUSPEND,
+	RESUME,
+	READ_REGISTERS,
+	WRITE_REGISTERS,
 };
 
 // Functions implemented by cspace capabilities.

@@ -10,5 +10,5 @@ fn arch_load_uimage(ld: *loader) (void | errno) = {
 		rip = ld.header.e_entry,
 		...
 	};
-	res::task_set_registers(ld.task, &regs)!;
+	res::task_write_registers(ld.task, &regs)!;
 };

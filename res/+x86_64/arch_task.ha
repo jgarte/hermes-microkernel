@@ -1,6 +1,8 @@
 use arch;
 use caps;
-use errors::{errno};
+use errors::{errno, EBUSY};
+use sync;
+use uapi;
 
 fn arch_task_init(state: *task_state) void = {
 	state.ctx = arch::context {
@@ -21,18 +23,39 @@ def RFLAGS_SETTABLE: u64 =
 	(1 << 10) |	// Direction
 	(1 << 11);	// Overflow
 
-// Sets the registers configured for a task.
-export fn task_set_registers(
+// Writes the registers configured for a task.
+export fn task_write_registers(
 	cap: *caps::capability,
-	ctx: const *arch::context,
+	ctx: const *uapi::context,
 ) (void | errno) = {
 	def MAX_COPY = offset(ctx.intno) / size(u64);
-	let state = task_open(cap)?;
+
+	let task = task_open(cap)?;
+	sync::acquire(&task.lock);
+	defer sync::release(&task.lock);
+	if (task.flags & task_flag::SUSPENDED == 0) {
+		return EBUSY;
+	};
+
 	const regs_src = ctx: *[*]u64;
-	let regs_dest = &state.ctx: *[*]u64;
+	let regs_dest = &task.ctx: *[*]u64;
 	regs_dest[..MAX_COPY] = regs_src[..MAX_COPY];
-	state.ctx.rip = ctx.rip;
-	state.ctx.rsp = ctx.rsp;
-	state.ctx.rflags &= ~RFLAGS_SETTABLE;
-	state.ctx.rflags |= ctx.rflags & RFLAGS_SETTABLE;
+	task.ctx.rip = ctx.rip;
+	task.ctx.rsp = ctx.rsp;
+	task.ctx.rflags &= ~RFLAGS_SETTABLE;
+	task.ctx.rflags |= ctx.rflags & RFLAGS_SETTABLE;
+};
+
+// Reads the registers configured for a task.
+export fn task_read_registers(
+	cap: *caps::capability,
+	ctx: *uapi::context,
+) (void | errno) = {
+	let task = task_open(cap)?;
+	sync::acquire(&task.lock);
+	defer sync::release(&task.lock);
+	if (task.flags & task_flag::SUSPENDED == 0) {
+		return EBUSY;
+	};
+	*ctx = task.ctx;
 };
