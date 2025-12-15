@@ -1,4 +1,4 @@
-use errors::{errno, EL1PT, EL2PT, EL3PT, EBUSY, EINVALID};
+use errors::{errno, EL1PT, EL2PT, EL3PT, EBUSY, EINVALID, EEXIST};
 use hermes;
 use test;
 use uapi;
@@ -17,6 +17,12 @@ use uapi::{ctype, map_flag};
 
 	// Cannot map the same page capability twice
 	assert(test::mmap(&vspace, page, map_flag::RW) as errno == EBUSY);
+
+	// Cannot map to the same address twice
+	const page2 = test::memory_alloc(ctype::PAGE)!;
+	defer hermes::destroy(page2)!;
+	assert(test::mmap(&vspace, page2, map_flag::R,
+		addr: uintptr) as errno == EEXIST);
 
 	// But we can map a copy of the page
 	const copy = test::capalloc();
