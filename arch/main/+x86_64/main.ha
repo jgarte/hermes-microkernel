@@ -65,10 +65,10 @@ export fn main(ctx: *boot::context) never = {
 
 fn on_pit_irq(irq: u8, user: nullable *opaque) void = {
 	arch::pic_eoi(dev::PIT_IRQ);
-	//sched::schedule(); TODO
+	sched::schedule();
 };
 
 fn on_apic_irq(irq: u8, user: nullable *opaque) void = {
 	dev::apic_eoi();
-	//sched::schedule(); TODO
+	sched::schedule();
 };

@@ -22,6 +22,7 @@ export type cpu = struct {
 	idt: x86_64::idt,
 	ipi: ipi_message,
 	runq: types::list,
+	runq_lock: sync::spinlock,
 	pml4: uintptr,
 };
 
@@ -53,6 +54,7 @@ export fn getcpu(n: int = -1) *cpu = {
 				lock = sync::SPINLOCK_INIT,
 				...
 			},
+			runq_lock = sync::SPINLOCK_INIT,
 			...
 		})!;
 	};
