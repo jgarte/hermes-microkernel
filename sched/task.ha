@@ -17,25 +17,25 @@ export fn task_list_get_task(link: *types::list) *task = {
 	return (ptr - offset((null: *task).link)): *task;
 };
 
-// Links a [[task]] to a [[types::list]].
+// Links a [[task]] to a [[types::list]]. Caller must hold the runq lock.
 export fn task_link(list: *types::list, item: *task) void = {
 	let link = &item.link;
 	assert(link.prev == null && link.next == null,
 		"sched::task_link: attempted to double link task");
 
-	match (list.head) {
-	case let next: *types::list =>
-		assert(next.prev == null);
-		link.next = next;
-		next.prev = link;
-		list.head = link;
+	match (list.tail) {
+	case let prev: *types::list =>
+		assert(prev.next == null);
+		link.prev = prev;
+		prev.next = link;
+		list.tail = link;
 	case null =>
 		list.head = link;
 		list.tail = link;
 	};
 };
 
-// Unlinks a [[task]] from a [[types::list]].
+// Unlinks a [[task]] from a [[types::list]]. Caller must hold the runq lock.
 export fn task_unlink(list: *types::list, item: *task) void = {
 	let link = &item.link;
 	match (link.prev) {
