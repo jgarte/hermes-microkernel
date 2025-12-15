@@ -1,2 +1,2 @@
-This is the userspace test driver. The tests themselves are located under
-tests/.
+This is the userspace test driver and support code for tests. The tests
+themselves are located under tests/.

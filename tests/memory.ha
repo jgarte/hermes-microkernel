@@ -1,63 +1,21 @@
 use errors::{errno, ENOMEM, ERANGE, EEXIST, EBUSY};
 use hermes;
 use rt;
+use test;
 use uapi;
 use uapi::{memory_func, ctype};
 
-def MAX_POOLS = 256;
-
-let _pools: [MAX_POOLS]uapi::caddr = [@undefined...];
-let pools = _pools[..0];
-
-@init fn init() void = {
-	let addr = rt::bootinfo.memory.start;
-	for (let area .. rt::bootinfo.memory_info) {
-		if (len(pools) >= MAX_POOLS) {
-			break;
-		};
-		static append(pools, addr)!;
-		addr += 1;
-	};
-};
-
-// Allocates a kernel object from the pool of available memory capabilities.
-fn memory_alloc(
-	otype: ctype,
-	osize: size = 0z,
-	caddr: uapi::caddr = 0,
-) (uapi::caddr | errno) = {
-	if (caddr == 0) {
-		caddr = capalloc();
-	};
-
-	for (let pool .. pools) {
-		match (hermes::memory_alloc(pool, caddr, otype, osize)) {
-		case let nfree: uint =>
-			return caddr;
-		case let err: errno =>
-			if (err == ENOMEM) {
-				// Required allocation exceeds free space, try
-				// next capability.
-				continue;
-			};
-			return err;
-		};
-	};
-
-	return ENOMEM;
-};
-
 @test fn memory::ALLOC() void = {
-	const page = memory_alloc(ctype::PAGE)!;
+	const page = test::memory_alloc(ctype::PAGE)!;
 	assert(rt::sys_ident(page)! == ctype::PAGE, "expected to allocate page");
-	assert(memory_alloc(ctype::PAGE, 0, page) as errno == EEXIST,
+	assert(test::memory_alloc(ctype::PAGE, 0, page) as errno == EEXIST,
 		"should not be able to allocate with occupied cslot");
 	hermes::destroy(page)!;
 
-	assert(memory_alloc(ctype::MEMORY, 1) as errno == ERANGE,
+	assert(test::memory_alloc(ctype::MEMORY, 1) as errno == ERANGE,
 		"should not be able to allocate memory cap of one page in length");
 
-	const mem = memory_alloc(ctype::MEMORY, 16)!;
+	const mem = test::memory_alloc(ctype::MEMORY, 16)!;
 	defer hermes::destroy(mem)!;
 
 	// 15 to account for one page of overhead for bitmap etc
@@ -66,24 +24,24 @@ fn memory_alloc(
 
 	let page_caps: [15]uapi::caddr = [@undefined...];
 	for (let caddr &.. page_caps) {
-		*caddr = capalloc();
+		*caddr = test::capalloc();
 		hermes::memory_alloc(mem, *caddr, ctype::PAGE)!;
 	};
 	defer for (let caddr .. page_caps) {
 		hermes::destroy(caddr)!;
 	};
 
-	assert(hermes::memory_alloc(mem, capalloc(), ctype::PAGE)
+	assert(hermes::memory_alloc(mem, test::capalloc(), ctype::PAGE)
 		as errno == ENOMEM, "expected out of memory");
 };
 
 @test fn memory::refcounts() void = {
-	const mem = memory_alloc(ctype::MEMORY, 16)!;
+	const mem = test::memory_alloc(ctype::MEMORY, 16)!;
 	defer hermes::destroy(mem)!;
 
-	const page = capalloc();
+	const page = test::capalloc();
 	hermes::memory_alloc(mem, page, ctype::PAGE)!;
-	const page2 = capalloc();
+	const page2 = test::capalloc();
 	hermes::copy(page2, page)!;
 	assert(rt::sys_ident(page)! == ctype::PAGE);
 	assert(rt::sys_ident(page2)! == ctype::PAGE);
@@ -96,11 +54,11 @@ fn memory_alloc(
 };
 
 @test fn memory::destroy() void = {
-	const mem = memory_alloc(ctype::MEMORY, 16)!;
-	const page = capalloc();
+	const mem = test::memory_alloc(ctype::MEMORY, 16)!;
+	const page = test::capalloc();
 	hermes::memory_alloc(mem, page, ctype::PAGE)!;
 
-	const copy = capalloc();
+	const copy = test::capalloc();
 	hermes::copy(copy, mem)!;
 
 	// Can destroy memory so long as a copy exists

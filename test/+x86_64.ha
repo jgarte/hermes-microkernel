@@ -4,6 +4,8 @@ use rt;
 use strings;
 use uapi;
 
+def INIT_BRK = 0x100000000;
+
 def QEMU_VENDOR_STR = 0x40000000;
 def QEMU_EDX = 0x47435447;
 def QEMU_ECX = 0x43544743;
