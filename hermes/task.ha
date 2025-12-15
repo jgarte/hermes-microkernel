@@ -13,3 +13,44 @@ export fn task_set_guard(
 		task | task_func::SET_GUARD << 32,
 		guard, bits))?;
 };
+
+// Configures the cspace and vspace associated with a task.
+export fn task_configure(
+	task: uapi::caddr,
+	cspace: uapi::caddr,
+	vspace: uapi::caddr,
+) (void | errno) = {
+	rt::check_void(rt::sys_call(
+		task | task_func::CONFIGURE << 32,
+		cspace, vspace))?;
+};
+
+// Suspends a task.
+export fn task_suspend(task: uapi::caddr) (void | errno) = {
+	rt::check_void(rt::sys_call(task | task_func::SUSPEND << 32))?;
+};
+
+// Resumes a task.
+export fn task_resume(task: uapi::caddr) (void | errno) = {
+	rt::check_void(rt::sys_call(task | task_func::RESUME << 32))?;
+};
+
+// Reads the registers associated with a task, which must be suspended.
+export fn task_read_registers(
+	task: uapi::caddr,
+	ctx: *uapi::context,
+) (void | errno) = {
+	rt::check_void(rt::sys_call(
+		task | task_func::READ_REGISTERS << 32,
+		ctx))?;
+};
+
+// Writes the registers associated with a task, which must be suspended.
+export fn task_write_registers(
+	task: uapi::caddr,
+	ctx: const *uapi::context,
+) (void | errno) = {
+	rt::check_void(rt::sys_call(
+		task | task_func::WRITE_REGISTERS << 32,
+		ctx))?;
+};

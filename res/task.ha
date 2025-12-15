@@ -6,8 +6,6 @@ use sched;
 use sync;
 use uapi::{ctype};
 
-// TODO: Figure out how to synchronize task state changes
-
 export type task = struct {
 	caps::capability,
 	state: *task_state,
@@ -144,18 +142,6 @@ fn task_end_state_change(task: *task_state, before: bool) void = {
 		sched::resume(task);
 	};
 	sync::release(&task.lock);
-};
-
-fn task_update_flags(task: *task_state, new_flags: task_flag) void = {
-	const before = task_can_schedule(task, task.flags);
-	const after  = task_can_schedule(task, new_flags);
-	if (before && !after) {
-		sched::suspend(task);
-	};
-	if (!before && after) {
-		sched::resume(task);
-	};
-	task.flags = new_flags;
 };
 
 fn task_can_schedule(task: *task_state, flags: task_flag) bool = {
