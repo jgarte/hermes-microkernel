@@ -12,6 +12,12 @@ export type vspace = struct {
 	l3pt: uapi::caddr,
 };
 
+let vspace_self = vspace {
+	brk = INIT_BRK,
+	cap = uapi::INIT_CADDR_VSPACE,
+	...
+};
+
 // Initializes a set of page [[vspace]].
 export fn vspace_init(cap: uapi::caddr = ~0) (vspace | errno) = {
 	if (cap == ~0) {
@@ -37,8 +43,17 @@ export fn vspace_finish(vspace: *vspace) void = {
 	};
 };
 
-// Maps a page into a vspace.
+// Maps a page into the current vspace.
 export fn mmap(
+	page: uapi::caddr,
+	flags: map_flag,
+	vaddr: uintptr = 0,
+) (*opaque | errno) = {
+	return vspace_mmap(&vspace_self, page, flags, vaddr);
+};
+
+// Maps a page into a vspace.
+export fn vspace_mmap(
 	vspace: *vspace,
 	page: uapi::caddr,
 	flags: map_flag,
@@ -72,8 +87,6 @@ export fn mmap(
 			return err;
 		};
 
-		// TODO: We probably need to store these capabilities somewhere
-		// so that we can empty out/unmap vspaces and test deletion
 		const table = memory_alloc(ctype)?;
 		hermes::vspace_map(vspace.cap, vaddr, table)?;
 		*addr = table;
