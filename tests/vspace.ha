@@ -29,8 +29,10 @@ use uapi::{ctype, map_flag};
 	hermes::copy(copy, page)!;
 	defer hermes::destroy(copy)!;
 
-	const addr = test::mmap(&vspace, copy, map_flag::R)!: *int;
-	assert(*addr == 1337);
+	const addr2 = test::mmap(&vspace, copy, map_flag::R)!: *int;
+	assert(*addr2 == 1337);
+	*addr = 42;
+	assert(*addr2 == 42);
 };
 
 @test fn vspace::w_xor_x() void = {
