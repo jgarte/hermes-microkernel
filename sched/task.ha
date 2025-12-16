@@ -30,6 +30,7 @@ export fn task_link(list: *types::list, item: *task) void = {
 		prev.next = link;
 		list.tail = link;
 	case null =>
+		assert(list.head == null);
 		list.head = link;
 		list.tail = link;
 	};
@@ -37,6 +38,10 @@ export fn task_link(list: *types::list, item: *task) void = {
 
 // Unlinks a [[task]] from a [[types::list]]. Caller must hold the runq lock.
 export fn task_unlink(list: *types::list, item: *task) void = {
+	if (!task_linked(list, item)) {
+		return;
+	};
+
 	let link = &item.link;
 	match (link.prev) {
 	case let prev: *types::list =>
@@ -54,4 +59,11 @@ export fn task_unlink(list: *types::list, item: *task) void = {
 
 	link.prev = null;
 	link.next = null;
+};
+
+// Returns true if this task is linked to a runq.
+fn task_linked(list: *types::list, item: *task) bool = {
+	let link = &item.link;
+	return (link.prev != null || list.head == link) ||
+			(link.next != null || list.tail == link);
 };
