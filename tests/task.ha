@@ -49,3 +49,42 @@ fn task_destroy_self(task: uapi::caddr, user: nullable *opaque) void = {
 	// threads (otherwise they longjmp into nonsense)
 	abort();
 };
+
+@test fn task::suspend() void = {
+	let word = 0u64;
+
+	const task = test::task_init(&task_suspend, &word)!;
+	defer test::task_finish(&task);
+
+	// Set affinity so that hermes::schedule() will cause the tested task to
+	// run for a time slice
+	const cpu = rt::bootinfo.cpu_info[0].id;
+	hermes::task_set_affinity(task.cap, cpu)!;
+	hermes::task_set_affinity(uapi::INIT_CADDR_TASK, cpu)!;
+	defer hermes::task_unset_affinity(uapi::INIT_CADDR_TASK)!;
+
+	test::task_resume(&task)!;
+
+	let word_now = atomic::loadu64(&word);
+	hermes::schedule();
+	assert(atomic::loadu64(&word) > word_now);
+
+	// Assert that no progress is made while suspended
+	test::task_suspend(&task)!;
+	word_now = atomic::loadu64(&word);
+	hermes::schedule();
+	assert(atomic::loadu64(&word) == word_now);
+
+	// And continues while resumed
+	word_now = atomic::loadu64(&word);
+	test::task_resume(&task)!;
+	hermes::schedule();
+	assert(atomic::loadu64(&word) > word_now);
+};
+
+fn task_suspend(task: uapi::caddr, user: nullable *opaque) void = {
+	let word = user: *u64;
+	for (true) {
+		atomic::addu64(word, 1);
+	};
+};
