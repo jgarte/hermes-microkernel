@@ -55,8 +55,7 @@ export @symbol("__test_main") fn main() void = {
 
 		const time_diff = time::diff(start_time, end_time);
 		log::printfln(" in {}.{:.4}s",
-			time_diff / 1000000000,
-			time_diff % 1000000000);
+			time_diff / 1e9, time_diff % 1e9);
 		assert(time_diff >= 0);
 		total_time += time_diff;
 	};
@@ -67,15 +66,15 @@ export @symbol("__test_main") fn main() void = {
 		ntest, npass, nfail, elapsed_whole, elapsed_fraction);
 
 	const rate = time::get_rate();
-	const ticks_per_nano = rate / 100000000;
+	const ticks_per_nano = rate / 1e9;
 	for (let cpu .. rt::bootinfo.cpu_info) {
 		let stat: uapi::cpu_stat = @undefined;
 		hermes::cpu_stat(cpu.id, &stat)!;
 		log::printfln("CPU {}\tkern {}.{:.4}s user {}.{:.4}s idle {}.{:.4}s",
 			cpu.id,
-			stat.kern / rate, (stat.kern / ticks_per_nano): i64 % time::SECOND,
-			stat.user / rate, (stat.user / ticks_per_nano): i64 % time::SECOND,
-			stat.idle / rate, (stat.idle / ticks_per_nano): i64 % time::SECOND);
+			stat.kern / rate, 1e9 * stat.kern / rate,
+			stat.user / rate, 1e9 * stat.user / rate,
+			stat.idle / rate, 1e9 * stat.idle / rate);
 	};
 };
 
