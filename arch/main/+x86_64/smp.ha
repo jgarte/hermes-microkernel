@@ -14,6 +14,10 @@ export fn ap_main() void = {
 	arch::bootstrap(cpu);
 	arch::init_apic();
 	atomic::storeu64(&ap_lock, 1);
+
+	// Spin until the rest of system initialization is done
+	for (atomic::loadu64(&ap_wait_init) == 0) void;
+
 	sched::schedule();
 };
 
@@ -25,6 +29,7 @@ export let ap_stack_base: uintptr = 0;
 @symbol("_ap_bootstrap_pml4") const ap_bootstrap_pml4: [*]u8;
 
 let ap_lock = 0u64;
+let ap_wait_init = 0u64;
 let ap_booting: nullable *arch::cpu = null;
 
 fn bootstrap_addr(addr: *opaque) *opaque = {

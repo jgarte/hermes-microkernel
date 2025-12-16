@@ -1,3 +1,4 @@
+use atomic;
 use arch;
 use arch::dev;
 use arch::x86_64;
@@ -49,10 +50,11 @@ export fn main(ctx: *boot::context) never = {
 	mmu::unmap_lower_half();
 
 	if (acpi) {
-		// TODO: Configure timer on all cores
 		static let apic_irq = arch::irq_handler { ... };
 		arch::install_irq(&apic_irq, x86_64::irq::LAPIC_TIMER, &on_apic_irq);
-		dev::apic_configure_timer(x86_64::irq::LAPIC_TIMER, 100);
+
+		// Wake up APs
+		atomic::storeu64(&ap_wait_init, 1);
 	} else {
 		static let pit_irq = arch::irq_handler { ... };
 		arch::install_irq(&pit_irq, dev::PIT_IRQ, &on_pit_irq);
