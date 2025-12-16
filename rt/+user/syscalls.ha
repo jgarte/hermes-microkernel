@@ -27,3 +27,9 @@ export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) (u64, u64);
 export fn sys_ident(caddr: u64) (uapi::ctype | errno) = {
 	return check_u64(do_sys_ident(caddr))?: uapi::ctype;
 };
+
+@symbol("rt.do_enosys") fn do_sys_enosys() (u64, u64);
+
+export fn sys_enosys() (void | errno) = {
+	check_void(do_sys_enosys())?;
+};

@@ -1,4 +1,4 @@
-use errors::{errno, EINVALCADDR};
+use errors::{errno, EINVALCADDR, ENOSYS};
 use rt;
 use uapi;
 use uapi::{ctype};
@@ -22,4 +22,8 @@ use log;
 
 	assert(rt::sys_ident(~0) as errno == EINVALCADDR,
 		"Expected error from out-of-range cslot");
+};
+
+@test fn sys::ENOSYS() void = {
+	assert(rt::sys_enosys() as errno == ENOSYS);
 };

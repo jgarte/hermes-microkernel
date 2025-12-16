@@ -22,3 +22,9 @@ rt.do_sys_call:
 	mov %rcx, %r10
 	syscall
 	ret
+
+.global rt.do_enosys
+rt.do_enosys:
+	mov $1337, %rax
+	syscall
+	ret
