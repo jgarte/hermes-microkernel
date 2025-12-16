@@ -6,6 +6,7 @@ use atomic;
 use boot;
 use log;
 use mmu;
+use sched;
 use time;
 
 export fn ap_main() void = {
@@ -13,10 +14,7 @@ export fn ap_main() void = {
 	arch::bootstrap(cpu);
 	arch::init_apic();
 	atomic::storeu64(&ap_lock, 1);
-
-	log::printfln("SMP: AP {}: idling, nothing to do", cpu.id);
-
-	for (true) void;
+	sched::schedule();
 };
 
 def AP_STARTUP_ADDR: uintptr = 0;
