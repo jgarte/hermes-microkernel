@@ -91,13 +91,23 @@ export fn task_configure(
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	let task = task_open(cap)?;
+	let task_cpu = task.cpu as *arch::cpu;
 
 	const state = task_begin_state_change(task);
-	defer task_end_state_change(task, state);
-
 	task.flags |= task_flag::SUSPENDED;
+	task_end_state_change(task, state);
 
-	// TODO: Do something useful if this task was running
+	if (task_cpu == null) {
+		return;
+	};
+
+	const self = arch::getcpu();
+	if (task_cpu == self) {
+		arch::set_abi_return(task, 0u64);
+	} else {
+		// TODO: send IPI to interrupt task
+		abort();
+	};
 };
 
 // Resumes a suspended task.
@@ -128,13 +138,13 @@ export fn task_set_guard(
 // the task lock.
 fn task_begin_state_change(task: *task_state) bool = {
 	sync::acquire(&task.lock);
-	return task_can_schedule(task, task.flags);
+	return task_can_schedule(task);
 };
 
 // Finish modifying the state of a task, updating the scheduler if necessary.
 // Releases the task lock.
 fn task_end_state_change(task: *task_state, before: bool) void = {
-	const after = task_can_schedule(task, task.flags);
+	const after = task_can_schedule(task);
 	if (before && !after) {
 		sched::suspend(task);
 	};
@@ -144,9 +154,10 @@ fn task_end_state_change(task: *task_state, before: bool) void = {
 	sync::release(&task.lock);
 };
 
-fn task_can_schedule(task: *task_state, flags: task_flag) bool = {
+// Returns true if the task can be scheduled.
+export fn task_can_schedule(task: *task_state) bool = {
 	def SCHEDULE_MASK = task_flag::SUSPENDED | task_flag::BLOCKED;
-	if (flags & SCHEDULE_MASK != 0) {
+	if (task.flags & SCHEDULE_MASK != 0) {
 		return false;
 	};
 	if (!caps::istype(&task.vspace, ctype::VSPACE)) {
