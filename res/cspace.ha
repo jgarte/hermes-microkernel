@@ -178,6 +178,14 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 	const locked = memory_lock(mem);
 	defer memory_unlock(locked);
 
+	return cspace_destroy_unlocked(locked, cspace);
+};
+
+fn cspace_destroy_unlocked(
+	locked: *locked_memory_header,
+	cap: *caps::capability,
+) (void | errno) = {
+	const (cspace, header) = cspace_open(cap)!;
 	const refcount = memory_get_refcount(locked, header.phys);
 	if (refcount == 1) {
 		// Cannot release final reference so long as the cspace is not
@@ -193,6 +201,11 @@ fn cspace_destroy(cap: *caps::capability) (void | errno) = {
 
 	const pages = cspace_pages_required(cspace.radix);
 	memory_unref_range(locked, header.phys, pages);
+};
+
+fn cspace_get_memory(cap: *caps::capability) *memory_header = {
+	const (_, header) = cspace_open(cap)!;
+	return memory_from_phys(header.phys);
 };
 
 // Miscellaneous utilities

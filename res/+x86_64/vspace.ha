@@ -225,6 +225,11 @@ export fn vspace_validate_user(
 	};
 };
 
+export fn vspace_get_memory(cap: *caps::capability) *memory_header = {
+	const vspace = vspace_open(cap)!;
+	return memory_from_phys(vspace.pml4);
+};
+
 export const vspace_ctable = caps::ctable {
 	copy = &vspace_copy,
 	move = &caps::move_generic,
@@ -244,7 +249,16 @@ fn vspace_destroy(cap: *caps::capability) (void | errno) = {
 	const locked = memory_lock(mem);
 	defer memory_unlock(locked);
 
+	return vspace_destroy_unlocked(locked, vspace);
+};
+
+fn vspace_destroy_unlocked(
+	locked: *locked_memory_header,
+	cap: *caps::capability,
+) (void | errno) = {
+	const vspace = vspace_open(cap)?;
 	const refcount = memory_get_refcount(locked, vspace.pml4);
+
 	if (refcount == 1) {
 		// Cannot release final reference so long as the vspace is not
 		// empty.
