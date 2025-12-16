@@ -1,4 +1,5 @@
 use arch;
+use atomic;
 use caps;
 use errors::{errno};
 use log;
@@ -22,9 +23,11 @@ export fn schedule() never = {
 
 	const next = match (self.runq.head) {
 	case let next: *types::list =>
+		atomic::storeu8(&self.idle, 0);
 		yield task_list_get_task(next);
 	case null =>
 		sync::release(&self.runq_lock);
+		atomic::storeu8(&self.idle, 1);
 		arch::enter_user(&arch::idle_context);
 	};
 

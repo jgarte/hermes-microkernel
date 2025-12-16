@@ -25,6 +25,7 @@ export type cpu = struct {
 	runq: types::list,
 	runq_lock: sync::spinlock,
 	pml4: uintptr,
+	idle: u8,
 };
 
 // entry.s relies on these offsets

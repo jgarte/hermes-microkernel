@@ -155,7 +155,7 @@ export fn task_set_affinity(cap: *caps::capability, cpu: u32) (void | errno) = {
 	match (task.cpu) {
 	case let cpu: *arch::cpu =>
 		if (task.cpu != target) {
-			abort(); // TODO: relocate task
+			arch::ipi_schedule(cpu);
 		};
 	case null => void;
 	};
@@ -271,12 +271,13 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	if (task_cpu == null) {
 		return;
 	};
+	const task_cpu = task_cpu as *arch::cpu;
 
 	sched::suspend(task);
 	if (destroy_self) {
 		cap.header = ctype::NULL;
 		sched::schedule();
 	} else if (!local) {
-		abort(); // TODO: Interrupt task
+		arch::ipi_schedule(task_cpu);
 	};
 };

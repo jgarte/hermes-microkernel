@@ -1,16 +1,35 @@
 use arch;
+use arch::dev;
+use atomic;
 use sync;
 
 // Resumes a task, assigning it the most suitable CPU's run queue. The task need
 // not have been started in the first place ("start" and "resume" are not
 // separate concepts).
 export fn resume(task: *task) void = {
-	// TODO: Select an idle CPU
-	const cpu = arch::getcpu();
+	const local_cpu = arch::getcpu();
+	const cpu = match (task.affinity) {
+	case let cpu: *arch::cpu =>
+		yield cpu;
+	case null =>
+		// Choose an idle CPU, if one is available
+		const cpu = for (let cpu &.. arch::cpus) {
+			const head = atomic::loadu8(&cpu.idle);
+			if (head == 0) {
+				break cpu;
+			};
+		} else arch::getcpu();
+		yield cpu;
+	};
+
 	sync::acquire(&cpu.runq_lock);
 	defer sync::release(&cpu.runq_lock);
 	task_link(&cpu.runq, task);
 	task.cpu = cpu;
+
+	if (cpu != local_cpu) {
+		arch::ipi_schedule(cpu);
+	};
 };
 
 // Suspends a task, removing it from the run queue.

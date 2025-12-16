@@ -88,3 +88,31 @@ fn task_suspend(task: uapi::caddr, user: nullable *opaque) void = {
 		atomic::addu64(word, 1);
 	};
 };
+
+@test fn task::smp() void = {
+	let word = 0u64;
+
+	const task = test::task_init(&task_smp, &word)!;
+	defer test::task_finish(&task);
+
+	// Set our task and the new task to different CPU affinities to ensure
+	// that the task is scheduled on another CPU
+	assert(len(rt::bootinfo.cpu_info) > 1); // TODO
+	const cpu_us = rt::bootinfo.cpu_info[0].id;
+	const cpu_them = rt::bootinfo.cpu_info[1].id;
+	hermes::task_set_affinity(task.cap, cpu_them)!;
+	hermes::task_set_affinity(uapi::INIT_CADDR_TASK, cpu_us)!;
+	defer hermes::task_unset_affinity(uapi::INIT_CADDR_TASK)!;
+
+	test::task_resume(&task)!;
+
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&word) == 0) {
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+	};
+};
+
+fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
+	let word = user: *u64;
+	atomic::addu64(word, 1);
+};
