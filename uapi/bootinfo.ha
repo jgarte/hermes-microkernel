@@ -5,16 +5,16 @@ export def INIT_CSPACE_RADIX: uint = 16;
 export def INIT_STACK_SIZE: size = 1 << 16;
 
 // Capability address of the init task's cspace.
-export def INIT_CADDR_CSPACE: uint = 0;
+export def INIT_CADDR_CSPACE: caddr = 0;
 
 // Capability address of the init task's vspace.
-export def INIT_CADDR_VSPACE: uint = 1;
+export def INIT_CADDR_VSPACE: caddr = 1;
 
 // Capability address of the init task itself.
-export def INIT_CADDR_TASK: uint = 2;
+export def INIT_CADDR_TASK: caddr = 2;
 
 // Address of first dynamically allocated capability.
-export def INIT_CADDR_DYNAMIC_START: uint = 16;
+export def INIT_CADDR_DYNAMIC_START: caddr = 16;
 
 // Information passed to the init task about the boot environment.
 export type bootinfo = struct {
