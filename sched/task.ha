@@ -5,6 +5,9 @@ use types;
 // A schedulable task.
 export type task = struct {
 	ctx: arch::context,
+	// The CPU to which this task is assigned. Either the CPU on which it is
+	// currently executing (during syscalls), or the CPU on whose runq this
+	// task appears.
 	cpu: nullable *arch::cpu,
 	vspace: caps::cslot,
 	// CPU-local runq
