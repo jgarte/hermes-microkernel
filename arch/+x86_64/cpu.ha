@@ -61,3 +61,10 @@ export fn getcpu(n: int = -1) *cpu = {
 	cpus[n].cpu = &cpus[n];
 	return &cpus[n];
 };
+
+// Grabs the flags for the currently executing system call.
+export fn get_syscall_flags() u64 = {
+	const stack = getcpu().stack: *[*]u64;
+	// See arch/+x86_64/entry.s
+	return stack[3] >> 8;
+};

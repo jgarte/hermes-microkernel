@@ -195,7 +195,7 @@ arch.syscall:
 	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 	push %r11	/* rflags */
 	push %rcx	/* rip */
-	push %rax	/* syscall number + flags */
+	push %rax	/* syscall number + flags (x-ref arch::get_syscall_flags) */
 	subq $8, %rsp   /* align on 32-byte boundary */
 	movq %r10, %rcx /* System-V ABI 4th argument */
 
