@@ -52,11 +52,3 @@ arch.measuretsc:
 	movl %eax, 8(%rdi)
 	movl %edx, 12(%rdi)
 	ret
-
-.global arch.rdtsc
-arch.rdtsc:
-	xorq %rax, %rax
-	rdtsc
-	shl $32, %rdx
-	orq %rdx, %rax
-	ret

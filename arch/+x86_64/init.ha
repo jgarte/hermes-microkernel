@@ -1,6 +1,7 @@
 use arch::dev;
 use arch::x86_64;
 use log;
+use time;
 
 // Forward declaration
 fn arch::syscall() void; // entry.s
@@ -36,7 +37,7 @@ export fn bootstrap(cpu: *cpu) void = {
 		};
 
 		init_tsc();
-		log::printfln("TSC measured at {} MHz", tsc_rate / 1000000);
+		log::printfln("TSC measured at {} MHz", time::get_rate() / 1000000);
 	};
 
 	// Enable SSE

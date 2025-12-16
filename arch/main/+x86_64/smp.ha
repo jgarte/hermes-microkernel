@@ -3,10 +3,10 @@ use arch::dev;
 use arch::dev::{madt_entry_type};
 use arch::x86_64;
 use atomic;
-use atomic::{memorder};
 use boot;
 use log;
 use mmu;
+use time;
 
 export fn ap_main() void = {
 	let cpu = ap_booting as *arch::cpu;
@@ -83,9 +83,9 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 };
 
 fn smp_wait(msec: u64) void = {
-	const base = arch::rdtsc();
-	const deadline = base + (arch::tsc_rate / 1000) * msec;
-	for (arch::rdtsc() < deadline) void;
+	const base = time::get_ticks();
+	const deadline = base + (time::get_rate() / 1000) * msec;
+	for (time::get_ticks() < deadline) void;
 };
 
 fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {

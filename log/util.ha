@@ -38,6 +38,13 @@ export fn print(args: formattable...) size =
 export fn println(args: formattable...) size =
 	fprintln(&all, args...);
 
+// Prints a string. This function exists to have a simple declaration for
+// forward declarations, to allow modules to print to the kernel log without
+// introducing circular dependencies.
+export fn printstr(s: str) void = {
+	println(s);
+};
+
 // Formats values for printing using the default format modifiers and writes
 // them to a [[logger]] separated by spaces and followed by a line feed.
 export fn fprintln(out: *logger, args: formattable...) size = {

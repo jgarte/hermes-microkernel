@@ -1,5 +1,4 @@
 use atomic;
-use atomic::{memorder};
 use hermes;
 use rt;
 use test;

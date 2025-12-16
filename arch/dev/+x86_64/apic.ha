@@ -1,5 +1,6 @@
 use log;
 use mmu;
+use time;
 
 export type madt_header = struct @packed {
 	sdt_header,
@@ -84,19 +85,15 @@ export fn lapic_send_ipi(targ_lapic_id: u32, val: u32) void = {
 	for (lapic_read(APIC_ICR_LO) & 1 << 12 != 0) void;
 };
 
-// Forward declarations
-fn arch::get_ticks() u64;
-fn arch::get_rate() u64;
-
 // Configures the APIC timer to periodically interrupt.
 export fn apic_configure_timer(irq: u8, rate: u64) void = {
 	lapic_write(APIC_TDCR, 3);		// Set divider to 16
 	lapic_write(APIC_TICR, 0xFFFFFFFF);	// Set initial count
 
 	// Time the APIC with the TSC
-	const start = arch::get_ticks();
-	const deadline = start + arch::get_rate() / rate;
-	for (arch::get_ticks() < deadline) void;
+	const start = time::get_ticks();
+	const deadline = start + time::get_rate() / rate;
+	for (time::get_ticks() < deadline) void;
 	lapic_write(APIC_TimerLVTE, APIC_LVT_TIMER_MASK);
 
 	// Configure the timer to peroidically fire the requested IRQ
