@@ -1,6 +1,8 @@
+use arch;
 use caps;
 use errors::{errno, ENOTSUP};
 use res;
+use sched;
 use uapi::{ctype};
 
 export fn call(user: u64, ...) (u64, u64) = {
@@ -11,6 +13,7 @@ export fn call(user: u64, ...) (u64, u64) = {
 	const ap = vastart();
 	defer vaend(ap);
 
+	const task = arch::getcpu().task: *res::task_state;
 	const cspace = get_cspace();
 	res::cspace_lock_acquire(cspace);
 	defer res::cspace_lock_release(cspace);
@@ -38,6 +41,12 @@ export fn call(user: u64, ...) (u64, u64) = {
 		result = sys_call_page(slot, user, ap);
 	case =>
 		result = arch_call(slot, user, ap);
+	};
+
+	// We defer rescheduling until now in order to release any outstanding
+	// locks (such as the cspace lock held by this function).
+	if (!res::task_can_schedule(task)) {
+		sched::schedule();
 	};
 
 	return return_u64(result);
