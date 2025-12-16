@@ -6,14 +6,14 @@ use sched;
 use uapi::{ctype};
 
 export fn call(user: u64, ...) (u64, u64) = {
-	// Note:
-	//
-	// SYS_call will acquire the lock on the current task's cspace for the
-	// duration of its execution.
+	const cpu = arch::getcpu();
+	arch::timestamp(cpu, &cpu.stats.kern);
+
 	const ap = vastart();
 	defer vaend(ap);
 
-	const task = arch::getcpu().task: *res::task_state;
+	// Note: SYS_call retains a lock on the caller's cspace for its duration
+	const task = cpu.task: *res::task_state;
 	const cspace = get_cspace();
 	res::cspace_lock_acquire(cspace);
 	defer res::cspace_lock_release(cspace);
@@ -49,5 +49,6 @@ export fn call(user: u64, ...) (u64, u64) = {
 		sched::schedule();
 	};
 
+	arch::timestamp(cpu, &cpu.stats.user);
 	return return_u64(result);
 };

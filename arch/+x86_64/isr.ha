@@ -101,6 +101,10 @@ fn xm(ctx: *context) void = {
 
 export fn isr_handler(ctx: *context) *context = {
 	const intno = ctx.intno: u8;
+	let cpu = getcpu();
+	timestamp(cpu, &cpu.stats.kern);
+	defer timestamp(cpu, &cpu.stats.user);
+
 	switch (intno) {
 	case irq::NMI =>
 		nmi(ctx);

@@ -7,9 +7,16 @@ export type context = uapi::context;
 fn isr_return(rsp: uintptr) never;
 
 // Enters userspace as if returning from an interrupt service routine.
-export fn enter_user(ctx: *context) never = {
+export fn enter_user(ctx: *context, idle: bool = false) never = {
+	let cpu = getcpu();
+	if (idle) {
+		timestamp(cpu, &cpu.stats.idle);
+	} else {
+		timestamp(cpu, &cpu.stats.user);
+	};
+
 	const ctx = ctx: *[*]context;
-	getcpu().tss.ist[0] = &ctx[1]: uintptr;
+	cpu.tss.ist[0] = &ctx[1]: uintptr;
 	isr_return(&ctx[0]: uintptr);
 };
 

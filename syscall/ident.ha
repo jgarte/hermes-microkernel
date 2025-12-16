@@ -1,9 +1,14 @@
+use arch;
 use caps;
 use errors::{errno};
 use res;
 use uapi;
 
 export fn ident(addr: uapi::caddr) (u64, u64) = {
+	const cpu = arch::getcpu();
+	arch::timestamp(cpu, &cpu.stats.kern);
+	defer arch::timestamp(cpu, &cpu.stats.user);
+
 	return return_u64(do_ident(addr));
 };
 

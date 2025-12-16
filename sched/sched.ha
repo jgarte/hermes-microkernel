@@ -28,7 +28,7 @@ export fn schedule() never = {
 	case null =>
 		sync::release(&self.runq_lock);
 		atomic::storeu8(&self.idle, 1);
-		arch::enter_user(&arch::idle_context);
+		arch::enter_user(&arch::idle_context, true);
 	};
 
 	task_unlink(&self.runq, next);

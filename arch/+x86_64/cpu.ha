@@ -1,10 +1,19 @@
 use arch::x86_64;
 use sync;
+use time;
 use types;
 use uapi;
 
 // Size of the kernel stack. 32 KiB.
 export def KERNEL_STACK_SIZE: size = 32768;
+
+export type cpu_stats = struct {
+	uapi::cpu_stats,
+	// Timestamp of the last time we switched contexts
+	time: u64,
+	// Pointer to stat field that needs to be updated next
+	next: *u64,
+};
 
 // Local CPU state, stored in %gp
 export type cpu = struct {
@@ -22,6 +31,7 @@ export type cpu = struct {
 	tss: x86_64::tss,
 	idt: x86_64::idt,
 	ipi: ipi_message,
+	stats: cpu_stats,
 	runq: types::list,
 	runq_lock: sync::spinlock,
 	pml4: uintptr,
@@ -35,9 +45,7 @@ static assert(offset((null: *cpu).ustack) == 16);
 // TODO: Implement more than 64 CPUs
 export def MAX_CPU = 64;
 
-let cpus_static: [MAX_CPU]cpu = [
-	cpu { ... }...
-];
+let cpus_static: [MAX_CPU]cpu = [@undefined...];
 export let cpus: []cpu = [];
 
 @init fn init() void = {
@@ -57,9 +65,14 @@ export fn getcpu(n: int = -1) *cpu = {
 				...
 			},
 			runq_lock = sync::SPINLOCK_INIT,
+			stats = cpu_stats {
+				next = @undefined,
+				...
+			},
 			...
 		})!;
 	};
+	cpus[n].stats.next = &cpus[n].stats.kern;
 	cpus[n].cpu = &cpus[n];
 	return &cpus[n];
 };
@@ -76,4 +89,12 @@ export fn cpu_info(cpu: *cpu) uapi::cpu_desc = {
 	return uapi::cpu_desc {
 		id = cpu.id,
 	};
+};
+
+// Updates the CPU time slice stats.
+export fn timestamp(cpu: *cpu, next: *u64) void = {
+	const now = time::get_ticks();
+	*cpu.stats.next = now;
+	cpu.stats.time = now;
+	cpu.stats.next = next;
 };
