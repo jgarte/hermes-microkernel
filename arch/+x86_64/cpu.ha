@@ -1,6 +1,7 @@
 use arch::x86_64;
 use sync;
 use types;
+use uapi;
 
 // Size of the kernel stack. 32 KiB.
 export def KERNEL_STACK_SIZE: size = 32768;
@@ -36,7 +37,7 @@ export def MAX_CPU = 64;
 let cpus_static: [MAX_CPU]cpu = [
 	cpu { ... }...
 ];
-let cpus: []cpu = [];
+export let cpus: []cpu = [];
 
 @init fn init() void = {
 	cpus = cpus_static[..0];
@@ -67,4 +68,11 @@ export fn get_syscall_flags() u64 = {
 	const stack = getcpu().stack: *[*]u64;
 	// See arch/+x86_64/entry.s
 	return stack[-3] >> 8;
+};
+
+// Prepares a [[uapi::cpu_desc]] to describe a [[cpu]].
+export fn cpu_info(cpu: *cpu) uapi::cpu_desc = {
+	return uapi::cpu_desc {
+		id = cpu.id,
+	};
 };

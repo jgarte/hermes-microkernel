@@ -31,6 +31,7 @@ export type bootinfo = struct {
 	// Other details
 	memory_info: []memory_desc,
 	devmem_info: []memory_desc,
+	cpu_info: []cpu_desc,
 
 	// Arch-specific details
 	arch_bootinfo,

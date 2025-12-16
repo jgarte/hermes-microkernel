@@ -22,3 +22,8 @@ export type arch_bootinfo = struct {
 	// Framebuffer provisioned by bootloader, if applicable
 	fb: boot::bootfb,
 };
+
+// Details about a CPU core installed on the system.
+export type cpu_desc = struct {
+	id: u32,
+};

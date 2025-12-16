@@ -1,3 +1,4 @@
+use arch;
 use arch::main; // link
 use boot;
 use caps;
@@ -66,6 +67,15 @@ export fn kmain(ctx: *boot::context) never = {
 
 	ld.bootinfo.unused.start = ld.next_caddr;
 	ld.bootinfo.unused.end = 1u << uapi::INIT_CSPACE_RADIX;
+
+	const ncpu = len(arch::cpus);
+	let cpu_descs = loader::bootinfo_alloc(&ld,
+		size(uapi::cpu_desc) * ncpu): *[*]uapi::cpu_desc;
+	bootinfo.cpu_info = cpu_descs[..ncpu][..0];
+	let cpu_descs = &bootinfo.cpu_info;
+	for (let cpu &.. arch::cpus) {
+		static append(cpu_descs, arch::cpu_info(cpu))!;
+	};
 
 	// Enter userspace
 	res::task_configure(ld.task, ld.cspace, ld.vspace)!;
