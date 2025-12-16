@@ -12,7 +12,7 @@ export type vspace = struct {
 	l3pt: uapi::caddr,
 };
 
-let vspace_self = vspace {
+export let vspace_self = vspace {
 	brk = INIT_BRK,
 	cap = uapi::INIT_CADDR_VSPACE,
 	...
