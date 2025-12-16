@@ -92,7 +92,7 @@ export fn task_configure(
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	let task = task_open(cap)?;
-	let task_cpu = task.cpu as *arch::cpu;
+	let task_cpu = task.cpu;
 
 	const state = task_begin_state_change(task);
 	task.flags |= task_flag::SUSPENDED;
@@ -208,4 +208,67 @@ fn task_open(cap: *caps::capability) (*task_state | errno) = {
 		return EINVALID;
 	};
 	return (cap: *task).state;
+};
+
+export const task_ctable = caps::ctable {
+	copy = null, // TODO
+	move = &caps::move_generic,
+	destroy = &task_destroy,
+};
+
+fn task_destroy(cap: *caps::capability) (void | errno) = {
+	let task = task_open(cap)?;
+	const task_cpu = task.cpu;
+	const local_cpu = arch::getcpu();
+	const local = task_cpu == local_cpu;
+	const destroy_self = local_cpu.task == &task.ctx;
+
+	const phys = mmu::kernel_tophys(task);
+	const mem = memory_from_phys(phys);
+	const locked = memory_lock(mem);
+	defer memory_unlock(locked);
+
+	const refcount = memory_get_refcount(locked, phys);
+	const destroyed = memory_unref(locked, phys);
+
+	if (!destroyed) {
+		return;
+	};
+
+	const cspace_mem = cspace_get_memory(&task.cspace);
+	const vspace_mem = vspace_get_memory(&task.vspace);
+
+	if (destroy_self) {
+		// In the event we're destroying our own task, we cannot return
+		// normally because SYS_call will attempt to use a dead
+		// reference to the task to check if it's still schedulable.
+		//
+		// So we manually release the cspace lock it acquired, in case
+		// other references to this cspace exist, to avoid a deadlock.
+		cspace_lock_release(&task.cspace);
+	};
+
+	if (cspace_mem == mem) {
+		cspace_destroy_unlocked(locked, &task.cspace)?;
+	} else {
+		caps::destroy(&task.cspace)?;
+	};
+
+	if (vspace_mem == mem) {
+		vspace_destroy_unlocked(locked, &task.vspace)?;
+	} else {
+		caps::destroy(&task.vspace)?;
+	};
+
+	if (task_cpu == null) {
+		return;
+	};
+
+	sched::suspend(task);
+	if (destroy_self) {
+		cap.header = ctype::NULL;
+		sched::schedule();
+	} else if (!local) {
+		abort(); // TODO: Interrupt task
+	};
 };

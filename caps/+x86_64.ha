@@ -8,7 +8,7 @@ const ctables: [_]*ctable = [
 	&res::memory_ctable,	// MEMORY
 	&res::cspace_ctable,	// CSPACE
 	&res::vspace_ctable,	// VSPACE
-	&res::null_ctable,	// TASK
+	&res::task_ctable,	// TASK
 	&res::page_ctable,	// PAGE
 	&res::pdpt_ctable,	// PDPT
 	&res::pd_ctable,	// PD

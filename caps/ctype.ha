@@ -16,3 +16,4 @@ const res::memory_ctable: ctable;
 const res::cspace_ctable: ctable;
 const res::vspace_ctable: ctable;
 const res::page_ctable: ctable;
+const res::task_ctable: ctable;

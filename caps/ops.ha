@@ -10,6 +10,12 @@ export type ctable = struct {
 // Copies a capability into the specified [[cslot]].
 export type copyfn = fn(dest: *cslot, src: const *capability) (void | errno);
 
+// Moves a capability from one [[cslot]] to another, destroying the original.
+export type movefn = fn(dest: *cslot, src: *cslot) void;
+
+// Destroys a capability.
+export type destroyfn = fn(cap: *capability) (void | errno);
+
 // Copies a capability from one [[cslot]] to another.
 export fn copy(dest: *cslot, src: *capability) (void | errno) = {
 	if (!istype(dest, ctype::NULL)) {
@@ -26,9 +32,6 @@ export fn copy(dest: *cslot, src: *capability) (void | errno) = {
 };
 
 // Moves a capability from one [[cslot]] to another, destroying the original.
-export type movefn = fn(dest: *cslot, src: *cslot) void;
-
-// Moves a capability from one [[cslot]] to another, destroying the original.
 export fn move(dest: *cslot, src: *cslot) (void | errno) = {
 	if (!istype(dest, ctype::NULL)) {
 		return EBUSY;
@@ -42,9 +45,6 @@ export fn move(dest: *cslot, src: *cslot) (void | errno) = {
 		return ENOTSUP;
 	};
 };
-
-// Destroys a capability.
-export type destroyfn = fn(cap: *capability) (void | errno);
 
 // Destroys a capability slot and releases any references to kernel resources it
 // holds.
