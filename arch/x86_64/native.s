@@ -162,3 +162,8 @@ arch.x86_64.halt:
 	cli
 	hlt
 	jmp arch.x86_64.halt
+
+.global arch.x86_64.pause
+arch.x86_64.pause:
+	hlt
+	jmp arch.x86_64.pause

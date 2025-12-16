@@ -25,7 +25,7 @@ export fn schedule() never = {
 		yield task_list_get_task(next);
 	case null =>
 		sync::release(&self.runq_lock);
-		idle();
+		arch::enter_user(&arch::idle_context);
 	};
 
 	task_unlink(&self.runq, next);
@@ -33,10 +33,4 @@ export fn schedule() never = {
 	res::vspace_activate(&next.vspace)!;
 	sync::release(&self.runq_lock);
 	arch::enter_user(&next.ctx);
-};
-
-// Idle the local CPU.
-export fn idle() never = {
-	log::println("TODO: Implement the idle task");
-	for (true) void;
 };

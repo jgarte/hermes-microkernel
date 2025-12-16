@@ -15,3 +15,4 @@ export fn cli() void;
 export fn sti() void;
 export fn swapgs() void;
 export fn halt() never;
+export fn pause() never;
