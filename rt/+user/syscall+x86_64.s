@@ -1,11 +1,18 @@
 .text
-.set SYS_log,	0
-.set SYS_ident,	1
-.set SYS_call,	2
+.set SYS_log,		0
+.set SYS_schedule,	1
+.set SYS_ident,		2
+.set SYS_call,		3
 
 .global rt.do_sys_log
 rt.do_sys_log:
 	mov $SYS_log, %rax
+	syscall
+	ret
+
+.global rt.do_sys_schedule
+rt.do_sys_schedule:
+	mov $SYS_schedule, %rax
 	syscall
 	ret
 

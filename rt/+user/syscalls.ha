@@ -20,6 +20,7 @@ export fn check_u64(r: (u64, u64)) (u64 | errno) = {
 };
 
 export @symbol("rt.do_sys_log") fn sys_log(data: *[*]u8, n: size) void;
+export @symbol("rt.do_sys_schedule") fn sys_schedule() void;
 export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) (u64, u64);
 
 @symbol("rt.do_sys_ident") fn do_sys_ident(caddr: u64) (u64, u64);
