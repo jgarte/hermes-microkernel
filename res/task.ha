@@ -235,6 +235,11 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		return;
 	};
 
+	let ok = false;
+	defer if (!ok) {
+		memory_ref(phys)!;
+	};
+
 	const cspace_mem = cspace_get_memory(&task.cspace);
 	const vspace_mem = vspace_get_memory(&task.vspace);
 
@@ -259,6 +264,8 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	} else {
 		caps::destroy(&task.vspace)?;
 	};
+
+	ok = true;
 
 	if (task_cpu == null) {
 		return;
