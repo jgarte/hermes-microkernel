@@ -102,10 +102,12 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 		return;
 	};
 
-	const self = arch::getcpu();
-	if (task_cpu == self) {
+	const local_cpu = arch::getcpu();
+	const local = local_cpu == task_cpu;
+	const self = local_cpu.task == &task.ctx;
+	if (self) {
 		arch::set_abi_return(task, 0u64);
-	} else {
+	} else if (!local) {
 		// TODO: send IPI to interrupt task
 		abort();
 	};
