@@ -155,6 +155,10 @@ fn format_raw(
 			i += write(out, ['0']);
 		};
 		z += pad;
-		return z + write(out, strings::toutf8(i));
+		const bytes = strings::toutf8(i);
+		if (mod.prec > 0 && len(bytes) > mod.prec) {
+			bytes = bytes[..mod.prec];
+		};
+		return z + write(out, bytes);
 	};
 };

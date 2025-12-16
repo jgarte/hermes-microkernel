@@ -7,8 +7,8 @@ use uapi;
 // Size of the kernel stack. 32 KiB.
 export def KERNEL_STACK_SIZE: size = 32768;
 
-export type cpu_stats = struct {
-	uapi::cpu_stats,
+export type cpu_stat = struct {
+	uapi::cpu_stat,
 	// Timestamp of the last time we switched contexts
 	time: u64,
 	// Pointer to stat field that needs to be updated next
@@ -31,7 +31,7 @@ export type cpu = struct {
 	tss: x86_64::tss,
 	idt: x86_64::idt,
 	ipi: ipi_message,
-	stats: cpu_stats,
+	stats: cpu_stat,
 	runq: types::list,
 	runq_lock: sync::spinlock,
 	pml4: uintptr,
@@ -65,7 +65,7 @@ export fn getcpu(n: int = -1) *cpu = {
 				...
 			},
 			runq_lock = sync::SPINLOCK_INIT,
-			stats = cpu_stats {
+			stats = cpu_stat {
 				next = @undefined,
 				...
 			},

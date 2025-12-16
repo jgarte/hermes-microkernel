@@ -3,6 +3,7 @@
 .set SYS_schedule,	1
 .set SYS_ident,		2
 .set SYS_call,		3
+.set SYS_cpu_stat,	4
 
 .global rt.do_sys_log
 rt.do_sys_log:
@@ -27,6 +28,12 @@ rt.do_sys_call:
 	/* TODO: Flags? */
 	mov $SYS_call, %rax
 	mov %rcx, %r10
+	syscall
+	ret
+
+.global rt.do_sys_cpu_stat
+rt.do_sys_cpu_stat:
+	mov $SYS_cpu_stat, %rax
 	syscall
 	ret
 

@@ -29,6 +29,12 @@ export fn sys_ident(caddr: u64) (uapi::ctype | errno) = {
 	return check_u64(do_sys_ident(caddr))?: uapi::ctype;
 };
 
+@symbol("rt.do_sys_cpu_stat") fn do_sys_cpu_stat(id: u32, stat: *uapi::cpu_stat) (u64, u64);
+
+export fn sys_cpu_stat(id: u32, stat: *uapi::cpu_stat) (void | errno) = {
+	check_void(do_sys_cpu_stat(id, stat))?;
+};
+
 @symbol("rt.do_enosys") fn do_sys_enosys() (u64, u64);
 
 export fn sys_enosys() (void | errno) = {

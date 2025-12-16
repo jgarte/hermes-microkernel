@@ -54,7 +54,7 @@ export @symbol("__test_main") fn main() void = {
 		};
 
 		const time_diff = time::diff(start_time, end_time);
-		log::printfln(" in {}.{:.9}s",
+		log::printfln(" in {}.{:.4}s",
 			time_diff / 1000000000,
 			time_diff % 1000000000);
 		assert(time_diff >= 0);
@@ -63,8 +63,19 @@ export @symbol("__test_main") fn main() void = {
 
 	const elapsed_whole = total_time / time::SECOND;
 	const elapsed_fraction = total_time % time::SECOND;
-	log::printfln("\n{} tests completed; {} passed, {} failed in {}.{:.9}s",
+	log::printfln("\n{} tests completed; {} passed, {} failed in {}.{:.4}s",
 		ntest, npass, nfail, elapsed_whole, elapsed_fraction);
+
+	const rate = time::get_rate();
+	for (let cpu .. rt::bootinfo.cpu_info) {
+		let stat: uapi::cpu_stat = @undefined;
+		hermes::cpu_stat(cpu.id, &stat)!;
+		log::printfln("CPU {}\tkern {}.{:.4}s user {}.{:.4}s idle {}.{:.4}s",
+			cpu.id,
+			stat.kern / rate, stat.kern % rate,
+			stat.user / rate, stat.user % rate,
+			stat.idle / rate, stat.idle % rate);
+	};
 };
 
 let jmp_buf = rt::jmp_buf { ... };
