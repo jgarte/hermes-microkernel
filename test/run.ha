@@ -4,6 +4,7 @@
 use hermes;
 use log;
 use rt;
+use time;
 use uapi;
 
 type context = struct {
@@ -40,19 +41,30 @@ export @symbol("__test_main") fn main() void = {
 	arch_test_begin();
 	defer arch_test_end(nfail);
 
-	// TODO: Record test timing info
+	let total_time: time::duration = 0;
 	for (let test &.. tests) {
+		const start_time = time::now();
+
 		const outcome = do_test(&ctx, test);
+		const end_time = time::now();
 		if (interpret_status(outcome)) {
 			nfail += 1;
 		} else {
 			npass += 1;
 		};
-		log::println();
+
+		const time_diff = time::diff(start_time, end_time);
+		log::printfln(" in {}.{:.9}s",
+			time_diff / 1000000000,
+			time_diff % 1000000000);
+		assert(time_diff >= 0);
+		total_time += time_diff;
 	};
 
-	log::printfln("\n{} tests completed; {} passed, {} failed",
-		ntest, npass, nfail);
+	const elapsed_whole = total_time / time::SECOND;
+	const elapsed_fraction = total_time % time::SECOND;
+	log::printfln("\n{} tests completed; {} passed, {} failed in {}.{:.9}s",
+		ntest, npass, nfail, elapsed_whole, elapsed_fraction);
 };
 
 let jmp_buf = rt::jmp_buf { ... };

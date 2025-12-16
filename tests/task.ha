@@ -2,6 +2,7 @@ use atomic;
 use hermes;
 use rt;
 use test;
+use time;
 use uapi;
 
 @test fn task::preempt() void = {
@@ -19,8 +20,9 @@ use uapi;
 
 	test::task_resume(&task)!;
 
+	const deadline = time::add(time::now(), 1 * time::SECOND);
 	for (atomic::loadu64(&word) == 0) {
-		void;
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
 	};
 };
 
