@@ -192,6 +192,7 @@ arch.syscall:
 	movq %r14, 24(%rsp)
 	movq %r15, 16(%rsp)
 
+	/* See also arch/+x86_64/context.ha:set_abi_return */
 	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 	push %r11	/* rflags */
 	push %rcx	/* rip */

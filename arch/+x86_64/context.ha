@@ -22,4 +22,11 @@ export fn set_abi_return(ctx: *context, ret: (u64 | errno)) void = {
 		ctx.rax = 0;
 		ctx.rdx = r;
 	};
+
+	// Copy a few extra registers from the syscall frame
+	const self = getcpu();
+	const stack = self.stack: *[*]u64;
+	ctx.rflags = stack[-1];
+	ctx.rip = stack[-2];
+	ctx.rsp = self.ustack;
 };

@@ -66,5 +66,5 @@ export fn getcpu(n: int = -1) *cpu = {
 export fn get_syscall_flags() u64 = {
 	const stack = getcpu().stack: *[*]u64;
 	// See arch/+x86_64/entry.s
-	return stack[3] >> 8;
+	return stack[-3] >> 8;
 };
