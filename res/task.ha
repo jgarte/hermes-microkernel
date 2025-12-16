@@ -23,7 +23,7 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
-	affinity: (u32 | void),
+	affinity: nullable *arch::cpu,
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);
@@ -152,7 +152,7 @@ export fn task_set_affinity(cap: *caps::capability, cpu: u32) (void | errno) = {
 		return ENOENT;
 	};
 
-	task.affinity = cpu;
+	task.affinity = target;
 	match (task.cpu) {
 	case let cpu: *arch::cpu =>
 		if (task.cpu != target) {
@@ -167,7 +167,7 @@ export fn task_unset_affinity(cap: *caps::capability) (void | errno) = {
 	let task = task_open(cap)?;
 	sync::acquire(&task.lock);
 	defer sync::release(&task.lock);
-	task.affinity = void;
+	task.affinity = null;
 };
 
 // Begin modifying the state of a task. See [[task_end_state_change]]. Acquires
