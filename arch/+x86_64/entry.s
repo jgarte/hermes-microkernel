@@ -8,6 +8,7 @@
 // arch/+x86_64/cpu.ha
 .set CPULOCAL_KERNEL_STACK,	8
 .set CPULOCAL_USER_STACK,	16
+.set CPULOCAL_TASK,		24
 
 .macro IRQ index byte
 	.global arch._irq\index
@@ -171,8 +172,26 @@ arch.isr_return:
 .globl arch.syscall
 arch.syscall:
 	swapgs
-
 	mov %rsp, %gs:CPULOCAL_USER_STACK
+
+	/*
+	 * Store System-V callee-saved registers
+	 *
+	 * These are not restored on a normal sysretq, because the internal
+	 * kernel ABI is System-V so the callee-saved registers are saved and
+	 * restored by the system call handler.
+	 *
+	 * We stash these in the task context in case we don't return from the
+	 * syscall and schedule another task instead, e.g. on SYS_schedule.
+	 */
+	mov %gs:CPULOCAL_TASK, %rsp
+	movq %rbx, 120(%rsp)
+	movq %rbp, 80(%rsp)
+	movq %r12, 40(%rsp)
+	movq %r13, 32(%rsp)
+	movq %r14, 24(%rsp)
+	movq %r15, 16(%rsp)
+
 	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 	push %r11	/* rflags */
 	push %rcx	/* rip */
