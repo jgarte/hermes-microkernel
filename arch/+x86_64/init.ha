@@ -11,6 +11,7 @@ export type machflag = enum u64 {
 	NONE	= 0,
 	SSE	= 1 << 0,
 	PCID	= 1 << 1,
+	NX      = 1 << 2,
 };
 
 // Cache of detected machine features
@@ -18,32 +19,16 @@ export let feat = machflag::NONE;
 
 // Initializes MSRs and other state for a given CPU.
 export fn bootstrap(cpu: *cpu) void = {
+	let cr0 = x86_64::rdcr0();
 	let cr4 = x86_64::rdcr4();
-	let cpuid = x86_64::cpuid_out { ... };
-	x86_64::cpuid(x86_64::CPUID_FEAT, &cpuid);
 
 	if (cpu == &cpus[0]) {
-		// Only perform feature detection on the bootstrap processor
-		if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_SSE3 != 0) {
-			feat |= machflag::SSE;
-		} else {
-			log::println("Warning: SSE is not available");
-		};
-
-		if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_PCID != 0) {
-			feat |= machflag::PCID;
-		} else {
-			log::println("Warning: PCID is not available");
-		};
-
-		init_tsc();
-		log::printfln("TSC measured at {} MHz", time::get_rate() / 1000000);
+		feature_detect();
 	};
 
 	// Enable SSE
 	if (feat & machflag::SSE != 0) {
-		const cr0 = x86_64::rdcr0();
-		x86_64::wrcr0((cr0 & ~(1 << 2)) | 1 << 1);
+		cr0 = cr0 & ~(1 << 2) | 1 << 1;
 		cr4 |= x86_64::CR4_OSFXSR | x86_64::CR4_OSXMMEXCPT;
 	};
 
@@ -52,7 +37,17 @@ export fn bootstrap(cpu: *cpu) void = {
 		cr4 |= x86_64::CR4_PCIDE;
 	};
 
+	// Enable NX bit
+	if (feat & machflag::NX != 0) {
+		let efer = x86_64::rdmsr(x86_64::MSR_EFER);
+		efer |= x86_64::MSR_EFER_NX;
+		x86_64::wrmsr(x86_64::MSR_EFER, efer);
+	};
+
+	cr0 &= ~(x86_64::CR0_CD | x86_64::CR0_NW);
 	cr4 &= ~x86_64::CR4_TSD; // Allow rdtsc from userspace
+	cr4 |= x86_64::CR4_PGE;
+	x86_64::wrcr0(cr0);
 	x86_64::wrcr4(cr4);
 
 	init_idt(cpu);
@@ -87,4 +82,30 @@ export fn init_apic() void = {
 	x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR, apic_base | (1 << 11));
 	// Set spurious interrupt to 0xFF and enable
 	dev::lapic_write(0xF0, 0x1FF);
+	dev::apic_configure_timer(x86_64::irq::LAPIC_TIMER, 100);
+};
+
+fn feature_detect() void = {
+	let cpuid = x86_64::cpuid_out { ... };
+	x86_64::cpuid(x86_64::CPUID_FEAT, &cpuid);
+
+	if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_SSE3 != 0) {
+		feat |= machflag::SSE;
+	} else {
+		log::println("Warning: SSE is not available");
+	};
+
+	if (cpuid.ecx & x86_64::CPUID_FEAT_ECX_PCID != 0) {
+		feat |= machflag::PCID;
+	} else {
+		log::println("Warning: PCID is not available");
+	};
+
+	x86_64::cpuid(x86_64::CPUID_MISC_FEAT, &cpuid);
+	if (cpuid.edx & (1 << 20) != 0) {
+		feat |= machflag::NX;
+	};
+
+	init_tsc();
+	log::printfln("TSC measured at {} MHz", time::get_rate() / 1000000);
 };

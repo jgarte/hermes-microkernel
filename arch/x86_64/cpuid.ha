@@ -24,3 +24,6 @@ export def CPUID_FEAT_ECX_PCID: u32 = 1 << 17;
 
 // CPUID MISC_FEAT leaf index
 export def CPUID_MISC_FEAT: u32 = 0x80000001;
+
+// NX bit of EDX
+export def CPUID_MISC_FEAT_EDX_NX: u32 = 1 << 20;

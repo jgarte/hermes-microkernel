@@ -71,13 +71,9 @@ export fn init(bootctx: *boot::context) *boot::context = {
 	// Finish mmu-related initialization
 	let cpuid = x86_64::cpuid_out { ... };
 	x86_64::cpuid(x86_64::CPUID_MISC_FEAT, &cpuid);
-	if (cpuid.edx & (1 << 20) == 0) {
+	if (cpuid.edx & x86_64::CPUID_MISC_FEAT_EDX_NX == 0) {
 		pte_mask = ~pte::XD;
 		pde_mask = ~pde::XD;
-	} else {
-		let efer = x86_64::rdmsr(x86_64::MSR_EFER);
-		efer |= 1 << 11; // Enable NX
-		x86_64::wrmsr(x86_64::MSR_EFER, efer);
 	};
 
 	return bootctx;

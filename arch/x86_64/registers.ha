@@ -23,6 +23,7 @@ export def CR4_OSFXSR: u64 = 1 << 9;
 export def CR4_OSXMMEXCPT: u64 = 1 << 10;
 export def CR4_PCIDE: u64 = 1 << 17;
 export def CR4_TSD: u64 = 1 << 2;
+export def CR4_PGE: u64 = 1 << 7;
 
 // Read the specified MSR.
 export fn rdmsr(msr: u32) u64;
@@ -32,6 +33,9 @@ export fn wrmsr(msr: u32, value: u64) void;
 
 // EFER (extended feature) model-specific register number.
 export def MSR_EFER: u32 = 0xC0000080;
+
+// EFER (extended feature) model-specific register number.
+export def MSR_EFER_NX: u32 = 1 << 11;
 
 // GSBASE MSR
 export def MSR_IA32_GS_BASE = 0xC0000101;
