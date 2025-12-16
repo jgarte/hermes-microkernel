@@ -8,6 +8,7 @@ use res;
 use mmu;
 use sched;
 use syscall;
+use time;
 use types;
 use uapi;
 
@@ -80,6 +81,12 @@ export fn kmain(ctx: *boot::context) never = {
 	// Enter userspace
 	res::task_configure(ld.task, ld.cspace, ld.vspace)!;
 	res::task_resume(ld.task)!;
+
+	const now = time::get_ticks();
+	for (let cpu .. arch::cpus) {
+		cpu.stats.time = now;
+	};
+
 	sched::schedule();
 };
 

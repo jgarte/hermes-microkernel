@@ -67,14 +67,15 @@ export @symbol("__test_main") fn main() void = {
 		ntest, npass, nfail, elapsed_whole, elapsed_fraction);
 
 	const rate = time::get_rate();
+	const ticks_per_nano = rate / 100000000;
 	for (let cpu .. rt::bootinfo.cpu_info) {
 		let stat: uapi::cpu_stat = @undefined;
 		hermes::cpu_stat(cpu.id, &stat)!;
 		log::printfln("CPU {}\tkern {}.{:.4}s user {}.{:.4}s idle {}.{:.4}s",
 			cpu.id,
-			stat.kern / rate, stat.kern % rate,
-			stat.user / rate, stat.user % rate,
-			stat.idle / rate, stat.idle % rate);
+			stat.kern / rate, (stat.kern / ticks_per_nano): i64 % time::SECOND,
+			stat.user / rate, (stat.user / ticks_per_nano): i64 % time::SECOND,
+			stat.idle / rate, (stat.idle / ticks_per_nano): i64 % time::SECOND);
 	};
 };
 

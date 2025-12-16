@@ -94,7 +94,7 @@ export fn cpu_info(cpu: *cpu) uapi::cpu_desc = {
 // Updates the CPU time slice stats.
 export fn timestamp(cpu: *cpu, next: *u64) void = {
 	const now = time::get_ticks();
-	*cpu.stats.next = now;
+	*cpu.stats.next += now - cpu.stats.time;
 	cpu.stats.time = now;
 	cpu.stats.next = next;
 };
