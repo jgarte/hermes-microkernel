@@ -20,6 +20,8 @@ export type task_func = enum u64 {
 	RESUME,
 	READ_REGISTERS,
 	WRITE_REGISTERS,
+	SET_AFFINITY,
+	UNSET_AFFINITY,
 };
 
 // Functions implemented by cspace capabilities.

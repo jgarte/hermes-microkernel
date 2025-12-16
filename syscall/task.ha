@@ -57,6 +57,15 @@ fn sys_call_task(
 		const uctx = &ubuf[0]: *uapi::context;
 		res::task_write_registers(task, uctx)?;
 		return 0u64;
+	case uapi::task_func::SET_AFFINITY =>
+		// set_affinity(cpu_id)
+		const cpu = vaarg(ap, u32);
+		res::task_set_affinity(task, cpu)?;
+		return 0u64;
+	case uapi::task_func::UNSET_AFFINITY =>
+		// unset_affinity()
+		res::task_unset_affinity(task)?;
+		return 0u64;
 	case =>
 		return ENOTSUP;
 	};

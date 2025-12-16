@@ -54,3 +54,15 @@ export fn task_write_registers(
 		task | task_func::WRITE_REGISTERS << 32,
 		ctx))?;
 };
+
+// Sets the affinity of a task.
+export fn task_set_affinity(task: uapi::caddr, cpu: u32) (void | errno) = {
+	rt::check_void(rt::sys_call(
+		task | task_func::SET_AFFINITY << 32,
+		cpu))?;
+};
+
+// Unsets the affinity of a task.
+export fn task_unset_affinity(task: uapi::caddr) (void | errno) = {
+	rt::check_void(rt::sys_call(task | task_func::UNSET_AFFINITY << 32))?;
+};

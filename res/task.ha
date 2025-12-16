@@ -1,6 +1,6 @@
 use arch;
 use caps;
-use errors::{errno, EINVALID, EWRONGTYPE};
+use errors::{errno, EINVALID, EWRONGTYPE, ENOENT};
 use mmu;
 use sched;
 use sync;
@@ -23,6 +23,7 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
+	affinity: (u32 | void),
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);
@@ -132,6 +133,39 @@ export fn task_set_guard(
 	defer sync::release(&task.lock);
 
 	cspace_set_guard(&task.cspace, guard, bits)?;
+};
+
+// Sets the affinity for a task.
+export fn task_set_affinity(cap: *caps::capability, cpu: u32) (void | errno) = {
+	let task = task_open(cap)?;
+
+	sync::acquire(&task.lock);
+	defer sync::release(&task.lock);
+
+	const target = for (let cand &.. arch::cpus) {
+		if (cand.id == cpu) {
+			break cand;
+		};
+	} else {
+		return ENOENT;
+	};
+
+	task.affinity = cpu;
+	match (task.cpu) {
+	case let cpu: *arch::cpu =>
+		if (task.cpu != target) {
+			abort(); // TODO: relocate task
+		};
+	case null => void;
+	};
+};
+
+// Unsets the affinity for a task.
+export fn task_unset_affinity(cap: *caps::capability) (void | errno) = {
+	let task = task_open(cap)?;
+	sync::acquire(&task.lock);
+	defer sync::release(&task.lock);
+	task.affinity = void;
 };
 
 // Begin modifying the state of a task. See [[task_end_state_change]]. Acquires
