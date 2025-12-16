@@ -1,0 +1,33 @@
+image: alpine/latest
+packages:
+- edk2
+- mingw-w64-binutils
+- mingw-w64-gcc
+- qbe
+- qemu-img
+- qemu-system-x86_64
+- scdoc
+- syslinux
+- xorriso
+sources:
+- https://git.sr.ht/~sircmpwn/hare
+- https://git.sr.ht/~sircmpwn/harec
+- https://git.sr.ht/~sircmpwn/hermes
+tasks:
+- harec: |
+    cd harec
+    cp configs/linux.mk config.mk
+    make
+    sudo make install
+- hare: |
+    cd hare
+    cp configs/linux.mk config.mk
+    make
+    sudo make install
+- build: |
+    cd hermes
+    cp config/x86_64.def.mk config.mk
+    make
+- test: |
+    cd hermes
+    make check
