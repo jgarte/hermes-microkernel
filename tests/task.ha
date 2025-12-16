@@ -20,12 +20,12 @@ use uapi;
 
 	test::task_resume(&task)!;
 
-	for (atomic::loadu64(&word, memorder::SEQ_CST) == 0) {
+	for (atomic::loadu64(&word) == 0) {
 		void;
 	};
 };
 
 fn task_preempt(task: uapi::caddr, user: nullable *opaque) void = {
 	let word = user: *u64;
-	atomic::addu64(word, 1, memorder::SEQ_CST);
+	atomic::addu64(word, 1);
 };

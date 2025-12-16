@@ -1,6 +1,6 @@
 fn mfence() void;
 
-export fn membar(mo: memorder) void = {
+export fn membar(mo: memorder = memorder::SEQ_CST) void = {
 	switch (mo) {
 	case memorder::SEQ_CST =>
 		mfence();

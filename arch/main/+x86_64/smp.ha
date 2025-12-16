@@ -12,7 +12,7 @@ export fn ap_main() void = {
 	let cpu = ap_booting as *arch::cpu;
 	arch::bootstrap(cpu);
 	arch::init_apic();
-	atomic::storeu64(&ap_lock, 1, memorder::SEQ_CST);
+	atomic::storeu64(&ap_lock, 1);
 
 	log::printfln("SMP: AP {}: idling, nothing to do", cpu.id);
 
@@ -77,7 +77,7 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
 		(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
 
-	for (atomic::loadu64(&ap_lock, memorder::SEQ_CST) == 0) void;
+	for (atomic::loadu64(&ap_lock) == 0) void;
 
 	ap_booting = null;
 };
