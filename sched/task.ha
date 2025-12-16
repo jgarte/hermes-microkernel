@@ -9,6 +9,7 @@ export type task = struct {
 	// currently executing (during syscalls), or the CPU on whose runq this
 	// task appears.
 	cpu: nullable *arch::cpu,
+	affinity: nullable *arch::cpu,
 	vspace: caps::cslot,
 	// CPU-local runq
 	link: types::list,

@@ -23,7 +23,6 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
-	affinity: nullable *arch::cpu,
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);
