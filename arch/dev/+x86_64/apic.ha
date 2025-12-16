@@ -1,4 +1,3 @@
-use log;
 use mmu;
 use time;
 
@@ -87,6 +86,7 @@ export fn lapic_send_ipi(targ_lapic_id: u32, val: u32) void = {
 
 // Configures the APIC timer to periodically interrupt.
 export fn apic_configure_timer(irq: u8, rate: u64) void = {
+	// TODO: Don't time it on every CPU
 	lapic_write(APIC_TDCR, 3);		// Set divider to 16
 	lapic_write(APIC_TICR, 0xFFFFFFFF);	// Set initial count
 

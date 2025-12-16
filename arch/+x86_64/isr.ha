@@ -25,7 +25,9 @@ export fn install_irq(
 	func: *irq_handler_func,
 	user: nullable *opaque = null,
 ) void = {
-	pic_unmask(irq);
+	if (irq < 32) {
+		pic_unmask(irq);
+	};
 
 	handler.next = irq_handlers[irq];
 	irq_handlers[irq] = handler;
