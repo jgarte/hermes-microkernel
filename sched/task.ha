@@ -12,20 +12,20 @@ export type task = struct {
 	affinity: nullable *arch::cpu,
 	vspace: caps::cslot,
 	// CPU-local runq
-	link: types::list,
+	runq_link: types::list,
 };
 
-// Returns a task from a reference to its intrusive task_list struct.
-export fn task_list_get_task(link: *types::list) *task = {
+// Returns a task from a reference to its intrusive link to the run queue.
+export fn runq_get_task(link: *types::list) *task = {
 	const ptr = link: uintptr;
-	return (ptr - offset((null: *task).link)): *task;
+	return (ptr - offset((null: *task).runq_link)): *task;
 };
 
 // Links a [[task]] to a [[types::list]]. Caller must hold the runq lock.
-export fn task_link(list: *types::list, item: *task) void = {
-	let link = &item.link;
+export fn runq_link(list: *types::list, item: *task) void = {
+	let link = &item.runq_link;
 	assert(link.prev == null && link.next == null,
-		"sched::task_link: attempted to double link task");
+		"sched::runq_link: attempted to double link task");
 
 	match (list.tail) {
 	case let prev: *types::list =>
@@ -41,12 +41,12 @@ export fn task_link(list: *types::list, item: *task) void = {
 };
 
 // Unlinks a [[task]] from a [[types::list]]. Caller must hold the runq lock.
-export fn task_unlink(list: *types::list, item: *task) void = {
-	if (!task_linked(list, item)) {
+export fn runq_unlink(list: *types::list, item: *task) void = {
+	if (!runq_linked(list, item)) {
 		return;
 	};
 
-	let link = &item.link;
+	let link = &item.runq_link;
 	match (link.prev) {
 	case let prev: *types::list =>
 		prev.next = link.next;
@@ -66,8 +66,8 @@ export fn task_unlink(list: *types::list, item: *task) void = {
 };
 
 // Returns true if this task is linked to a runq.
-fn task_linked(list: *types::list, item: *task) bool = {
-	let link = &item.link;
+fn runq_linked(list: *types::list, item: *task) bool = {
+	let link = &item.runq_link;
 	return (link.prev != null || list.head == link) ||
 			(link.next != null || list.tail == link);
 };

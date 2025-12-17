@@ -44,7 +44,7 @@ export fn resume(task: *task) void = {
 
 	sync::acquire(&cpu.runq_lock);
 	defer sync::release(&cpu.runq_lock);
-	task_link(&cpu.runq, task);
+	runq_link(&cpu.runq, task);
 	task.cpu = cpu;
 
 	if (cpu != local_cpu) {
@@ -63,7 +63,7 @@ export fn suspend(task: *task) void = {
 	const cpu = task.cpu as *arch::cpu;
 	sync::acquire(&cpu.runq_lock);
 	defer sync::release(&cpu.runq_lock);
-	task_unlink(&cpu.runq, task);
+	runq_unlink(&cpu.runq, task);
 
 	// If we're currently executing this task, remove it from the CPU so
 	// that it does not re-enter the runq when schedule swaps it out.

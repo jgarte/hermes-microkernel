@@ -17,14 +17,14 @@ export fn schedule() never = {
 	match (local.task) {
 	case let ctx: *arch::context =>
 		const task = ctx: *task;
-		task_link(&local.runq, task);
+		runq_link(&local.runq, task);
 	case null => void;
 	};
 
 	const next = match (local.runq.head) {
 	case let next: *types::list =>
 		atomic::storeu8(&local.idle, 0);
-		yield task_list_get_task(next);
+		yield runq_get_task(next);
 	case null =>
 		yield match (steal(local)) {
 		case let t: *task =>
@@ -37,7 +37,7 @@ export fn schedule() never = {
 		};
 	};
 
-	task_unlink(&local.runq, next);
+	runq_unlink(&local.runq, next);
 	local.task = &next.ctx;
 
 	if (local.runq.head != null) {
@@ -66,16 +66,16 @@ fn steal(local: *arch::cpu) nullable *task = {
 
 		match (cpu.runq.head) {
 		case let next: *types::list =>
-			const task = task_list_get_task(next);
+			const task = runq_get_task(next);
 			// TODO: if the head has an affinity iterate through
 			// tasks to see if any others don't
 			if (task.affinity != null) {
 				continue;
 			};
 
-			task_unlink(&cpu.runq, task);
+			runq_unlink(&cpu.runq, task);
 			sync::acquire(&local.runq_lock);
-			task_link(&local.runq, task);
+			runq_link(&local.runq, task);
 			task.cpu = local;
 			return task;
 		case null =>
