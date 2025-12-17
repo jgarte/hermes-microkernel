@@ -107,8 +107,7 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	if (self) {
 		arch::set_abi_return(task, 0u64);
 	} else if (!local) {
-		// TODO: send IPI to interrupt task
-		abort();
+		arch::ipi_schedule(task_cpu as *arch::cpu);
 	};
 };
 

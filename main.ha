@@ -87,6 +87,7 @@ export fn kmain(ctx: *boot::context) never = {
 		cpu.stats.time = now;
 	};
 
+	sched::scheduler_init();
 	sched::schedule();
 };
 

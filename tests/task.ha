@@ -115,6 +115,65 @@ fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
 	atomic::addu64(word, 1);
 };
 
+@test fn task::smp_all_cpus() void = {
+	if (!smp_available()) {
+		test::skip();
+	};
+
+	def MAX_PROC = 64;
+	let nproc = len(rt::bootinfo.cpu_info);
+	if (nproc > MAX_PROC) {
+		nproc = MAX_PROC;
+	};
+
+	let tasks: [MAX_PROC]test::task = [@undefined...];
+	let tasks = tasks[..nproc - 1];
+	let init_stats: [MAX_PROC]uapi::cpu_stat = [@undefined...];
+	let init_stats = init_stats[..nproc];
+	let fini_stats: [MAX_PROC]uapi::cpu_stat = [@undefined...];
+	let fini_stats = fini_stats[..nproc];
+
+	// Collect initial stats
+	for (let i = 0z; i < nproc; i += 1) {
+		const cpu_id = rt::bootinfo.cpu_info[i].id;
+		hermes::cpu_stat(cpu_id, &init_stats[i])!;
+	};
+
+	let ntask = 0u32;
+
+	for (let task &.. tasks) {
+		*task = test::task_init(&smp_all_cpu, &ntask)!;
+		test::task_resume(task)!;
+	};
+
+	time::spin(100 * time::MILLISECOND);
+
+	for (let task &.. tasks) {
+		test::task_finish(task);
+	};
+
+	assert(ntask == nproc - 1, "Not all tasks were scheduled");
+
+	// Collect final stats
+	for (let i = 0z; i < nproc; i += 1) {
+		const cpu_id = rt::bootinfo.cpu_info[i].id;
+		hermes::cpu_stat(cpu_id, &fini_stats[i])!;
+		// Assert that every core spent some time on user tasks
+		//
+		// We could test later that it's somewhat fair
+		assert(init_stats[i].user < fini_stats[i].user,
+			"Not all CPUs scheduled user time slices");
+	};
+};
+
+fn smp_all_cpu(task: uapi::caddr, user: nullable *opaque) void = {
+	let ntask = user: *u32;
+	atomic::addu32(ntask, 1);
+	// Spin for no more than half a second and then suspend the task in case
+	// the init task aborts without cleaning us up.
+	time::spin(500 * time::MILLISECOND);
+};
+
 fn smp_available() bool = {
 	return len(rt::bootinfo.cpu_info) > 1;
 };

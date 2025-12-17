@@ -1,7 +1,16 @@
 use arch;
 use arch::dev;
 use atomic;
+use rand;
 use sync;
+use time;
+
+let rng: rand::random = 0;
+
+// Initializes the scheduler.
+export fn scheduler_init() void = {
+	rng = time::get_rate();
+};
 
 // Resumes a task, assigning it the most suitable CPU's run queue. The task need
 // not have been started in the first place ("start" and "resume" are not
@@ -12,13 +21,16 @@ export fn resume(task: *task) void = {
 	case let cpu: *arch::cpu =>
 		yield cpu;
 	case null =>
-		// Choose an idle CPU, if one is available
+		// Choose an idle CPU, if one is available, or choose at random
 		const cpu = for (let cpu &.. arch::cpus) {
-			const head = atomic::loadu8(&cpu.idle);
-			if (head == 0) {
+			const idle = atomic::loadu8(&cpu.idle);
+			if (idle == 1) {
 				break cpu;
 			};
-		} else arch::getcpu();
+		} else {
+			const rand = rand::u32n(&rng, len(arch::cpus): u32);
+			yield &arch::cpus[rand];
+		};
 		yield cpu;
 	};
 

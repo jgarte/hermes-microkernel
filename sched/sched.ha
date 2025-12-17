@@ -26,14 +26,15 @@ export fn schedule() never = {
 		atomic::storeu8(&self.idle, 0);
 		yield task_list_get_task(next);
 	case null =>
-		sync::release(&self.runq_lock);
 		atomic::storeu8(&self.idle, 1);
+		sync::release(&self.runq_lock);
 		arch::enter_user(&arch::idle_context, true);
 	};
 
 	task_unlink(&self.runq, next);
+	sync::release(&self.runq_lock);
+
 	self.task = &next.ctx;
 	res::vspace_activate(&next.vspace)!;
-	sync::release(&self.runq_lock);
 	arch::enter_user(&next.ctx);
 };
