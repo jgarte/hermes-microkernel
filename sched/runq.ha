@@ -19,17 +19,22 @@ export fn resume(task: *task) void = {
 	const local_cpu = arch::getcpu();
 	const cpu = match (task.affinity) {
 	case let cpu: *arch::cpu =>
+		atomic::storeu8(&cpu.idle, 0);
 		yield cpu;
 	case null =>
 		// Choose an idle CPU, if one is available, or choose at random
 		const cpu = for (let cpu &.. arch::cpus) {
-			const idle = atomic::loadu8(&cpu.idle);
-			if (idle == 1) {
+			// Set CPU to non-idle immediately so that it does not
+			// get any additional tasks
+			const idle = atomic::casu8(&cpu.idle, 1, 0);
+			if (idle) {
 				break cpu;
 			};
 		} else {
 			const rand = rand::u32n(&rng, len(arch::cpus): u32);
-			yield &arch::cpus[rand];
+			const cpu = &arch::cpus[rand];
+			atomic::storeu8(&cpu.idle, 0);
+			yield cpu;
 		};
 		yield cpu;
 	};

@@ -12,6 +12,7 @@ fn res::vspace_activate(cap: *caps::capability) (void | errno);
 export fn schedule() never = {
 	let local = arch::getcpu();
 	sync::acquire(&local.runq_lock);
+	atomic::storeu8(&local.interruptable, 1);
 
 	match (local.task) {
 	case let ctx: *arch::context =>
@@ -30,7 +31,6 @@ export fn schedule() never = {
 			yield t;
 		case null =>
 			atomic::storeu8(&local.idle, 1);
-			sync::release(&local.runq_lock);
 			arch::disable_preempt();
 			arch::enter_user(&arch::idle_context, true);
 		};
@@ -64,6 +64,10 @@ fn steal(local: *arch::cpu) nullable *task = {
 		match (cpu.runq.head) {
 		case let next: *types::list =>
 			const task = task_list_get_task(next);
+			if (task.affinity != null) {
+				continue;
+			};
+
 			task_unlink(&cpu.runq, task);
 			sync::acquire(&local.runq_lock);
 			task_link(&local.runq, task);
@@ -74,6 +78,5 @@ fn steal(local: *arch::cpu) nullable *task = {
 		};
 	};
 
-	sync::acquire(&local.runq_lock);
 	return null;
 };

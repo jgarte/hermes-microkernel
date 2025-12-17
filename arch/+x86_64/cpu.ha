@@ -36,6 +36,7 @@ export type cpu = struct {
 	runq_lock: sync::spinlock,
 	pml4: uintptr,
 	idle: u8,
+	interruptable: u8,
 };
 
 // entry.s relies on these offsets
@@ -60,10 +61,6 @@ export fn getcpu(n: int = -1) *cpu = {
 	assert(n >= 0);
 	for (len(cpus) <= n: size) {
 		static append(cpus, cpu {
-			ipi = ipi_message {
-				lock = sync::SPINLOCK_INIT,
-				...
-			},
 			runq_lock = sync::SPINLOCK_INIT,
 			stats = cpu_stat {
 				next = @undefined,

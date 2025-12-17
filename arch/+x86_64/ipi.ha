@@ -4,6 +4,7 @@ use arch::x86_64;
 use log;
 use mmu;
 use sync;
+use time;
 
 // Forward declaration
 fn sched::schedule() void;
@@ -19,7 +20,6 @@ export type ipi = enum u32 {
 // IPI message.
 // TODO: Adapt me into a queue
 export type ipi_message = struct {
-	lock: sync::spinlock,
 	kind: ipi,
 	union {
 		virt: uintptr,
@@ -29,7 +29,7 @@ export type ipi_message = struct {
 fn handle_ipi(ctx: *context) void = {
 	let self = getcpu();
 	dev::apic_eoi();
-	defer self.ipi.kind = ipi::NONE;
+	defer atomic::storeu32(&self.ipi.kind: *u32, ipi::NONE);
 
 	switch (self.ipi.kind) {
 	case ipi::NONE =>
@@ -39,14 +39,40 @@ fn handle_ipi(ctx: *context) void = {
 	case ipi::TLB_FLUSH_ADDR =>
 		mmu::tlb_inval_local(self.ipi.virt);
 	case ipi::SCHEDULE =>
+		atomic::storeu32(&self.ipi.kind: *u32, ipi::NONE);
 		sched::schedule();
 	};
 };
 
 // Sends an IPI instructing a remote CPU to reschedule.
-export fn ipi_schedule(cpu: *cpu) void = {
-	sync::acquire(&cpu.ipi.lock);
-	defer sync::release(&cpu.ipi.lock);
-	cpu.ipi.kind = ipi::SCHEDULE;
+export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
+	// Don't send IPIs if the remote end cannot be interrupted. This should
+	// only occur during startup.
+	if (atomic::loadu8(&cpu.interruptable) == 0) {
+		return;
+	};
+
+	const deadline = time::get_ticks() + time::get_rate() / 2;
+	for (atomic::loadu32(&cpu.ipi: *u32) != ipi::NONE) {
+		time::spin(5 * time::MILLISECOND);
+		if (time::get_ticks() > deadline) {
+			log::println("Warning: IPI dropped (timeout)");
+			return;
+		};
+	};
+
+	atomic::storeu32(&cpu.ipi.kind: *u32, ipi::SCHEDULE);
 	dev::lapic_send_ipi(cpu.lapic, x86_64::irq::IPI);
+
+	if (!wait) {
+		return;
+	};
+
+	for (atomic::loadu32(&cpu.ipi.kind: *u32) != ipi::NONE) {
+		time::spin(5 * time::MILLISECOND);
+		if (time::get_ticks() > deadline) {
+			log::println("Warning: IPI not acknowledged (timeout)");
+			return;
+		};
+	};
 };
