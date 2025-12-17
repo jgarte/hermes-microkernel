@@ -107,7 +107,7 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	if (self) {
 		arch::set_abi_return(task, 0u64);
 	} else if (!local) {
-		arch::ipi_schedule(task_cpu as *arch::cpu);
+		arch::ipi_schedule(task_cpu as *arch::cpu, true);
 	};
 };
 
@@ -279,6 +279,6 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		cap.header = ctype::NULL;
 		sched::schedule();
 	} else if (!local) {
-		arch::ipi_schedule(task_cpu);
+		arch::ipi_schedule(task_cpu, true);
 	};
 };
