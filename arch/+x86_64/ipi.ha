@@ -52,7 +52,7 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 		return;
 	};
 
-	const deadline = time::get_ticks() + time::get_rate() / 2;
+	const deadline = time::get_ticks() + time::get_rate() * 2;
 	for (atomic::loadu32(&cpu.ipi: *u32) != ipi::NONE) {
 		time::spin(5 * time::MILLISECOND);
 		if (time::get_ticks() > deadline) {

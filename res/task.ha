@@ -90,6 +90,9 @@ export fn task_configure(
 // Marks a task as suspended. If the the task is currently running, it is
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
+	const local_cpu = arch::getcpu();
+	const caller = local_cpu.task: *task_state;
+
 	let task = task_open(cap)?;
 	let task_cpu = task.cpu;
 
@@ -107,7 +110,12 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	if (self) {
 		arch::set_abi_return(task, 0u64);
 	} else if (!local) {
+		// Temporarily release the local cspace lock in case the target
+		// CPU is waiting to acquire it, otherwise the IPI will never be
+		// processed.
+		cspace_lock_release(&caller.cspace);
 		arch::ipi_schedule(task_cpu as *arch::cpu, true);
+		cspace_lock_acquire(&caller.cspace);
 	};
 };
 
@@ -219,9 +227,11 @@ export const task_ctable = caps::ctable {
 };
 
 fn task_destroy(cap: *caps::capability) (void | errno) = {
+	const local_cpu = arch::getcpu();
+	const caller = local_cpu.task: *task_state;
+
 	let task = task_open(cap)?;
 	const task_cpu = task.cpu;
-	const local_cpu = arch::getcpu();
 	const local = task_cpu == local_cpu;
 	const destroy_self = local_cpu.task == &task.ctx;
 
@@ -272,13 +282,19 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	if (task_cpu == null) {
 		return;
 	};
-	const task_cpu = task_cpu as *arch::cpu;
 
+	const task_cpu = task_cpu as *arch::cpu;
 	sched::suspend(task);
+
 	if (destroy_self) {
 		cap.header = ctype::NULL;
 		sched::schedule();
 	} else if (!local) {
+		// Temporarily release the local cspace lock in case the target
+		// CPU is waiting to acquire it, otherwise the IPI will never be
+		// processed.
+		cspace_lock_release(&caller.cspace);
 		arch::ipi_schedule(task_cpu, true);
+		cspace_lock_acquire(&caller.cspace);
 	};
 };
