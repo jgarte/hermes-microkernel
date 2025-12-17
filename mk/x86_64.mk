@@ -111,8 +111,21 @@ check: $(QEMU_TARGETS)
 		-display none \
 		-serial stdio
 
+check-kvm: $(QEMU_TARGETS)
+	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
+		-smp 4 \
+		-enable-kvm \
+		-display none \
+		-serial stdio
+
 check-nosmp: $(QEMU_TARGETS)
 	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
+		-display none \
+		-serial stdio
+
+check-nosmp-kvm: $(QEMU_TARGETS)
+	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
+		-enable-kvm \
 		-display none \
 		-serial stdio
 
