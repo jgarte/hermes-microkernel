@@ -67,6 +67,8 @@ fn steal(local: *arch::cpu) nullable *task = {
 		match (cpu.runq.head) {
 		case let next: *types::list =>
 			const task = task_list_get_task(next);
+			// TODO: if the head has an affinity iterate through
+			// tasks to see if any others don't
 			if (task.affinity != null) {
 				continue;
 			};
