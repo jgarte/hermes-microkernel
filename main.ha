@@ -80,6 +80,7 @@ export fn kmain(ctx: *boot::context) never = {
 
 	// Enter userspace
 	res::task_configure(ld.task, ld.cspace, ld.vspace)!;
+	res::task_set_affinity(ld.task, arch::getcpu().id)!;
 	res::task_resume(ld.task)!;
 
 	const now = time::get_ticks();

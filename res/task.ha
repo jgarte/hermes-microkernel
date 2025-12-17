@@ -151,6 +151,8 @@ export fn task_set_affinity(cap: *caps::capability, cpu: u32) (void | errno) = {
 	};
 
 	task.affinity = target;
+	// TODO: Handle case where the reconfigured task is the caller
+
 	match (task.cpu) {
 	case let cpu: *arch::cpu =>
 		if (task.cpu != target) {
