@@ -90,6 +90,10 @@ fn task_suspend(task: uapi::caddr, user: nullable *opaque) void = {
 };
 
 @test fn task::smp() void = {
+	if (!smp_available()) {
+		test::skip();
+	};
+
 	let word = 0u64;
 
 	const task = test::task_init(&task_smp, &word)!;
@@ -97,7 +101,6 @@ fn task_suspend(task: uapi::caddr, user: nullable *opaque) void = {
 
 	// Set our task and the new task to different CPU affinities to ensure
 	// that the task is scheduled on another CPU
-	assert(len(rt::bootinfo.cpu_info) > 1); // TODO
 	const cpu_us = rt::bootinfo.cpu_info[0].id;
 	const cpu_them = rt::bootinfo.cpu_info[1].id;
 	hermes::task_set_affinity(task.cap, cpu_them)!;
@@ -115,4 +118,8 @@ fn task_suspend(task: uapi::caddr, user: nullable *opaque) void = {
 fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
 	let word = user: *u64;
 	atomic::addu64(word, 1);
+};
+
+fn smp_available() bool = {
+	return len(rt::bootinfo.cpu_info) > 1;
 };

@@ -10,6 +10,7 @@ type test = struct {
 type status = enum {
 	RETURN = 0,
 	ABORT = 1,
+	SKIP,
 };
 
 type abort_reason = struct {

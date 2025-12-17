@@ -106,6 +106,9 @@ fn interpret_status(status: status) bool = {
 	case status::RETURN =>
 		log::print("PASS");
 		return false;
+	case status::SKIP =>
+		log::print("SKIP");
+		return false;
 	case status::ABORT =>
 		log::print("FAIL");
 		log::printf("\n{}:{}:{}: {}",
