@@ -16,8 +16,8 @@ DTC = $(TRIPLET)-dtc
 ENABLE_EFI=1
 ENABLE_LEGACY=1
 
-# 1: make nographic et al will boot with EFI
-# 0: make nographic et al will boot with legacy boot
+# 1: make check et al will boot with EFI
+# 0: make check et al will boot with legacy boot
 PREFER_EFI=0
 
 # Legacy boot configuration

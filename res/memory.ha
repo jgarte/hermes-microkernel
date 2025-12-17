@@ -57,6 +57,7 @@ export fn memory_init_from_phys(
 		else pages / 8 + 1;
 	let header = mmu::phys_tokernel(phys): *memory_header;
 	let ptr = phys + size(memory_header): uintptr;
+	bytes::zero(header: *[size(memory_header)]u8);
 	header.base = phys;
 	header.is_bootstrap = is_bootstrap;
 
