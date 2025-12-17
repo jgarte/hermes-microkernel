@@ -137,10 +137,10 @@ arch.x86_64.do_cpuid:
 	movq %rdi, %rax
 	cpuid
 
-	movl %edx, 0(%rsi)
-	movl %ecx, 4(%rsi)
-	movl %ebx, 8(%rsi)
-	movl %eax, 12(%rsi)
+	mov %edx, 0(%rsi)
+	mov %ecx, 4(%rsi)
+	mov %ebx, 8(%rsi)
+	mov %eax, 12(%rsi)
 
 	popq %rbx
 	popq %rcx

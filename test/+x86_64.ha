@@ -7,21 +7,25 @@ use uapi;
 def INIT_BRK = 0x100000000;
 
 def QEMU_VENDOR_STR = 0x40000000;
-def QEMU_EDX = 0x47435447;
-def QEMU_ECX = 0x43544743;
-def QEMU_EBX = 0x54474354;
 def PORT_QEMU_SHUTDOWN = 0x501;
 
 let is_qemu = false;
 let ioport: uapi::caddr = 0;
 
-fn arch_test_begin() void = {
+fn cpuid_vendor() const str = {
 	let cpuid = x86_64::cpuid_out { ... };
 	x86_64::cpuid(QEMU_VENDOR_STR, &cpuid);
-	is_qemu =
-		cpuid.edx == QEMU_EDX &&
-		cpuid.ecx == QEMU_ECX &&
-		cpuid.ebx == QEMU_EBX;
+
+	static let vendor: [12]u8 = [0...];
+	*(&vendor[0]: *u32) = cpuid.ebx;
+	*(&vendor[4]: *u32) = cpuid.ecx;
+	*(&vendor[8]: *u32) = cpuid.edx;
+	return strings::fromutf8_unsafe(vendor);
+};
+
+fn arch_test_begin() void = {
+	const vendor = cpuid_vendor();
+	is_qemu = vendor == "TCGTCGTCGTCG" || vendor == "KVMKVMKVM\0\0\0";
 
 	if (is_qemu) {
 		ioport = rt::bootinfo.unused.start;
