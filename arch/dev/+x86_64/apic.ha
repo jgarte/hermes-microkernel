@@ -84,9 +84,10 @@ export fn lapic_send_ipi(targ_lapic_id: u32, val: u32) void = {
 	for (lapic_read(APIC_ICR_LO) & 1 << 12 != 0) void;
 };
 
+let timer_rate = 0u32;
+
 // Configures the APIC timer to periodically interrupt.
-export fn apic_configure_timer(irq: u8, rate: u64) void = {
-	// TODO: Don't time it on every CPU
+export fn apic_configure_timer(rate: u64) void = {
 	lapic_write(APIC_TDCR, 3);		// Set divider to 16
 	lapic_write(APIC_TICR, 0xFFFFFFFF);	// Set initial count
 
@@ -96,11 +97,19 @@ export fn apic_configure_timer(irq: u8, rate: u64) void = {
 	for (time::get_ticks() < deadline) void;
 	lapic_write(APIC_TimerLVTE, APIC_LVT_TIMER_MASK);
 
-	// Configure the timer to peroidically fire the requested IRQ
-	const timer_rate = 0xFFFFFFFF - lapic_read(APIC_TCCR);
+	timer_rate = 0xFFFFFFFF - lapic_read(APIC_TCCR);
+};
+
+// Configures the APIC timer to periodically interrupt.
+export fn apic_enable_timer(irq: u8) void = {
 	lapic_write(APIC_TimerLVTE, irq | APIC_LVT_TIMER_PERIODIC);
 	lapic_write(APIC_TDCR, 3);
 	lapic_write(APIC_TICR, timer_rate);
+};
+
+// Configures the APIC timer to periodically interrupt.
+export fn apic_disable_timer() void = {
+	lapic_write(APIC_TimerLVTE, APIC_LVT_TIMER_MASK);
 };
 
 // Signals end-of-interrupt to the local APIC.

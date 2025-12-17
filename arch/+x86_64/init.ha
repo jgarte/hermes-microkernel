@@ -3,6 +3,8 @@ use arch::x86_64;
 use log;
 use time;
 
+def PREEMPT_HZ = 100;
+
 // Forward declaration
 fn arch::syscall() void; // entry.s
 
@@ -82,7 +84,12 @@ export fn init_apic() void = {
 	x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR, apic_base | (1 << 11));
 	// Set spurious interrupt to 0xFF and enable
 	dev::lapic_write(0xF0, 0x1FF);
-	dev::apic_configure_timer(x86_64::irq::LAPIC_TIMER, 100);
+
+	static let timer_configured = false;
+	if (!timer_configured) {
+		dev::apic_configure_timer(PREEMPT_HZ);
+		timer_configured = true;
+	};
 };
 
 fn feature_detect() void = {

@@ -2,7 +2,6 @@ use arch;
 use atomic;
 use caps;
 use errors::{errno};
-use log;
 use types;
 use sync;
 
@@ -11,30 +10,70 @@ fn res::vspace_activate(cap: *caps::capability) (void | errno);
 
 // Enters the next pending task from the runq, or idles if empty.
 export fn schedule() never = {
-	let self = arch::getcpu();
-	sync::acquire(&self.runq_lock);
+	let local = arch::getcpu();
+	sync::acquire(&local.runq_lock);
 
-	match (self.task) {
+	match (local.task) {
 	case let ctx: *arch::context =>
 		const task = ctx: *task;
-		task_link(&self.runq, task);
+		task_link(&local.runq, task);
 	case null => void;
 	};
 
-	const next = match (self.runq.head) {
+	const next = match (local.runq.head) {
 	case let next: *types::list =>
-		atomic::storeu8(&self.idle, 0);
+		atomic::storeu8(&local.idle, 0);
 		yield task_list_get_task(next);
 	case null =>
-		atomic::storeu8(&self.idle, 1);
-		sync::release(&self.runq_lock);
-		arch::enter_user(&arch::idle_context, true);
+		yield match (steal(local)) {
+		case let t: *task =>
+			yield t;
+		case null =>
+			atomic::storeu8(&local.idle, 1);
+			sync::release(&local.runq_lock);
+			arch::disable_preempt();
+			arch::enter_user(&arch::idle_context, true);
+		};
 	};
 
-	task_unlink(&self.runq, next);
-	sync::release(&self.runq_lock);
+	task_unlink(&local.runq, next);
+	local.task = &next.ctx;
 
-	self.task = &next.ctx;
+	// TODO: Disable preemption if the local CPU has only one task
+	arch::enable_preempt();
+
+	sync::release(&local.runq_lock);
+
 	res::vspace_activate(&next.vspace)!;
 	arch::enter_user(&next.ctx);
+};
+
+// Attempts to steal a task from another CPU.
+fn steal(local: *arch::cpu) nullable *task = {
+	// Release our own queue lock to prevent deadlocks
+	sync::release(&local.runq_lock);
+
+	for (let cpu &.. arch::cpus) {
+		if (cpu == local) {
+			continue;
+		};
+
+		sync::acquire(&cpu.runq_lock);
+		defer sync::release(&cpu.runq_lock);
+
+		match (cpu.runq.head) {
+		case let next: *types::list =>
+			const task = task_list_get_task(next);
+			task_unlink(&cpu.runq, task);
+			sync::acquire(&local.runq_lock);
+			task_link(&local.runq, task);
+			task.cpu = local;
+			return task;
+		case null =>
+			continue;
+		};
+	};
+
+	sync::acquire(&local.runq_lock);
+	return null;
 };

@@ -5,6 +5,7 @@ use test;
 use time;
 use uapi;
 use uapi::{ctype};
+use log;
 
 def MAX_PROC = 64;
 
@@ -15,8 +16,7 @@ def MAX_PROC = 64;
 	defer test::task_finish(&task);
 
 	// Configure task affinity to ensure preemption
-	begin_preempt(&task);
-	defer end_preempt();
+	require_preempt(&task);
 
 	test::task_resume(&task)!;
 
@@ -57,8 +57,7 @@ fn task_destroy_self(task: uapi::caddr, user: nullable *opaque) void = {
 
 	// Set affinity so that hermes::schedule() will cause the tested task to
 	// run for a time slice
-	begin_preempt(&task);
-	defer end_preempt();
+	require_preempt(&task);
 
 	test::task_resume(&task)!;
 
@@ -205,6 +204,67 @@ fn smp_all_cpu(task: uapi::caddr, user: nullable *opaque) void = {
 	time::spin(500 * time::MILLISECOND);
 };
 
+@test fn task::smp_steal() void = {
+	if (!smp_available()) {
+		test::skip();
+	};
+
+	assert_aps_idle();
+
+	// 1. Spin up two tasks with different affinities, let them start up
+	// 2. Unset the affinity of task A
+	// 3. Suspend task B
+	// 4. Observe task A migrating to CPU B
+
+	let word_a = 0u64, word_b = 0u64;
+	const task_a = test::task_init(&task_steal, &word_a)!;
+	const task_b = test::task_init(&task_steal, &word_b)!;
+	defer test::task_finish(&task_a);
+	defer test::task_finish(&task_b);
+
+	const cpu_a = rt::bootinfo.cpu_info[0].id;
+	const cpu_b = rt::bootinfo.cpu_info[1].id;
+	hermes::task_set_affinity(task_a.cap, cpu_a)!;
+	hermes::task_set_affinity(task_b.cap, cpu_b)!;
+
+	test::task_resume(&task_a)!;
+	test::task_resume(&task_b)!;
+
+	// Wait for tasks to start up
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&word_a) == 0) {
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+	};
+	for (atomic::loadu64(&word_b) == 0) {
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+	};
+
+	hermes::task_unset_affinity(task_a.cap)!;
+	test::task_suspend(&task_b)!;
+
+	// Wait for task B to finish suspending
+	// XXX: Should task_suspend block until the task is actually stopped?
+	time::spin(50 * time::MILLISECOND);
+
+	let init_stat = uapi::cpu_stat { ... };
+	hermes::cpu_stat(cpu_b, &init_stat)!;
+
+	// Let the task run for a while
+	time::spin(100 * time::MILLISECOND);
+
+	let fini_stat = uapi::cpu_stat { ... };
+	hermes::cpu_stat(cpu_b, &fini_stat)!;
+
+	assert(init_stat.user < fini_stat.user,
+		"Task was not migrated to idle CPU");
+};
+
+fn task_steal(task: uapi::caddr, user: nullable *opaque) void = {
+	let word = user: *u64;
+	atomic::storeu64(word, 1);
+	time::spin(1 * time::SECOND);
+};
+
 fn smp_available() bool = {
 	return len(rt::bootinfo.cpu_info) > 1;
 };
@@ -216,15 +276,37 @@ fn collect_stats(stat: []uapi::cpu_stat) void = {
 	};
 };
 
-// Sets the specified task to have the same affinity as the init task, so that
-// the scheduler will preempt both.
-fn begin_preempt(task: *test::task) void = {
-	const cpu = rt::bootinfo.cpu_info[0].id;
-	hermes::task_set_affinity(task.cap, cpu)!;
-	hermes::task_set_affinity(uapi::INIT_CADDR_TASK, cpu)!;
+fn assert_aps_idle() void = {
+	// Note: init always runs on the BP, CPU 0
+	let nproc = len(rt::bootinfo.cpu_info);
+	if (nproc > MAX_PROC) {
+		nproc = MAX_PROC;
+	};
+
+	let init_stat: [MAX_PROC]uapi::cpu_stat = [@undefined...];
+	let init_stat = init_stat[..nproc];
+	let fini_stat: [MAX_PROC]uapi::cpu_stat = [@undefined...];
+	let fini_stat = fini_stat[..nproc];
+
+	for (let i = 1z; i < nproc; i += 1) {
+		hermes::cpu_stat(rt::bootinfo.cpu_info[i].id, &init_stat[i])!;
+	};
+
+	time::spin(100 * time::MILLISECOND);
+
+	for (let i = 1z; i < nproc; i += 1) {
+		hermes::cpu_stat(rt::bootinfo.cpu_info[i].id, &fini_stat[i])!;
+		if (init_stat[i].user != fini_stat[i].user) {
+			log::printfln("AP {} is running", rt::bootinfo.cpu_info[i].id);
+		};
+		assert(init_stat[i].user == fini_stat[i].user,
+			"AP expected to be idle is running");
+	};
 };
 
-// Unsets the affinity of the init task.
-fn end_preempt() void = {
-	hermes::task_unset_affinity(uapi::INIT_CADDR_TASK)!;
+// Sets the specified task to have the same affinity as the init task, so that
+// the scheduler will preempt both.
+fn require_preempt(task: *test::task) void = {
+	const cpu = rt::bootinfo.cpu_info[0].id;
+	hermes::task_set_affinity(task.cap, cpu)!;
 };
