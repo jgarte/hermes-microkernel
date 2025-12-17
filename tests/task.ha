@@ -161,10 +161,7 @@ fn run_tasks(nproc: size, tasks: []test::task) void = {
 	let fini_stats = fini_stats[..nproc];
 
 	// Collect initial stats
-	for (let i = 0z; i < nproc; i += 1) {
-		const cpu_id = rt::bootinfo.cpu_info[i].id;
-		hermes::cpu_stat(cpu_id, &init_stats[i])!;
-	};
+	collect_stats(init_stats);
 
 	let ntask = 0u32;
 
@@ -182,9 +179,8 @@ fn run_tasks(nproc: size, tasks: []test::task) void = {
 	assert(ntask == len(tasks), "Not all tasks were scheduled");
 
 	// Collect final stats
-	for (let i = 0z; i < nproc; i += 1) {
-		const cpu_id = rt::bootinfo.cpu_info[i].id;
-		hermes::cpu_stat(cpu_id, &fini_stats[i])!;
+	collect_stats(fini_stats);
+	for (let i = 0z; i < len(fini_stats); i += 1) {
 		// Assert that every core spent some time on user tasks
 		//
 		// We could test later that it's somewhat fair
@@ -203,6 +199,13 @@ fn smp_all_cpu(task: uapi::caddr, user: nullable *opaque) void = {
 
 fn smp_available() bool = {
 	return len(rt::bootinfo.cpu_info) > 1;
+};
+
+fn collect_stats(stat: []uapi::cpu_stat) void = {
+	for (let i = 0z; i < len(stat); i += 1) {
+		const cpu_id = rt::bootinfo.cpu_info[i].id;
+		hermes::cpu_stat(cpu_id, &stat[i])!;
+	};
 };
 
 // Sets the specified task to have the same affinity as the init task, so that
