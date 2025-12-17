@@ -31,3 +31,4 @@ tasks:
 - test: |
     cd hermes
     make check
+    make check-nosmp
