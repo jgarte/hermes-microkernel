@@ -6,6 +6,8 @@ use time;
 use uapi;
 use uapi::{ctype};
 
+def MAX_PROC = 64;
+
 @test fn task::preempt() void = {
 	let word = 0u64;
 
@@ -120,14 +122,39 @@ fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
 		test::skip();
 	};
 
-	def MAX_PROC = 64;
 	let nproc = len(rt::bootinfo.cpu_info);
 	if (nproc > MAX_PROC) {
 		nproc = MAX_PROC;
 	};
 
+	// Run tasks equal to the number of CPUs
 	let tasks: [MAX_PROC]test::task = [@undefined...];
 	let tasks = tasks[..nproc - 1];
+	run_tasks(nproc, tasks);
+};
+
+@test fn task::smp_all_cpus_preempt() void = {
+	if (!smp_available()) {
+		test::skip();
+	};
+
+	let nproc = len(rt::bootinfo.cpu_info);
+	if (nproc > MAX_PROC) {
+		nproc = MAX_PROC;
+	};
+	let ntask = nproc * 4;
+	if (ntask > MAX_PROC) {
+		ntask = MAX_PROC;
+	};
+
+	// Run more tasks than there are CPUs, such that all CPUs will be
+	// preempting tasks
+	let tasks: [MAX_PROC]test::task = [@undefined...];
+	let tasks = tasks[..ntask];
+	run_tasks(nproc, tasks);
+};
+
+fn run_tasks(nproc: size, tasks: []test::task) void = {
 	let init_stats: [MAX_PROC]uapi::cpu_stat = [@undefined...];
 	let init_stats = init_stats[..nproc];
 	let fini_stats: [MAX_PROC]uapi::cpu_stat = [@undefined...];
@@ -152,7 +179,7 @@ fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
 		test::task_finish(task);
 	};
 
-	assert(ntask == nproc - 1, "Not all tasks were scheduled");
+	assert(ntask == len(tasks), "Not all tasks were scheduled");
 
 	// Collect final stats
 	for (let i = 0z; i < nproc; i += 1) {
