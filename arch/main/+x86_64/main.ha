@@ -36,11 +36,11 @@ export fn main(ctx: *boot::context) never = {
 	arch::bootstrap(self);
 
 	// SMP initialization, if appropriate
-	let acpi = false;
 	match (dev::acpi_init(ctx)) {
 	case let xsdp: *dev::xsdp =>
-		acpi = true;
-		smp_init(ctx, xsdp);
+		void;
+		//arch::feat |= arch::machflag::ACPI;
+		//smp_init(ctx, xsdp);
 	case null =>
 		log::printfln("Warning: ACPI not available");
 	};
@@ -49,7 +49,7 @@ export fn main(ctx: *boot::context) never = {
 	// until now:
 	mmu::unmap_lower_half();
 
-	if (acpi) {
+	if (arch::feat & arch::machflag::ACPI != 0) {
 		static let apic_irq = arch::irq_handler { ... };
 		arch::install_irq(&apic_irq, x86_64::irq::LAPIC_TIMER, &on_apic_irq);
 

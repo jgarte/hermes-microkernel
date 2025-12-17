@@ -14,6 +14,7 @@ export type machflag = enum u64 {
 	SSE	= 1 << 0,
 	PCID	= 1 << 1,
 	NX      = 1 << 2,
+	ACPI	= 1 << 3,
 };
 
 // Cache of detected machine features
