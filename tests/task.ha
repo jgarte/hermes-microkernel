@@ -245,14 +245,17 @@ fn smp_all_cpu(task: uapi::caddr, user: nullable *opaque) void = {
 	let init_stat = uapi::cpu_stat { ... };
 	hermes::cpu_stat(cpu_b, &init_stat)!;
 
-	// Let the task run for a while
-	time::spin(1 * time::SECOND);
+	// Let the task run for a while, until CPU B picks it up
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (true) {
+		let fini_stat = uapi::cpu_stat { ... };
+		hermes::cpu_stat(cpu_b, &fini_stat)!;
+		if (init_stat.user < fini_stat.user) {
+			break;
+		};
 
-	let fini_stat = uapi::cpu_stat { ... };
-	hermes::cpu_stat(cpu_b, &fini_stat)!;
-
-	assert(init_stat.user < fini_stat.user,
-		"Task was not migrated to idle CPU");
+		assert(time::compare(time::now(), deadline) < 0, "Time out");
+	};
 };
 
 fn task_steal(task: uapi::caddr, user: nullable *opaque) void = {
