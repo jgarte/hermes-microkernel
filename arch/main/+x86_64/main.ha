@@ -38,9 +38,8 @@ export fn main(ctx: *boot::context) never = {
 	// SMP initialization, if appropriate
 	match (dev::acpi_init(ctx)) {
 	case let xsdp: *dev::xsdp =>
-		void;
-		//arch::feat |= arch::machflag::ACPI;
-		//smp_init(ctx, xsdp);
+		arch::feat |= arch::machflag::ACPI;
+		smp_init(ctx, xsdp);
 	case null =>
 		log::printfln("Warning: ACPI not available");
 	};
