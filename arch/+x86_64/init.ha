@@ -3,7 +3,8 @@ use arch::x86_64;
 use log;
 use time;
 
-def PREEMPT_HZ = 250;
+// Rate at which scheduler preemption should occur.
+export def PREEMPT_HZ = 250;
 
 // Forward declaration
 fn arch::syscall() void; // entry.s

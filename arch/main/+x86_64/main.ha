@@ -58,7 +58,7 @@ export fn main(ctx: *boot::context) never = {
 	} else {
 		static let pit_irq = arch::irq_handler { ... };
 		arch::install_irq(&pit_irq, dev::PIT_IRQ, &on_pit_irq);
-		dev::pit_setphase(100);
+		dev::pit_setphase(arch::PREEMPT_HZ);
 	};
 
 	// Enter generic kernel
