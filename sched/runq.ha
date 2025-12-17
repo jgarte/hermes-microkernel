@@ -9,7 +9,7 @@ let rng: rand::random = 0;
 
 // Initializes the scheduler.
 export fn scheduler_init() void = {
-	rng = time::get_rate();
+	rng = time::get_rate() ^ time::get_ticks();
 };
 
 // Resumes a task, assigning it the most suitable CPU's run queue. The task need
@@ -17,6 +17,11 @@ export fn scheduler_init() void = {
 // separate concepts).
 export fn resume(task: *task) void = {
 	const local_cpu = arch::getcpu();
+
+	// Note: once a CPU is selected it is immediately set to non-idle, even
+	// before it starts running this task, so that it does not get assigned
+	// additional work opportunistically
+
 	const cpu = match (task.affinity) {
 	case let cpu: *arch::cpu =>
 		atomic::storeu8(&cpu.idle, 0);
@@ -24,8 +29,6 @@ export fn resume(task: *task) void = {
 	case null =>
 		// Choose an idle CPU, if one is available, or choose at random
 		const cpu = for (let cpu &.. arch::cpus) {
-			// Set CPU to non-idle immediately so that it does not
-			// get any additional tasks
 			const idle = atomic::casu8(&cpu.idle, 1, 0);
 			if (idle) {
 				break cpu;
