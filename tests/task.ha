@@ -12,12 +12,9 @@ use uapi::{ctype};
 	const task = test::task_init(&task_preempt, &word)!;
 	defer test::task_finish(&task);
 
-	// Set our task and the new task to the same CPU affinity to ensure that
-	// the task is preempted
-	const cpu = rt::bootinfo.cpu_info[0].id;
-	hermes::task_set_affinity(task.cap, cpu)!;
-	hermes::task_set_affinity(uapi::INIT_CADDR_TASK, cpu)!;
-	defer hermes::task_unset_affinity(uapi::INIT_CADDR_TASK)!;
+	// Configure task affinity to ensure preemption
+	begin_preempt(&task);
+	defer end_preempt();
 
 	test::task_resume(&task)!;
 
@@ -58,10 +55,8 @@ fn task_destroy_self(task: uapi::caddr, user: nullable *opaque) void = {
 
 	// Set affinity so that hermes::schedule() will cause the tested task to
 	// run for a time slice
-	const cpu = rt::bootinfo.cpu_info[0].id;
-	hermes::task_set_affinity(task.cap, cpu)!;
-	hermes::task_set_affinity(uapi::INIT_CADDR_TASK, cpu)!;
-	defer hermes::task_unset_affinity(uapi::INIT_CADDR_TASK)!;
+	begin_preempt(&task);
+	defer end_preempt();
 
 	test::task_resume(&task)!;
 
@@ -122,4 +117,17 @@ fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
 
 fn smp_available() bool = {
 	return len(rt::bootinfo.cpu_info) > 1;
+};
+
+// Sets the specified task to have the same affinity as the init task, so that
+// the scheduler will preempt both.
+fn begin_preempt(task: *test::task) void = {
+	const cpu = rt::bootinfo.cpu_info[0].id;
+	hermes::task_set_affinity(task.cap, cpu)!;
+	hermes::task_set_affinity(uapi::INIT_CADDR_TASK, cpu)!;
+};
+
+// Unsets the affinity of the init task.
+fn end_preempt() void = {
+	hermes::task_unset_affinity(uapi::INIT_CADDR_TASK)!;
 };
