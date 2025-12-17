@@ -233,24 +233,20 @@ fn smp_all_cpu(task: uapi::caddr, user: nullable *opaque) void = {
 	// Wait for tasks to start up
 	const deadline = time::add(time::now(), 1 * time::SECOND);
 	for (atomic::loadu64(&word_a) == 0) {
-		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+		assert(time::compare(time::now(), deadline) < 0, "Task A timed out");
 	};
 	for (atomic::loadu64(&word_b) == 0) {
-		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+		assert(time::compare(time::now(), deadline) < 0, "Task B timed out");
 	};
 
 	hermes::task_unset_affinity(task_a.cap)!;
 	test::task_suspend(&task_b)!;
 
-	// Wait for task B to finish suspending
-	// XXX: Should task_suspend block until the task is actually stopped?
-	time::spin(50 * time::MILLISECOND);
-
 	let init_stat = uapi::cpu_stat { ... };
 	hermes::cpu_stat(cpu_b, &init_stat)!;
 
 	// Let the task run for a while
-	time::spin(100 * time::MILLISECOND);
+	time::spin(1 * time::SECOND);
 
 	let fini_stat = uapi::cpu_stat { ... };
 	hermes::cpu_stat(cpu_b, &fini_stat)!;

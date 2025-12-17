@@ -46,6 +46,8 @@ export fn resume(task: *task) void = {
 
 	if (cpu != local_cpu) {
 		arch::ipi_schedule(cpu);
+	} else {
+		arch::enable_preempt();
 	};
 };
 

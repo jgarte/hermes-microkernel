@@ -39,8 +39,11 @@ export fn schedule() never = {
 	task_unlink(&local.runq, next);
 	local.task = &next.ctx;
 
-	// TODO: Disable preemption if the local CPU has only one task
-	arch::enable_preempt();
+	if (local.runq.head != null) {
+		arch::enable_preempt();
+	} else {
+		arch::disable_preempt();
+	};
 
 	sync::release(&local.runq_lock);
 
