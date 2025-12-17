@@ -13,6 +13,10 @@ export fn ctype_str(ct: ctype) const str = {
 		return "TASK";
 	case ctype::PAGE =>
 		return "PAGE";
+	case ctype::NOTIFICATION =>
+		return "NOTIFICATION";
+	case ctype::ENDPOINT =>
+		return "ENDPOINT";
 	case =>
 		return arch_ctype_str(ct);
 	};

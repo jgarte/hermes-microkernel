@@ -166,7 +166,7 @@ arch.isr_return:
 	mov %rdi, %rax
 	jmp _isr_exit
 
-.set NSYSCALL, 5
+.set NSYSCALL, 7
 .set ENOSYS,   10
 
 .globl arch.syscall
@@ -233,10 +233,25 @@ sys_schedule:
 	push $sysret
 	jmp syscall.schedule
 
+.extern syscall.cpu_stat
+sys_cpu_stat:
+	push $sysret
+	jmp syscall.cpu_stat
+
 .extern syscall.ident
 sys_ident:
 	push $sysret
 	jmp syscall.ident
+
+.extern syscall.signal
+sys_signal:
+	push $sysret
+	jmp syscall.signal
+
+.extern syscall.wait
+sys_wait:
+	push $sysret
+	jmp syscall.wait
 
 .extern syscall.call
 sys_call:
@@ -244,15 +259,12 @@ sys_call:
 	mov %r10, %rcx
 	jmp syscall.call
 
-.extern syscall.cpu_stat
-sys_cpu_stat:
-	push $sysret
-	jmp syscall.cpu_stat
-
 .data
 systab:
-	.quad sys_log
-	.quad sys_schedule
-	.quad sys_ident
-	.quad sys_call
-	.quad sys_cpu_stat
+	.quad sys_log		/* 0 */
+	.quad sys_schedule	/* 1 */
+	.quad sys_cpu_stat	/* 2 */
+	.quad sys_ident		/* 3 */
+	.quad sys_signal	/* 4 */
+	.quad sys_wait		/* 5 */
+	.quad sys_call		/* 6 */

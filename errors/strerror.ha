@@ -31,6 +31,8 @@ export fn strerror(err: errno) const str = {
 		return "VSpace mapping is missing a required level 3 page table.";
 	case EL4PT =>
 		return "VSpace mapping is missing a required level 4 page table.";
+	case EDESTROYED =>
+		return "A required resource was destroyed during the requested operation.";
 	case =>
 		return "Unknown error";
 	};

@@ -1,9 +1,11 @@
 .text
 .set SYS_log,		0
 .set SYS_schedule,	1
-.set SYS_ident,		2
-.set SYS_call,		3
-.set SYS_cpu_stat,	4
+.set SYS_cpu_stat,	2
+.set SYS_ident,		3
+.set SYS_signal,	4
+.set SYS_wait,		5
+.set SYS_call,		6
 
 .global rt.do_sys_log
 rt.do_sys_log:
@@ -14,6 +16,12 @@ rt.do_sys_log:
 .global rt.do_sys_schedule
 rt.do_sys_schedule:
 	mov $SYS_schedule, %rax
+	syscall
+	ret
+
+.global rt.do_sys_cpu_stat
+rt.do_sys_cpu_stat:
+	mov $SYS_cpu_stat, %rax
 	syscall
 	ret
 
@@ -28,12 +36,6 @@ rt.do_sys_call:
 	/* TODO: Flags? */
 	mov $SYS_call, %rax
 	mov %rcx, %r10
-	syscall
-	ret
-
-.global rt.do_sys_cpu_stat
-rt.do_sys_cpu_stat:
-	mov $SYS_cpu_stat, %rax
 	syscall
 	ret
 

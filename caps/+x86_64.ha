@@ -4,12 +4,17 @@ use uapi;
 export def CSLOT_SIZE: size = 64;
 
 const ctables: [_]*ctable = [
+	// Generic:
 	&res::null_ctable,	// NULL
 	&res::memory_ctable,	// MEMORY
 	&res::cspace_ctable,	// CSPACE
 	&res::vspace_ctable,	// VSPACE
 	&res::task_ctable,	// TASK
 	&res::page_ctable,	// PAGE
+	&res::null_ctable,	// NOTIFICATION
+	&res::null_ctable,	// ENDPOINT
+
+	// Arch-specific:
 	&res::pdpt_ctable,	// PDPT
 	&res::pd_ctable,	// PD
 	&res::pt_ctable,	// PT

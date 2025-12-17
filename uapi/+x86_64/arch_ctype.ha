@@ -7,6 +7,8 @@ export type ctype = enum u8 {
 	VSPACE,
 	TASK,
 	PAGE,
+	NOTIFICATION,
+	ENDPOINT,
 
 	// Arch-specific
 	PDPT,

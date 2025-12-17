@@ -4,6 +4,7 @@ use errors::{errno, EINVALID, EWRONGTYPE, ENOENT};
 use mmu;
 use sched;
 use sync;
+use types;
 use uapi::{ctype};
 
 export type task = struct {
@@ -23,6 +24,7 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
+	blockq_link: types::list,
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);

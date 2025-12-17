@@ -45,3 +45,6 @@ export def EL3PT: errno = 14;
 
 // VSpace mapping is missing a required level 4 page table.
 export def EL4PT: errno = 15;
+
+// A required resource was destroyed during the requested operation.
+export def EDESTROYED: errno = 16;
