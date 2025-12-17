@@ -32,6 +32,7 @@ export fn schedule() never = {
 		case null =>
 			atomic::storeu8(&local.idle, 1);
 			arch::disable_preempt();
+			local.task = null;
 			arch::enter_user(&arch::idle_context, true);
 		};
 	};
