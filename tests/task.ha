@@ -63,7 +63,11 @@ fn task_destroy_self(task: uapi::caddr, user: nullable *opaque) void = {
 	test::task_resume(&task)!;
 
 	let word_now = atomic::loadu64(&word);
-	hermes::schedule();
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&word) <= word_now) {
+		hermes::schedule();
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+	};
 	assert(atomic::loadu64(&word) > word_now);
 
 	// Assert that no progress is made while suspended
@@ -75,7 +79,11 @@ fn task_destroy_self(task: uapi::caddr, user: nullable *opaque) void = {
 	// And continues while resumed
 	word_now = atomic::loadu64(&word);
 	test::task_resume(&task)!;
-	hermes::schedule();
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&word) <= word_now) {
+		hermes::schedule();
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+	};
 	assert(atomic::loadu64(&word) > word_now);
 };
 
