@@ -39,11 +39,26 @@ fn bootstrap_addr(addr: *opaque) *opaque = {
 	return (ptr - &ap_bootstrap_start: uintptr + AP_STARTUP_ADDR): *opaque;
 };
 
-fn smp_initcpu(ctx: *boot::context, n: *int, lapic: *dev::madt_lapic) void = {
+fn smp_initcpu(
+	fadt: *dev::fadt,
+	ctx: *boot::context,
+	n: *int,
+	lapic: *dev::madt_lapic,
+) void = {
 	// Configure secondary processor
 	if (*n >= arch::MAX_CPU) {
 		log::printfln("Warning: not enabling processor {}:{} (too many CPUs)",
 			n, lapic.proc_id);
+		return;
+	};
+
+	const (maj, min) = dev::acpi_get_version(fadt);
+	const have_online_capable = maj >= 6 && min >= 3;
+	if (lapic.flags & dev::madt_lapic_flag::ENABLED == 0) {
+		const online_capable = have_online_capable
+			&& lapic.flags & dev::madt_lapic_flag::ONLINE_CAPABLE != 0;
+		log::printfln("Warning: CPU {} disabled via ACPI (online capable: {})",
+			lapic.proc_id, online_capable);
 		return;
 	};
 
@@ -110,7 +125,14 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 	case let sdt: *dev::sdt_header =>
 		yield sdt: *dev::madt;
 	case null =>
-		log::printfln("SMP disabled; no MADT found");
+		log::println("SMP disabled; no MADT found");
+		return;
+	};
+	const fadt = match (dev::acpi_find_table(ahci, dev::FADT_SIG)) {
+	case let sdt: *dev::sdt_header =>
+		yield sdt: *dev::fadt;
+	case null =>
+		log::println("SMP disabled; no FADT found");
 		return;
 	};
 
@@ -159,7 +181,7 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 			continue;
 		};
 
-		smp_initcpu(ctx, &ncpu, entry);
+		smp_initcpu(fadt, ctx, &ncpu, entry);
 		ncpu += 1;
 	};
 

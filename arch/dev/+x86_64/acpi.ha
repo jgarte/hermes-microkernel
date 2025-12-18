@@ -6,6 +6,7 @@ use strings;
 
 export const RSDP_SIG: [_]u8 = ['R', 'S', 'D', ' ', 'P', 'T', 'R'];
 export const MADT_SIG: [_]u8 = ['A', 'P', 'I', 'C'];
+export const FADT_SIG: [_]u8 = ['F', 'A', 'C', 'P'];
 
 def EBDA: uintptr = 0x040E;
 def EBDA_MIN: uintptr = 0x080000;
@@ -49,6 +50,70 @@ export type rsdt = struct @packed {
 export type xsdt = struct @packed {
 	sdt_header,
 	tables: [*]uintptr,
+};
+
+export type fadt = struct @packed {
+	sdt_header,
+	fw_control: u32,
+	dsdt: u32,
+	_: u8,
+	preferred_pm_profile: u8,
+	sci_int: u16,
+	sci_cmd: u32,
+	acpi_enable: u8,
+	acpi_disable: u8,
+	s4bios_req: u8,
+	pstate_cnt: u8,
+	pm1a_evt_blk: u32,
+	pm1b_evt_blk: u32,
+	pm1a_cnt_blk: u32,
+	pm1b_cnt_blk: u32,
+	pm2_cnt_blk: u32,
+	pm_tmr_blk: u32,
+	gpe0_blk: u32,
+	gpe1_blk: u32,
+	pm1_evt_len: u8,
+	pm1_cnt_len: u8,
+	pm2_cnt_len: u8,
+	pm_tmr_len: u8,
+	gpe0_blk_ln: u8,
+	gpe1_blk_ln: u8,
+	gpe1_base: u8,
+	cst_cnt: u8,
+	p_lvl2_lat: u16,
+	p_lvl3_lat: u16,
+	flush_size: u16,
+	flush_stride: u16,
+	duty_offset: u8,
+	duth_width: u8,
+	day_alrm: u8,
+	mon_alrm: u8,
+	century: u8,
+	iapc_boot_arch: u16,
+	_: u8,
+	flags: u32,
+	reset_reg: [12]u8,
+	reset_value: u8,
+	arm_boot_arch: u16,
+	fadt_minor_version: u8,
+	x_firmware_ctrl: u64,
+	x_dsdt: u64,
+	x_pm1a_evt_blk: [12]u8,
+	x_pm1b_evt_blk: [12]u8,
+	x_pm1a_cnt_blk: [12]u8,
+	x_pm1b_cnt_blk: [12]u8,
+	x_pm2_cnt_blk: [12]u8,
+	x_pm_tmr_blk: [12]u8,
+	x_gpe0_blk: [12]u8,
+	x_gpe1_blk: [12]u8,
+	sleep_control_reg: [12]u8,
+	sleep_status_reg: [12]u8,
+	hypervisor_vendor_ident: u64,
+};
+
+// Returns the ACPI version.
+export fn acpi_get_version(fadt: *fadt) (u8, u8) = {
+	return (fadt.rev, fadt.fadt_minor_version);
 };
 
 // Locates the ACPI [[xsdp]].
