@@ -51,17 +51,19 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 	if (atomic::loadu8(&cpu.interruptable) == 0) {
 		return;
 	};
+	// Don't bother signalling active CPUs to schedule
+	if (!atomic::casu8(&cpu.idle, 0, 1)) {
+		return;
+	};
 
 	const deadline = time::get_ticks() + time::get_rate() * 2;
-	for (atomic::loadu32(&cpu.ipi: *u32) != ipi::NONE) {
-		time::spin(5 * time::MILLISECOND);
+	for (!atomic::casu32(&cpu.ipi.kind: *u32, ipi::NONE, ipi::SCHEDULE)) {
 		if (time::get_ticks() > deadline) {
 			log::println("Warning: IPI dropped (timeout)");
 			return;
 		};
 	};
 
-	atomic::storeu32(&cpu.ipi.kind: *u32, ipi::SCHEDULE);
 	dev::lapic_send_ipi(cpu.lapic, x86_64::irq::IPI);
 
 	if (!wait) {
@@ -69,7 +71,6 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 	};
 
 	for (atomic::loadu32(&cpu.ipi.kind: *u32) != ipi::NONE) {
-		time::spin(5 * time::MILLISECOND);
 		if (time::get_ticks() > deadline) {
 			log::println("Warning: IPI not acknowledged (timeout)");
 			return;
