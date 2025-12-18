@@ -18,11 +18,14 @@ use sched;
 export fn main(ctx: *boot::context) never = {
 	static let serial = dev::serial_logger { ... };
 	dev::serial_init(&serial, dev::COM1);
-	// TODO: Set up VGA logger as well?
 
 	// Initialize the MMU as early as possible so we can rely on a sane
 	// kernel address space
 	ctx = mmu::init(ctx);
+
+	// Initialize VGA later since it relies on MMIO
+	static let vga: dev::vga_logger = @undefined;
+	dev::vga_init(&vga);
 
 	// Run @init functions
 	//

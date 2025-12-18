@@ -9,6 +9,7 @@ export type serial_logger = struct {
 	base: u16,
 };
 
+// Initializes the serial logger.
 export fn serial_init(port: *serial_logger, base: u16) void = {
 	port.base = base;
 	port.write = &serial_write;
