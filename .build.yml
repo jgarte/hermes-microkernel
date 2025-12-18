@@ -13,6 +13,8 @@ sources:
 - https://git.sr.ht/~sircmpwn/hare
 - https://git.sr.ht/~sircmpwn/harec
 - https://git.sr.ht/~sircmpwn/hermes
+artifacts:
+- hermes/target/hermes.iso
 tasks:
 - harec: |
     cd harec
