@@ -122,6 +122,9 @@ export fn cspace_resolve(
 		parent = cap: *cspace;
 		const rbits = parent.guardbits + parent.radix;
 		defer bits += rbits;
+		if (parent.guardbits + bits > 32) {
+			return EINVALCADDR;
+		};
 
 		const gshift = 32u - (parent.guardbits + bits);
 		const gmask = (1u << parent.guardbits) - 1;
