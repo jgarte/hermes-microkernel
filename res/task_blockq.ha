@@ -13,7 +13,7 @@ fn blockq_get_task(link: *types::list) *task_state = {
 	return (ptr - offset((null: *task_state).blockq_link)): *task_state;
 };
 
-// Blocks a task.
+// Blocks a task. The caller must hold the blockq lock.
 fn task_block(queue: *blockq, task: *task_state) void = {
 	const cpu = arch::getcpu();
 	assert(cpu.task == &task.ctx, "task_block cannot block tasks other than caller");
@@ -28,7 +28,7 @@ fn task_block(queue: *blockq, task: *task_state) void = {
 	blockq_link(queue, task);
 };
 
-// Unblocks a task.
+// Unblocks a task. The caller must hold the blockq lock.
 fn task_unblock(queue: *blockq, task: *task_state) void = {
 	const state = task_begin_state_change(task);
 	defer task_end_state_change(task, state);
@@ -39,7 +39,7 @@ fn task_unblock(queue: *blockq, task: *task_state) void = {
 	blockq_unlink(queue, task);
 };
 
-// Links a [[task]] to a blocking queue.
+// Links a [[task]] to a blocking queue. The caller must hold the blockq lock.
 export fn blockq_link(queue: *blockq, item: *task_state) void = {
 	let link = &item.blockq_link;
 	assert(!blockq_linked(item), "res::blockq_link: attempted to double link task");
@@ -59,7 +59,8 @@ export fn blockq_link(queue: *blockq, item: *task_state) void = {
 	item.blockq = queue;
 };
 
-// Unlinks a [[task]] from a blocking queue.
+// Unlinks a [[task]] from a blocking queue. The caller must hold the blockq
+// lock.
 export fn blockq_unlink(queue: *blockq, item: *task_state) void = {
 	if (!blockq_linked(item)) {
 		return;

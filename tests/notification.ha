@@ -42,6 +42,49 @@ fn note_signal(task: uapi::caddr, user: nullable *opaque) void = {
 	atomic::storeu64(&state.word, 1);
 };
 
+@test fn note::signal_many() void = {
+	const note = test::memory_alloc(ctype::NOTIFICATION)!;
+	defer hermes::destroy(note)!;
+
+	def NTASK = 8u64;
+	let waiters: [NTASK]test::task = [@undefined...];
+	let state = note_test {
+		note = note,
+		word = 0u64,
+	};
+	for (let waiter &.. waiters) {
+		*waiter = test::task_init(&note_signal_many, &state)!;
+		test::task_resume(waiter)!;
+	};
+	defer for (let waiter &.. waiters) {
+		test::task_finish(waiter);
+	};
+
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&state.word) < NTASK) {
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+		hermes::schedule();
+	};
+
+	atomic::storeu64(&state.word, 0);
+	hermes::signal(note, 1337)!;
+	hermes::schedule();
+
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&state.word) < NTASK) {
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+		hermes::schedule();
+	};
+};
+
+fn note_signal_many(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *note_test;
+	atomic::addu64(&state.word, 1);
+	const word = hermes::wait(state.note)!;
+	assert(word == 1337);
+	atomic::addu64(&state.word, 1);
+};
+
 @test fn note::destroy_waiter() void = {
 	const note = test::memory_alloc(ctype::NOTIFICATION)!;
 	defer hermes::destroy(note)!;

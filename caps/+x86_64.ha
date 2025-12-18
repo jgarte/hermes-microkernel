@@ -11,7 +11,7 @@ const ctables: [_]*ctable = [
 	&res::vspace_ctable,	// VSPACE
 	&res::task_ctable,	// TASK
 	&res::page_ctable,	// PAGE
-	&res::null_ctable,	// NOTIFICATION
+	&res::note_ctable,	// NOTIFICATION
 	&res::null_ctable,	// ENDPOINT
 
 	// Arch-specific:

@@ -61,10 +61,10 @@ export fn task_init(
 
 // Frees state associated with a task.
 export fn task_finish(task: *task) void = {
+	hermes::destroy(task.cap)!;
 	for (let page .. task.stack) {
 		hermes::destroy(page)!;
 	};
-	hermes::destroy(task.cap)!;
 };
 
 // Resumes a task.
