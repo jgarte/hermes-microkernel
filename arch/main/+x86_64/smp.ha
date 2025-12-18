@@ -59,36 +59,50 @@ fn smp_initcpu(ctx: *boot::context, n: *int, lapic: *dev::madt_lapic) void = {
 	*bootstrap_pml4 = mmu::kernel_pml4_phys: u32;
 
 	log::printfln("SMP: Booting up AP {}...", cpu.id);
-	ap_booting = cpu;
 	ap_lock = 0;
+	ap_booting = cpu;
+	defer ap_booting = null;
 
 	// Send INIT
 	dev::lapic_send_ipi(cpu.lapic, 0x4500);
+	// Send INIT level de-assert
+	dev::lapic_send_ipi(cpu.lapic, 0x8500);
 	smp_wait(10);
 
-	// Clear errors
-	dev::lapic_write(dev::APIC_ESR, 0);
-	// Send startup IPI
-	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
-		(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
+	for (let i = 0z; i < 2; i += 1) {
+		// Clear errors
+		dev::lapic_write(dev::APIC_ESR, 0);
+		// Send startup IPI
+		dev::lapic_send_ipi(cpu.lapic, 0x4600 |
+			(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
 
-	defer ap_booting = null;
-
-	const deadline = time::get_ticks() + time::get_rate();
-	for (atomic::loadu64(&ap_lock) == 0) {
-		if (time::get_ticks() > deadline) {
-			log::printfln("AP {} bootup timed out", cpu.id);
-			static delete(arch::cpus[*n]);
-			*n -= 1;
+		if (smp_wait(100, &ap_lock)) {
 			return;
 		};
 	};
+
+	log::printfln("AP {} bootup timed out", cpu.id);
+	static delete(arch::cpus[*n]);
+	*n -= 1;
 };
 
-fn smp_wait(msec: u64) void = {
+// Waits up to msec, or cancels if the cancellation word becomes nonzero.
+// Returns true if cancelled.
+fn smp_wait(msec: u64, cancel: nullable *u64 = null) bool = {
 	const base = time::get_ticks();
 	const deadline = base + (time::get_rate() / 1000) * msec;
-	for (time::get_ticks() < deadline) void;
+	for (time::get_ticks() < deadline) {
+		atomic::membar();
+		match (cancel) {
+		case let u: *u64 =>
+			if (atomic::loadu64(u) == 1) {
+				return true;
+			};
+		case null =>
+			void;
+		};
+	};
+	return false;
 };
 
 fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
