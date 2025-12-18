@@ -49,6 +49,7 @@ fn smp_initcpu(
 	if (*n >= arch::MAX_CPU) {
 		log::printfln("Warning: not enabling processor {}:{} (too many CPUs)",
 			n, lapic.proc_id);
+		*n -= 1;
 		return;
 	};
 
@@ -58,6 +59,7 @@ fn smp_initcpu(
 			&& lapic.flags & dev::madt_lapic_flag::ONLINE_CAPABLE != 0;
 		log::printfln("Warning: CPU {} disabled via ACPI ({:b})",
 			lapic.proc_id, lapic.flags: u32);
+		*n -= 1;
 		return;
 	};
 
