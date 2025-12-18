@@ -216,11 +216,11 @@ fn cspace_open(cap: *caps::capability) ((*cspace, *cspace_header) | errno) = {
 	};
 	const cspace = cap: *cspace;
 	const slots = cspace.slots: *[*]caps::cslot;
-	const header = &slots[(1 << cspace.radix) - 1]: *cspace_header;
+	const header = &slots[(1u << cspace.radix) - 1]: *cspace_header;
 	return (cspace, header);
 };
 
 fn cspace_slots(cap: *cspace) []caps::cslot = {
 	const slots = cap.slots: *[*]caps::cslot;
-	return slots[..(1 << cap.radix) - 1];
+	return slots[..(1u << cap.radix) - 1];
 };
