@@ -61,7 +61,10 @@ export fn task_init(
 
 // Frees state associated with a task.
 export fn task_finish(task: *task) void = {
+	// It's important to destroy the task before destroying its stack, in
+	// case it's still running, so that we don't cause a page fault.
 	hermes::destroy(task.cap)!;
+
 	for (let page .. task.stack) {
 		hermes::destroy(page)!;
 	};

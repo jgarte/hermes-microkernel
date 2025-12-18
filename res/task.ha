@@ -305,6 +305,10 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		// Temporarily release the local cspace lock in case the target
 		// CPU is waiting to acquire it, otherwise the IPI will never be
 		// processed.
+		//
+		// Note: we have to wait on the IPI to finish so that the task
+		// is no longer in use by the remote CPU, before we unlock the
+		// memory and release the task state page.
 		cspace_lock_release(&caller.cspace);
 		arch::ipi_schedule(task_cpu, true);
 		cspace_lock_acquire(&caller.cspace);
