@@ -40,16 +40,11 @@ static assert(size(cspace_header) <= size(caps::cslot));
 export fn cspace_init(
 	cslot: *caps::cslot,
 	mem: *caps::capability,
-	radix: uint,
+	radix: u8,
 ) (*caps::capability | errno) = {
 	if (radix > 32) {
 		return EINVALID;
 	};
-
-	// Sets guardbits to 32 - radix so that, by default, the cspace resolves
-	// all bits in any given address. Can be reconfigured by the user later.
-	const radix = radix: u8;
-	const guardbits = 32 - radix;
 
 	const npage = cspace_pages_required(radix);
 	const phys = memory_alloc(mem, npage)?;
@@ -59,7 +54,7 @@ export fn cspace_init(
 	*cslot = cspace {
 		header = ctype::CSPACE,
 		radix = radix,
-		guardbits = guardbits,
+		guardbits = 0,
 		guard = 0,
 		slots = slots,
 	};

@@ -1,5 +1,5 @@
 // Radix of init's cspace.
-export def INIT_CSPACE_RADIX: uint = 16;
+export def INIT_CSPACE_RADIX: u8 = 16;
 
 // Size of init's stack (64KiB).
 export def INIT_STACK_SIZE: size = 1 << 16;

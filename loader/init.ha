@@ -40,6 +40,12 @@ export fn init(
 	caps::move(cspace_slot, cspace_slot_init)!;
 	cspace = cspace_slot;
 
+	// Sets init cspace guard bits to 32 - radix so that, by default, the
+	// cspace resolves all bits in any given address. Can be reconfigured by
+	// the user later.
+	const guardbits = 32 - uapi::INIT_CSPACE_RADIX;
+	res::cspace_set_guard(cspace, 0, guardbits)!;
+
 	// Proceed now that the circle is squared
 	let vspace_slot = res::cspace_resolve(cspace, uapi::INIT_CADDR_VSPACE)?;
 	const vspace = res::vspace_init(vspace_slot, memory)?;

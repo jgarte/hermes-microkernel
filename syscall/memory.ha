@@ -38,8 +38,11 @@ fn sys_call_memory(
 			};
 			res::memory_init(cslot, mem, osize: uint)?;
 		case ctype::CSPACE =>
-			const radix = vaarg(ap, uint);
-			res::cspace_init(cslot, mem, radix)?;
+			const radix = vaarg(ap, u64);
+			if (radix >= types::U8_MAX) {
+				return ERANGE;
+			};
+			res::cspace_init(cslot, mem, radix: u8)?;
 		case ctype::VSPACE =>
 			res::vspace_init(cslot, mem)?;
 		case ctype::TASK =>
