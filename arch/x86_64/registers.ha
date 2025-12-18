@@ -54,3 +54,7 @@ export def MSR_IA32_FMASK = 0xC0000084;
 
 // APIC base address
 export def MSR_APIC_BASE_ADDR = 0x0000001B;
+
+export def MSR_APIC_BASE_BSP = 1 << 8;
+export def MSR_APIC_BASE_2xAPIC_ENABLE = 1 << 10;
+export def MSR_APIC_BASE_APIC_ENABLE = 1 << 11;

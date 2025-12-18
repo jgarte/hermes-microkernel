@@ -83,7 +83,8 @@ export fn bootstrap(cpu: *cpu) void = {
 // Initialize the APIC on the local CPU.
 export fn init_apic() void = {
 	const apic_base = x86_64::rdmsr(x86_64::MSR_APIC_BASE_ADDR);
-	x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR, apic_base | (1 << 11));
+	x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR,
+		apic_base | x86_64::MSR_APIC_BASE_APIC_ENABLE);
 	// Set spurious interrupt to 0xFF and enable
 	dev::lapic_write(0xF0, 0x1FF);
 
