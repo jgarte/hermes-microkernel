@@ -3,6 +3,7 @@ use arch;
 use arch::dev;
 use arch::x86_64;
 use boot;
+use fb;
 use log;
 use mmu;
 use rt;
@@ -26,6 +27,10 @@ export fn main(ctx: *boot::context) never = {
 	// Initialize VGA later since it relies on MMIO
 	static let vga: dev::vga_logger = @undefined;
 	dev::vga_init(&vga);
+
+	if (ctx.fb.fb_base != 0) {
+		init_bootfb(ctx);
+	};
 
 	// Run @init functions
 	//
@@ -75,4 +80,9 @@ fn on_pit_irq(irq: u8, user: nullable *opaque) void = {
 fn on_apic_irq(irq: u8, user: nullable *opaque) void = {
 	dev::apic_eoi();
 	sched::schedule();
+};
+
+fn init_bootfb(ctx: *boot::context) void = {
+	static let fb: fb::fb_logger = @undefined;
+	fb::init_fb_logger(&fb, &ctx.fb);
 };
