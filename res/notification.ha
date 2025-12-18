@@ -63,7 +63,7 @@ export fn notification_wait(cap: *caps::capability) (u64 | errno) = {
 		return word;
 	};
 
-	sync::acquire(&note.waitq.lock);
+	sync::acquire(&note.waitq.lock, "notification_wait: note.waitq.lock");
 	defer sync::release(&note.waitq.lock);
 
 	const self = arch::getcpu().task: *task_state;
@@ -72,7 +72,7 @@ export fn notification_wait(cap: *caps::capability) (u64 | errno) = {
 };
 
 fn note_deliver(note: *note_state, word: u64) void = {
-	sync::acquire(&note.waitq.lock);
+	sync::acquire(&note.waitq.lock, "note_deliver: note.waitq.lock");
 	defer sync::release(&note.waitq.lock);
 
 	// Don't deliver the notification if there are no waiters

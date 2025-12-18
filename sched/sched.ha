@@ -11,7 +11,7 @@ fn res::vspace_activate(cap: *caps::capability) (void | errno);
 // Enters the next pending task from the runq, or idles if empty.
 export fn schedule() never = {
 	let local = arch::getcpu();
-	sync::acquire(&local.runq_lock);
+	sync::acquire(&local.runq_lock, "sched::schedule: local runq lock");
 	atomic::storeu8(&local.interruptable, 1);
 
 	match (local.task) {
@@ -61,7 +61,7 @@ fn steal(local: *arch::cpu) nullable *task = {
 			continue;
 		};
 
-		sync::acquire(&cpu.runq_lock);
+		sync::acquire(&cpu.runq_lock, "sched::steal: remote runq lock");
 		defer sync::release(&cpu.runq_lock);
 
 		match (cpu.runq.head) {
@@ -74,7 +74,7 @@ fn steal(local: *arch::cpu) nullable *task = {
 			};
 
 			runq_unlink(&cpu.runq, task);
-			sync::acquire(&local.runq_lock);
+			sync::acquire(&local.runq_lock, "sched::steal: local runq lock");
 			runq_link(&local.runq, task);
 			task.cpu = local;
 			return task;

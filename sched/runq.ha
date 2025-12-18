@@ -42,7 +42,7 @@ export fn resume(task: *task) void = {
 		yield cpu;
 	};
 
-	sync::acquire(&cpu.runq_lock);
+	sync::acquire(&cpu.runq_lock, "sched::resume: cpu.runq_lock");
 	defer sync::release(&cpu.runq_lock);
 	runq_link(&cpu.runq, task);
 	task.cpu = cpu;
@@ -61,7 +61,7 @@ export fn suspend(task: *task) void = {
 	};
 
 	const cpu = task.cpu as *arch::cpu;
-	sync::acquire(&cpu.runq_lock);
+	sync::acquire(&cpu.runq_lock, "sched::suspend: cpu.runq_lock");
 	defer sync::release(&cpu.runq_lock);
 	runq_unlink(&cpu.runq, task);
 

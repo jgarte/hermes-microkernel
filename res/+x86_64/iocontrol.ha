@@ -51,7 +51,7 @@ export fn iocontrol_map(
 	};
 
 	let ioctl = ioctl: *iocontrol;
-	sync::acquire(&ioports_lock);
+	sync::acquire(&ioports_lock, "iocontrol_map: ioports_lock");
 	defer sync::release(&ioports_lock);
 
 	for (let port: u32 = min; port <= max; port += 1) {
@@ -76,7 +76,7 @@ export fn iocontrol_unmap(
 	min: u16,
 	max: u16,
 ) void = {
-	sync::acquire(&ioports_lock);
+	sync::acquire(&ioports_lock, "iocontrol_unmap: ioports_lock");
 	defer sync::release(&ioports_lock);
 
 	for (let port: u32 = min; port <= max; port += 1) {

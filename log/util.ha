@@ -41,8 +41,11 @@ export fn println(args: formattable...) size =
 // Prints a string. This function exists to have a simple declaration for
 // forward declarations, to allow modules to print to the kernel log without
 // introducing circular dependencies.
-export fn printstr(s: str) void = {
-	println(s);
+export fn printstrs(s: str...) void = {
+	for (let s .. s) {
+		print(s);
+	};
+	println();
 };
 
 // Formats values for printing using the default format modifiers and writes

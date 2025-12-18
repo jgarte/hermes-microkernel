@@ -140,7 +140,7 @@ export fn task_set_guard(
 ) (void | errno) = {
 	let task = task_open(cap)?;
 
-	sync::acquire(&task.lock);
+	sync::acquire(&task.lock, "task_set_guard: task.lock");
 	defer sync::release(&task.lock);
 
 	cspace_set_guard(&task.cspace, guard, bits)?;
@@ -150,7 +150,7 @@ export fn task_set_guard(
 export fn task_set_affinity(cap: *caps::capability, cpu: u32) (void | errno) = {
 	let task = task_open(cap)?;
 
-	sync::acquire(&task.lock);
+	sync::acquire(&task.lock, "task_set_affinity: task.lock");
 	defer sync::release(&task.lock);
 
 	const target = for (let cand &.. arch::cpus) {
@@ -176,7 +176,7 @@ export fn task_set_affinity(cap: *caps::capability, cpu: u32) (void | errno) = {
 // Unsets the affinity for a task.
 export fn task_unset_affinity(cap: *caps::capability) (void | errno) = {
 	let task = task_open(cap)?;
-	sync::acquire(&task.lock);
+	sync::acquire(&task.lock, "task_unset_affinity: task.lock");
 	defer sync::release(&task.lock);
 	task.affinity = null;
 };
@@ -184,7 +184,7 @@ export fn task_unset_affinity(cap: *caps::capability) (void | errno) = {
 // Begin modifying the state of a task. See [[task_end_state_change]]. Acquires
 // the task lock.
 fn task_begin_state_change(task: *task_state) bool = {
-	sync::acquire(&task.lock);
+	sync::acquire(&task.lock, "task_begin_state_change: task.lock");
 	return task_can_schedule(task);
 };
 
@@ -284,7 +284,7 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 
 	match (task.blockq) {
 	case let queue: *blockq =>
-		sync::acquire(&queue.lock);
+		sync::acquire(&queue.lock, "task_destroy: task.blockq.lock");
 		defer sync::release(&queue.lock);
 		blockq_unlink(queue, task);
 	case null =>

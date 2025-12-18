@@ -41,7 +41,7 @@ export fn pdpt_unmap(cap: *caps::capability) (void | errno) = {
 		return ENOENT;
 	};
 
-	sync::acquire(&vspace_lock);
+	sync::acquire(&vspace_lock, "pdpt_unmap: vspace_lock");
 	defer sync::release(&vspace_lock);
 
 	// Cannot unmap a PDPT that is in use
