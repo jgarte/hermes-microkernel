@@ -116,6 +116,18 @@ export fn acpi_get_version(fadt: *fadt) (u8, u8) = {
 	return (fadt.rev, fadt.fadt_minor_version);
 };
 
+// Tests if the ACPI version is greater than the minimum required.
+export fn acpi_require_version(fadt: *fadt, maj: u8, min: u8) bool = {
+	const (have_maj, have_min) = acpi_get_version(fadt);
+	if (have_maj < maj) {
+		return false;
+	} else if (have_maj == maj) {
+		return have_min >= min;
+	} else {
+		return true;
+	};
+};
+
 // Locates the ACPI [[xsdp]].
 export fn acpi_init(ctx: *boot::context) nullable *xsdp = {
 	if (ctx.rsdp != 0) {

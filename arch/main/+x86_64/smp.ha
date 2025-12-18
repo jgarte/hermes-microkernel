@@ -52,13 +52,12 @@ fn smp_initcpu(
 		return;
 	};
 
-	const (maj, min) = dev::acpi_get_version(fadt);
-	const have_online_capable = maj >= 6 && min >= 3;
+	const have_online_capable = dev::acpi_require_version(fadt, 6, 3);
 	if (lapic.flags & dev::madt_lapic_flag::ENABLED == 0) {
 		const online_capable = have_online_capable
 			&& lapic.flags & dev::madt_lapic_flag::ONLINE_CAPABLE != 0;
-		log::printfln("Warning: CPU {} disabled via ACPI (online capable: {})",
-			lapic.proc_id, online_capable);
+		log::printfln("Warning: CPU {} disabled via ACPI ({:b})",
+			lapic.proc_id, lapic.flags: u32);
 		return;
 	};
 
