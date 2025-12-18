@@ -20,7 +20,9 @@ export fn enter_user(ctx: *context, idle: bool = false) never = {
 	isr_return(&ctx[0]: uintptr);
 };
 
-// Sets the syscall return registers for a [[context]].
+// Sets the syscall return registers for a [[context]]. This is used to
+// configure the syscall return values when we're not going to exit the syscall
+// normally, e.g. when the syscall "returns" via the scheduler.
 export fn set_abi_return(ctx: *context, ret: (u64 | errno)) void = {
 	match (ret) {
 	case let err: errno =>
@@ -29,11 +31,16 @@ export fn set_abi_return(ctx: *context, ret: (u64 | errno)) void = {
 		ctx.rax = 0;
 		ctx.rdx = r;
 	};
+};
 
-	// Copy a few extra registers from the syscall frame
+// Copies the syscall entry details to a [[context]]. This function must be used
+// when the currently executing syscall will not return normally, to ensure that
+// the return parameters (IP, SP, etc) are stored on the context.
+export fn set_deferred_return(ctx: *context, ret: (u64 | errno) = 0u64) void = {
 	const self = getcpu();
 	const stack = self.stack: *[*]u64;
 	ctx.rflags = stack[-1];
 	ctx.rip = stack[-2];
 	ctx.rsp = self.ustack;
+	set_abi_return(ctx, ret);
 };
