@@ -75,6 +75,11 @@ fn note_deliver(note: *note_state, word: u32) void = {
 	sync::acquire(&note.waitq.lock);
 	defer sync::release(&note.waitq.lock);
 
+	// Don't deliver the notification if there are no waiters
+	if (note.waitq.head == null) {
+		return;
+	};
+
 	for (note.waitq.head != null) {
 		const task = blockq_get_task(note.waitq.head: *types::list);
 		arch::set_abi_return(task, word: u64);

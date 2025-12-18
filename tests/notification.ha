@@ -37,8 +37,43 @@ type note_test = struct {
 
 fn note_signal(task: uapi::caddr, user: nullable *opaque) void = {
 	let state = user: *note_test;
+	// Will block
 	const word = hermes::wait(state.note)!;
 	assert(word == 1337);
+	atomic::storeu64(&state.word, 1);
+};
+
+@test fn note::wait_ready() void = {
+	const note = test::memory_alloc(ctype::NOTIFICATION)!;
+	defer hermes::destroy(note)!;
+
+	let state = note_test {
+		note = note,
+		word = 0u64,
+	};
+
+	const task = test::task_init(&note_wait_ready, &state)!;
+	defer test::task_finish(&task);
+	require_preempt(&task);
+
+	// This tests the code path where SYS_wait is called on a notification
+	// which is already ready to deliver, which should not block. The
+	// difference is not observable from userspace.
+	hermes::signal(note, 0x42 << 8)!;
+	hermes::signal(note, 0x42)!;
+
+	test::task_resume(&task)!;
+
+	const deadline = time::add(time::now(), 1 * time::SECOND);
+	for (atomic::loadu64(&state.word) == 0) {
+		assert(time::compare(time::now(), deadline) < 0, "Timed out");
+	};
+};
+
+fn note_wait_ready(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *note_test;
+	const word = hermes::wait(state.note)!;
+	assert(word == 0x4242);
 	atomic::storeu64(&state.word, 1);
 };
 
