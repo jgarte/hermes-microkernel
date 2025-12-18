@@ -40,8 +40,8 @@ export fn sys_signal(caddr: uapi::caddr, word: u32) (void | errno) = {
 	check_void(do_sys_signal(caddr, word))?;
 };
 
-export fn sys_wait(caddr: uapi::caddr) (u32 | errno) = {
-	return check_u64(do_sys_wait(caddr))?: u32;
+export fn sys_wait(caddr: uapi::caddr) (u64 | errno) = {
+	return check_u64(do_sys_wait(caddr))?;
 };
 
 export fn sys_enosys() (void | errno) = {

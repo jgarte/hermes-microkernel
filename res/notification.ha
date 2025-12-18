@@ -16,7 +16,7 @@ static assert(size(notification) <= size(caps::cslot));
 
 export type note_state = struct {
 	waitq: blockq,
-	word: u32,
+	word: u64,
 	high: u8,
 };
 
@@ -40,10 +40,10 @@ export fn notification_init(
 // Signals a notification capability.
 export fn notification_signal(
 	cap: *caps::capability,
-	word: u32,
+	word: u64,
 ) (void | errno) = {
 	let note = note_open(cap)?;
-	word = atomic::oru32(&note.word, word);
+	word = atomic::oru64(&note.word, word);
 
 	if (!atomic::casu8(&note.high, 0, 1)) {
 		// No action required if the notification was already signalled
@@ -54,12 +54,12 @@ export fn notification_signal(
 };
 
 // Waits for a notification to be signalled.
-export fn notification_wait(cap: *caps::capability) (u32 | errno) = {
+export fn notification_wait(cap: *caps::capability) (u64 | errno) = {
 	let note = note_open(cap)?;
 
-	const word = atomic::loadu32(&note.word);
+	const word = atomic::loadu64(&note.word);
 	if (atomic::casu8(&note.high, 1, 0)) {
-		atomic::storeu32(&note.word, 0);
+		atomic::storeu64(&note.word, 0);
 		return word;
 	};
 
@@ -68,10 +68,10 @@ export fn notification_wait(cap: *caps::capability) (u32 | errno) = {
 
 	const self = arch::getcpu().task: *task_state;
 	task_block(&note.waitq, self);
-	return 0u32;
+	return 0u64;
 };
 
-fn note_deliver(note: *note_state, word: u32) void = {
+fn note_deliver(note: *note_state, word: u64) void = {
 	sync::acquire(&note.waitq.lock);
 	defer sync::release(&note.waitq.lock);
 
@@ -82,7 +82,7 @@ fn note_deliver(note: *note_state, word: u32) void = {
 
 	for (note.waitq.head != null) {
 		const task = blockq_get_task(note.waitq.head: *types::list);
-		arch::set_abi_return(task, word: u64);
+		arch::set_abi_return(task, word);
 		task_unblock(&note.waitq, task);
 	};
 

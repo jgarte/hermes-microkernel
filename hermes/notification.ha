@@ -9,6 +9,6 @@ export fn signal(addr: uapi::caddr, note: u32 = 1) (void | errno) = {
 };
 
 // Waits on a notification capability.
-export fn wait(addr: uapi::caddr) (u32 | errno) = {
+export fn wait(addr: uapi::caddr) (u64 | errno) = {
 	return rt::sys_wait(addr);
 };
