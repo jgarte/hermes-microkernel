@@ -43,9 +43,9 @@ export fn resume(task: *task) void = {
 	};
 
 	sync::acquire(&cpu.runq_lock, "sched::resume: cpu.runq_lock");
-	defer sync::release(&cpu.runq_lock);
 	runq_link(&cpu.runq, task);
 	task.cpu = cpu;
+	sync::release(&cpu.runq_lock);
 
 	if (cpu != local_cpu) {
 		arch::ipi_schedule(cpu);
