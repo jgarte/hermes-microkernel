@@ -24,6 +24,7 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
+	blockq: nullable *types::list,
 	blockq_link: types::list,
 };
 

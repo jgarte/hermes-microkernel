@@ -31,6 +31,18 @@ rt.do_sys_ident:
 	syscall
 	ret
 
+.global rt.do_sys_signal
+rt.do_sys_signal:
+	mov $SYS_signal, %rax
+	syscall
+	ret
+
+.global rt.do_sys_wait
+rt.do_sys_wait:
+	mov $SYS_wait, %rax
+	syscall
+	ret
+
 .global rt.do_sys_call
 rt.do_sys_call:
 	/* TODO: Flags? */

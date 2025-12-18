@@ -2,6 +2,7 @@ use arch;
 use atomic;
 use caps;
 use errors::{errno, EINVALID};
+use mmu;
 use sync;
 use types;
 use uapi::{ctype};
@@ -25,7 +26,8 @@ export fn notification_init(
 	cslot: *caps::cslot,
 	mem: *caps::capability,
 ) (*caps::capability | errno) = {
-	let state = memory_alloc(mem, 1)?: *note_state;
+	let state = memory_alloc(mem, 1)?;
+	let state = mmu::phys_tokernel(state): *note_state;
 	state.lock = sync::SPINLOCK_INIT;
 
 	let cslot = cslot: *notification;
@@ -71,6 +73,7 @@ fn note_deliver(note: *note_state) void = {
 	sync::acquire(&note.lock);
 	defer sync::release(&note.lock);
 
+	// TODO: Unblock all waiters
 	const task = match (note.waitq.head) {
 	case let next: *types::list =>
 		yield blockq_get_task(next);
@@ -78,8 +81,8 @@ fn note_deliver(note: *note_state) void = {
 		return; // nothing to do
 	};
 
-	task_unblock(&note.waitq, task);
 	arch::set_abi_return(task, note.word: u64);
+	task_unblock(&note.waitq, task);
 	note.word = 0;
 	note.high = 0;
 };

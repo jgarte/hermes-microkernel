@@ -1,3 +1,4 @@
+use arch;
 use types;
 
 // Returns a task from a reference to its intrusive link to the blocking queue.
@@ -8,6 +9,10 @@ fn blockq_get_task(link: *types::list) *task_state = {
 
 // Blocks a task.
 fn task_block(list: *types::list, task: *task_state) void = {
+	const cpu = arch::getcpu();
+	assert(cpu.task == &task.ctx, "task_block cannot block tasks other than caller");
+	arch::set_deferred_return(task);
+
 	const state = task_begin_state_change(task);
 	defer task_end_state_change(task, state);
 
@@ -31,8 +36,7 @@ fn task_unblock(list: *types::list, task: *task_state) void = {
 // Links a [[task]] to a blocking queue.
 export fn blockq_link(list: *types::list, item: *task_state) void = {
 	let link = &item.blockq_link;
-	assert(link.prev == null && link.next == null,
-		"res::blockq_link: attempted to double link task");
+	assert(!blockq_linked(item), "res::blockq_link: attempted to double link task");
 
 	match (list.tail) {
 	case let prev: *types::list =>
@@ -45,11 +49,13 @@ export fn blockq_link(list: *types::list, item: *task_state) void = {
 		list.head = link;
 		list.tail = link;
 	};
+
+	item.blockq = list;
 };
 
 // Unlinks a [[task]] from a blocking queue.
 export fn blockq_unlink(list: *types::list, item: *task_state) void = {
-	if (!blockq_linked(list, item)) {
+	if (!blockq_linked(item)) {
 		return;
 	};
 
@@ -70,11 +76,10 @@ export fn blockq_unlink(list: *types::list, item: *task_state) void = {
 
 	link.prev = null;
 	link.next = null;
+	item.blockq = null;
 };
 
 // Returns true if this task is linked to a blockq.
-fn blockq_linked(list: *types::list, item: *task_state) bool = {
-	let link = &item.blockq_link;
-	return (link.prev != null || list.head == link) ||
-			(link.next != null || list.tail == link);
+fn blockq_linked(item: *task_state) bool = {
+	return item.blockq != null;
 };
