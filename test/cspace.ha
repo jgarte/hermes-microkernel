@@ -6,6 +6,8 @@ use uapi::{caddr};
 export fn capalloc() u32 = {
 	const next = rt::bootinfo.unused.start;
 	rt::bootinfo.unused.start += 1;
+	assert(rt::bootinfo.unused.start < rt::bootinfo.unused.end,
+		"Ran out of capabilities");
 	return next;
 };
 
