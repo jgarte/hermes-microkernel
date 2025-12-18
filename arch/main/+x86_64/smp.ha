@@ -39,11 +39,11 @@ fn bootstrap_addr(addr: *opaque) *opaque = {
 	return (ptr - &ap_bootstrap_start: uintptr + AP_STARTUP_ADDR): *opaque;
 };
 
-fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
+fn smp_initcpu(ctx: *boot::context, n: *int, lapic: *dev::madt_lapic) void = {
 	// Touch up the bootstrap processor with details from ACPI
 	// XXX: Can the BSP be something other than the 0th processor in ACPI?
-	if (n == 0) {
-		let cpu = arch::getcpu(n);
+	if (*n == 0) {
+		let cpu = arch::getcpu(*n);
 		cpu.id = lapic.proc_id;
 		cpu.lapic = lapic.apic_id;
 		assert(dev::lapic_read(dev::APIC_IDR) == cpu.lapic);
@@ -52,13 +52,13 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 	};
 
 	// Configure secondary processor
-	if (n >= arch::MAX_CPU) {
+	if (*n >= arch::MAX_CPU) {
 		log::printfln("Warning: not enabling processor {}:{} (too many CPUs)",
 			n, lapic.proc_id);
 		return;
 	};
 
-	let cpu = arch::getcpu(n);
+	let cpu = arch::getcpu(*n);
 	cpu.id = lapic.proc_id;
 	cpu.lapic = lapic.apic_id;
 	cpu.stack = earlyalloc(ctx, arch::KERNEL_STACK_SIZE)
@@ -76,13 +76,27 @@ fn smp_initcpu(ctx: *boot::context, n: int, lapic: *dev::madt_lapic) void = {
 	// Send INIT
 	dev::lapic_send_ipi(cpu.lapic, 0x4500);
 	smp_wait(10);
-	// Send SIPI
-	dev::lapic_send_ipi(cpu.lapic, 0x4600 |
-		(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
 
-	for (atomic::loadu64(&ap_lock) == 0) void;
+	for (let i = 0z; i < 2; i += 1) {
+		// Clear errors
+		dev::lapic_write(dev::APIC_ESR, 0);
+		// Send startup IPI
+		dev::lapic_send_ipi(cpu.lapic, 0x4600 |
+			(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
+		smp_wait(200);
+	};
 
-	ap_booting = null;
+	defer ap_booting = null;
+
+	const deadline = time::get_ticks() + time::get_rate();
+	for (atomic::loadu64(&ap_lock) == 0) {
+		if (time::get_ticks() > deadline) {
+			log::printfln("AP {} bootup timed out", cpu.id);
+			static delete(arch::cpus[*n]);
+			*n -= 1;
+			return;
+		};
+	};
 };
 
 fn smp_wait(msec: u64) void = {
@@ -116,7 +130,7 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 		switch (entry.etype) {
 		case madt_entry_type::LAPIC =>
 			const entry = entry: *dev::madt_lapic;
-			smp_initcpu(ctx, ncpu, entry);
+			smp_initcpu(ctx, &ncpu, entry);
 			ncpu += 1;
 		case => void;
 		};
