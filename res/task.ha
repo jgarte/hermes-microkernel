@@ -24,7 +24,7 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
-	blockq: nullable *types::list,
+	blockq: nullable *blockq,
 	blockq_link: types::list,
 };
 
@@ -281,6 +281,15 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	};
 
 	ok = true;
+
+	match (task.blockq) {
+	case let queue: *blockq =>
+		sync::acquire(&queue.lock);
+		defer sync::release(&queue.lock);
+		blockq_unlink(queue, task);
+	case null =>
+		void;
+	};
 
 	if (task_cpu == null) {
 		return;

@@ -1,5 +1,11 @@
 use arch;
 use types;
+use sync;
+
+export type blockq = struct {
+	types::list,
+	lock: sync::spinlock,
+};
 
 // Returns a task from a reference to its intrusive link to the blocking queue.
 fn blockq_get_task(link: *types::list) *task_state = {
@@ -8,7 +14,7 @@ fn blockq_get_task(link: *types::list) *task_state = {
 };
 
 // Blocks a task.
-fn task_block(list: *types::list, task: *task_state) void = {
+fn task_block(queue: *blockq, task: *task_state) void = {
 	const cpu = arch::getcpu();
 	assert(cpu.task == &task.ctx, "task_block cannot block tasks other than caller");
 	arch::set_deferred_return(task);
@@ -19,42 +25,42 @@ fn task_block(list: *types::list, task: *task_state) void = {
 	assert(task.flags & task_flag::BLOCKED == 0);
 	task.flags |= task_flag::BLOCKED;
 
-	blockq_link(list, task);
+	blockq_link(queue, task);
 };
 
 // Unblocks a task.
-fn task_unblock(list: *types::list, task: *task_state) void = {
+fn task_unblock(queue: *blockq, task: *task_state) void = {
 	const state = task_begin_state_change(task);
 	defer task_end_state_change(task, state);
 
 	assert(task.flags & task_flag::BLOCKED != 0);
 	task.flags &= ~task_flag::BLOCKED;
 
-	blockq_unlink(list, task);
+	blockq_unlink(queue, task);
 };
 
 // Links a [[task]] to a blocking queue.
-export fn blockq_link(list: *types::list, item: *task_state) void = {
+export fn blockq_link(queue: *blockq, item: *task_state) void = {
 	let link = &item.blockq_link;
 	assert(!blockq_linked(item), "res::blockq_link: attempted to double link task");
 
-	match (list.tail) {
+	match (queue.tail) {
 	case let prev: *types::list =>
 		assert(prev.next == null);
 		link.prev = prev;
 		prev.next = link;
-		list.tail = link;
+		queue.tail = link;
 	case null =>
-		assert(list.head == null);
-		list.head = link;
-		list.tail = link;
+		assert(queue.head == null);
+		queue.head = link;
+		queue.tail = link;
 	};
 
-	item.blockq = list;
+	item.blockq = queue;
 };
 
 // Unlinks a [[task]] from a blocking queue.
-export fn blockq_unlink(list: *types::list, item: *task_state) void = {
+export fn blockq_unlink(queue: *blockq, item: *task_state) void = {
 	if (!blockq_linked(item)) {
 		return;
 	};
@@ -64,14 +70,14 @@ export fn blockq_unlink(list: *types::list, item: *task_state) void = {
 	case let prev: *types::list =>
 		prev.next = link.next;
 	case null =>
-		list.head = link.next;
+		queue.head = link.next;
 	};
 
 	match (link.next) {
 	case let next: *types::list =>
 		next.prev = link.prev;
 	case null =>
-		list.tail = link.prev;
+		queue.tail = link.prev;
 	};
 
 	link.prev = null;

@@ -15,8 +15,7 @@ export type notification = struct {
 static assert(size(notification) <= size(caps::cslot));
 
 export type note_state = struct {
-	lock: sync::spinlock,
-	waitq: types::list,
+	waitq: blockq,
 	word: u32,
 	high: u8,
 };
@@ -28,7 +27,7 @@ export fn notification_init(
 ) (*caps::capability | errno) = {
 	let state = memory_alloc(mem, 1)?;
 	let state = mmu::phys_tokernel(state): *note_state;
-	state.lock = sync::SPINLOCK_INIT;
+	state.waitq.lock = sync::SPINLOCK_INIT;
 
 	let cslot = cslot: *notification;
 	*cslot = notification {
@@ -64,25 +63,24 @@ export fn notification_wait(cap: *caps::capability) (u32 | errno) = {
 		return word;
 	};
 
+	sync::acquire(&note.waitq.lock);
+	defer sync::release(&note.waitq.lock);
+
 	const self = arch::getcpu().task: *task_state;
 	task_block(&note.waitq, self);
 	return 0u32;
 };
 
 fn note_deliver(note: *note_state) void = {
-	sync::acquire(&note.lock);
-	defer sync::release(&note.lock);
+	sync::acquire(&note.waitq.lock);
+	defer sync::release(&note.waitq.lock);
 
-	// TODO: Unblock all waiters
-	const task = match (note.waitq.head) {
-	case let next: *types::list =>
-		yield blockq_get_task(next);
-	case null =>
-		return; // nothing to do
+	for (note.waitq.head != null) {
+		const task = blockq_get_task(note.waitq.head: *types::list);
+		arch::set_abi_return(task, note.word: u64);
+		task_unblock(&note.waitq, task);
 	};
 
-	arch::set_abi_return(task, note.word: u64);
-	task_unblock(&note.waitq, task);
 	note.word = 0;
 	note.high = 0;
 };
