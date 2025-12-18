@@ -21,7 +21,7 @@ export fn ap_main() void = {
 	sched::schedule();
 };
 
-def AP_STARTUP_ADDR: uintptr = 0;
+def AP_STARTUP_ADDR: uintptr = 0x8000;
 
 export let ap_stack_base: uintptr = 0;
 @symbol("_ap_bootstrap_start") const ap_bootstrap_start: [*]u8;

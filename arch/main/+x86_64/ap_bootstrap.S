@@ -1,18 +1,21 @@
 // AP startup code
 .extern arch.main.ap_main
 .extern arch.main.ap_stack_base
+.set AP_BASE, 0x8000
 
 .code16
-.org 0x0
+.org 0
 .global _ap_bootstrap_start
 _ap_bootstrap_start:
+	cli
+
 	/* Enable PSE, PAE */
 	movl %cr4, %eax
 	orl $((1 << 4) | (1 << 5)), %eax
 	movl %eax, %cr4
 
 	/* Load page tables */
-	addr32 mov %cs:_ap_bootstrap_pml4-_ap_bootstrap_start, %eax
+	mov _ap_bootstrap_pml4-_ap_bootstrap_start+AP_BASE, %eax
 	mov %eax, %cr3
 
 	/* Enable SCE & LME (ref AMD vol 2 pg. 56) */
@@ -27,10 +30,10 @@ _ap_bootstrap_start:
 	movl %eax, %cr0
 
 	/* Set up kernel GDT */
-	lgdt gdtdesc-_ap_bootstrap_start
+	lgdt gdtdesc-_ap_bootstrap_start+AP_BASE
 
 	/* Jump to long mode */
-	data32 ljmp $0x08,$(ap_premain-_ap_bootstrap_start)
+	data32 ljmp $0x08,$(ap_premain-_ap_bootstrap_start+AP_BASE)
 
 .global _ap_bootstrap_pml4
 _ap_bootstrap_pml4:
@@ -66,7 +69,7 @@ gdt:
 	.long 0x00CF8900
 gdtdesc:
 	.word (gdtdesc - gdt - 1)
-	.long gdt - _ap_bootstrap_start
+	.long gdt - _ap_bootstrap_start + AP_BASE
 
 .code64
 .align 16
