@@ -92,7 +92,7 @@ export fn cspace_set_guard(
 	guardbits: u8,
 ) (void | errno) = {
 	let (cspace, _) = cspace_open(cap)?;
-	if (guardbits > 32) {
+	if (guardbits + cspace.radix > 32) {
 		return EINVALID;
 	};
 	cspace.guard = guard;
