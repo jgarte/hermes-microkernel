@@ -44,7 +44,7 @@ export fn page_unmap(cap: *caps::capability) (void | errno) = {
 		return ENOENT;
 	};
 
-	sync::acquire(&vspace_lock, "page_unmap: vspace_lock");
+	sync::acquire(&vspace_lock);
 	defer sync::release(&vspace_lock);
 
 	let ent = mmu::getpte(page.pml4, page.vaddr) as *pte;

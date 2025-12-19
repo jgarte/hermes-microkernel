@@ -146,7 +146,7 @@ export fn cspace_resolve(
 // Acquires the cspace lock.
 export fn cspace_lock_acquire(cap: *caps::capability) void = {
 	const (_, header) = cspace_open(cap)!;
-	sync::acquire(&header.lock, "cspace_lock_acquire");
+	sync::acquire(&header.lock, 2);
 };
 
 // Releases the cspace lock.

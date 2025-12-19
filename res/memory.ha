@@ -87,7 +87,7 @@ export fn memory_init_from_phys(
 	};
 	header.pages_used = overhead_pages;
 
-	sync::acquire(&memory_list_lock, "memory_init_from_phys: memory_list_lock");
+	sync::acquire(&memory_list_lock);
 	memory_link(&memory_list, header);
 	sync::release(&memory_list_lock);
 
@@ -115,7 +115,7 @@ export fn memory_alloc(
 	zero: bool = true,
 ) (uintptr | errno) = {
 	let header = memory_open(mem)?;
-	sync::acquire(&header.lock, "memory_alloc: header.lock");
+	sync::acquire(&header.lock);
 	defer sync::release(&header.lock);
 
 	if (memory_get_free_pages(mem)? < npage) {
@@ -176,7 +176,7 @@ export fn memory_ref_range(
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_ref_range: invalid range (length exceeds memory size)");
 
-	sync::acquire(&mem.lock, "memory_ref_range: header.lock");
+	sync::acquire(&mem.lock);
 	defer sync::release(&mem.lock);
 
 	const max = phys + (pages * PAGESIZE): uintptr;
@@ -276,7 +276,7 @@ export fn memory_get_refcount(
 
 // Looks up the [[memory_header]] which owns a given physical address.
 export fn memory_from_phys(phys: uintptr) *memory_header = {
-	sync::acquire(&memory_list_lock, "memory_from_phys: memory_list_lock");
+	sync::acquire(&memory_list_lock);
 	defer sync::release(&memory_list_lock);
 
 	let best: nullable *memory_header = null;
@@ -311,7 +311,7 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 
 // Acquires a lock on this memory header. See [[memory_unlock]] to unlock.
 export fn memory_lock(hdr: *memory_header) *locked_memory_header = {
-	sync::acquire(&hdr.lock, "memory_lock: hdr.lock");
+	sync::acquire(&hdr.lock, 2);
 	return hdr: *locked_memory_header;
 };
 

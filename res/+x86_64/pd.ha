@@ -41,7 +41,7 @@ export fn pd_unmap(cap: *caps::capability) (void | errno) = {
 		return ENOENT;
 	};
 
-	sync::acquire(&vspace_lock, "pd_unmap: vspace_lock");
+	sync::acquire(&vspace_lock);
 	defer sync::release(&vspace_lock);
 
 	// Cannot unmap a PD that is in use

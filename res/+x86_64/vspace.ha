@@ -79,7 +79,7 @@ export fn vspace_map(
 		return EINVALID;
 	};
 
-	sync::acquire(&vspace_lock, "vspace_map: vspace_lock");
+	sync::acquire(&vspace_lock);
 	defer sync::release(&vspace_lock);
 
 	const pml4i = vaddr >> 39;
@@ -172,7 +172,7 @@ export fn vspace_remap(
 		return EINVALID;
 	};
 
-	sync::acquire(&vspace_lock, "vspace_remap: vspace_lock");
+	sync::acquire(&vspace_lock);
 	defer sync::release(&vspace_lock);
 
 	const page = object: *page;
@@ -264,7 +264,7 @@ fn vspace_destroy_unlocked(
 		// empty.
 		let pml4 = mmu::phys_tokernel(vspace.pml4): *x86_64::pml4;
 
-		sync::acquire(&vspace_lock, "vspace_destroy_unlocked: vspace_lock");
+		sync::acquire(&vspace_lock);
 		defer sync::release(&vspace_lock);
 
 		// Kernel is always mapped at 511

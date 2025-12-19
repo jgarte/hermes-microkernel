@@ -31,7 +31,7 @@ export fn task_write_registers(
 	def MAX_COPY = offset(ctx.intno) / size(u64);
 
 	let task = task_open(cap)?;
-	sync::acquire(&task.lock, "task_write_registers: task.lock");
+	sync::acquire(&task.lock);
 	defer sync::release(&task.lock);
 	if (task.flags & task_flag::SUSPENDED == 0) {
 		return EBUSY;
@@ -52,7 +52,7 @@ export fn task_read_registers(
 	ctx: *uapi::context,
 ) (void | errno) = {
 	let task = task_open(cap)?;
-	sync::acquire(&task.lock, "task_read_registers: task.lock");
+	sync::acquire(&task.lock);
 	defer sync::release(&task.lock);
 	if (task.flags & task_flag::SUSPENDED == 0) {
 		return EBUSY;

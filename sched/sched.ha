@@ -12,7 +12,7 @@ fn res::task_can_schedule(task: *task) bool;
 // Enters the next pending task from the runq, or idles if empty.
 export fn schedule() never = {
 	let local = arch::getcpu();
-	sync::acquire(&local.runq_lock, "sched::schedule: local runq lock");
+	sync::acquire(&local.runq_lock);
 	atomic::storeu8(&local.interruptable, 1);
 
 	match (arch::get_task(local)) {
@@ -68,7 +68,7 @@ fn steal(local: *arch::cpu) nullable *task = {
 			continue;
 		};
 
-		sync::acquire(&cpu.runq_lock, "sched::steal: remote runq lock");
+		sync::acquire(&cpu.runq_lock);
 		defer sync::release(&cpu.runq_lock);
 
 		match (cpu.runq.head) {
@@ -81,7 +81,7 @@ fn steal(local: *arch::cpu) nullable *task = {
 			};
 
 			runq_unlink(&cpu.runq, task);
-			sync::acquire(&local.runq_lock, "sched::steal: local runq lock");
+			sync::acquire(&local.runq_lock);
 			runq_link(&local.runq, task);
 			task.cpu = local;
 			return task;

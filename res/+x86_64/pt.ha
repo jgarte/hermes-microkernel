@@ -41,7 +41,7 @@ export fn pt_unmap(cap: *caps::capability) (void | errno) = {
 		return ENOENT;
 	};
 
-	sync::acquire(&vspace_lock, "pt_unmap: vspace_lock");
+	sync::acquire(&vspace_lock);
 	defer sync::release(&vspace_lock);
 
 	// Cannot unmap a PT that is in use

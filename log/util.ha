@@ -39,14 +39,21 @@ export fn print(args: formattable...) size =
 export fn println(args: formattable...) size =
 	fprintln(&all, args...);
 
-// Prints a string. This function exists to have a simple declaration for
-// forward declarations, to allow modules to print to the kernel log without
-// introducing circular dependencies.
-export fn printstrs(s: str...) void = {
-	for (let s .. s) {
-		print(s);
+// Debug print helper which is easy to forward declare.
+export fn print_debug(items: (str | u64)...) void = {
+	sync::acquire(&line_lock);
+	defer sync::release(&line_lock);
+
+	for (let item .. items) {
+		match (item) {
+		case let s: str =>
+			print(s);
+		case let u: u64 =>
+			printf("{:x}", u);
+		};
+		print(" ");
 	};
-	println();
+	print("\n");
 };
 
 // Formats values for printing using the default format modifiers and writes

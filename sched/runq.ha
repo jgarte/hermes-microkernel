@@ -42,7 +42,7 @@ export fn resume(task: *task) void = {
 		yield cpu;
 	};
 
-	sync::acquire(&cpu.runq_lock, "sched::resume: cpu.runq_lock");
+	sync::acquire(&cpu.runq_lock);
 	runq_link(&cpu.runq, task);
 	task.cpu = cpu;
 	sync::release(&cpu.runq_lock);
