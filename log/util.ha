@@ -3,6 +3,8 @@
 
 use sync;
 
+// Spinlock used to prevent CPUs from fighting over the kernel log. Ensures a
+// complete line is (usually) written before the next CPU can write.
 let line_lock = sync::SPINLOCK_INIT;
 
 // Formats text for printing and writes it to all registered loggers.
@@ -21,7 +23,6 @@ export fn fprintfln(
 	fmt: str,
 	args: field...
 ) size = {
-	// XXX This is kind of dumb
 	sync::acquire(&line_lock);
 	defer sync::release(&line_lock);
 	return fprintf(out, fmt, args...) + write(out, ['\n']);
@@ -51,7 +52,6 @@ export fn printstrs(s: str...) void = {
 // Formats values for printing using the default format modifiers and writes
 // them to a [[logger]] separated by spaces and followed by a line feed.
 export fn fprintln(out: *logger, args: formattable...) size = {
-	// XXX This is kind of dumb
 	sync::acquire(&line_lock);
 	defer sync::release(&line_lock);
 	return fprint(out, args...) + write(out, ['\n']);

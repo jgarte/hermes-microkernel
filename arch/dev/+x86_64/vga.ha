@@ -1,6 +1,7 @@
 use arch::x86_64;
 use mmu;
 use log;
+use sync;
 
 // Number of rows in the VGA console.
 export def VGA_ROWS: size = 25;
@@ -39,6 +40,7 @@ export type vga_logger = struct {
 	cells: *[VGA_CELLS]u16,
 	row: uint,
 	col: uint,
+	lock: sync::spinlock,
 };
 
 // Initializes the VGA logger.
@@ -113,6 +115,9 @@ fn vga_putc(state: *vga_logger, rn: u8) void = {
 fn vga_write(state: *log::logger, buf: const []u8) void = {
 	let state = state: *vga_logger;
 	assert(state.write == &vga_write);
+	sync::acquire(&state.lock);
+	defer sync::release(&state.lock);
+
 	for (let i = 0z; i < len(buf); i += 1) {
 		vga_putc(state, buf[i]);
 	};

@@ -4,17 +4,11 @@
 use format::utf8;
 use strconv;
 use strings;
-use sync;
 use types;
-
-let lock = sync::SPINLOCK_INIT;
 
 // Formats values for printing using the default format modifiers and writes
 // them to a [[logger]] separated by spaces.
 export fn fprint(h: *logger, args: formattable...) size = {
-	sync::acquire(&lock);
-	defer sync::release(&lock);
-
 	let mod = mods { ... };
 	let n = 0z;
 	for (let i = 0z; i < len(args); i += 1) {
@@ -32,9 +26,6 @@ export fn fprintf(
 	fmt: str,
 	args: field...
 ) size = {
-	sync::acquire(&lock);
-	defer sync::release(&lock);
-
 	let n = 0z;
 	let it = iter(fmt, args);
 	for (true) match (next(&it)) {
