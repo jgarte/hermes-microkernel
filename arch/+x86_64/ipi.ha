@@ -29,7 +29,6 @@ export type ipi_message = struct {
 fn handle_ipi(ctx: *context) void = {
 	let self = getcpu();
 	dev::apic_eoi();
-	defer atomic::storeu32(&self.ipi.kind: *u32, ipi::NONE);
 
 	switch (self.ipi.kind) {
 	case ipi::NONE =>
@@ -42,6 +41,8 @@ fn handle_ipi(ctx: *context) void = {
 		atomic::storeu32(&self.ipi.kind: *u32, ipi::NONE);
 		sched::schedule();
 	};
+
+	atomic::storeu32(&self.ipi.kind: *u32, ipi::NONE);
 };
 
 // Sends an IPI instructing a remote CPU to reschedule.

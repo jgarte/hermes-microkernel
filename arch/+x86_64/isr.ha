@@ -1,3 +1,4 @@
+use arch::dev;
 use arch::x86_64;
 use arch::x86_64::{irq};
 use log;
@@ -35,11 +36,6 @@ export fn install_irq(
 	handler.user = user;
 };
 
-// Acknowledge an interrupt.
-export fn irq_ack(irq: u8) void = {
-	pic_eoi(irq);
-};
-
 fn pic_dispatch(irq: u8) void = {
 	if (irq == 7 || irq == 15) {
 		// Spurious IRQ
@@ -55,6 +51,7 @@ fn irq_dispatch(irq: u8) void = {
 	const cur = irq_handlers[irq];
 	if (cur == null) {
 		log::printfln("Warning: IRQ {} unhandled", irq);
+		dev::apic_eoi();
 		return;
 	};
 
@@ -121,7 +118,7 @@ export fn isr_handler(ctx: *context) *context = {
 	case irq::XM =>
 		xm(ctx);
 	case irq::SPUR =>
-		void; // Ignore spurious interrupt
+		dev::apic_eoi();
 	case irq::IPI =>
 		handle_ipi(ctx);
 	case =>
