@@ -42,6 +42,7 @@ export type cpu = struct {
 // entry.s relies on these offsets
 static assert(offset((null: *cpu).stack) == 8);
 static assert(offset((null: *cpu).ustack) == 16);
+static assert(offset((null: *cpu).task) == 24);
 
 // TODO: Implement more than 64 CPUs
 export def MAX_CPU = 64;

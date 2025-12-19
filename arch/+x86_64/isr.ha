@@ -50,7 +50,8 @@ fn pic_dispatch(irq: u8) void = {
 fn irq_dispatch(irq: u8) void = {
 	const cur = irq_handlers[irq];
 	if (cur == null) {
-		log::printfln("Warning: IRQ {} unhandled", irq);
+		log::printfln("CPU {}: Warning: IRQ {} unhandled",
+			getcpu().id, irq);
 		dev::apic_eoi();
 		return;
 	};
