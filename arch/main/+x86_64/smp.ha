@@ -39,18 +39,18 @@ fn bootstrap_addr(addr: *opaque) *opaque = {
 	return (ptr - &ap_bootstrap_start: uintptr + AP_STARTUP_ADDR): *opaque;
 };
 
+// Returns true if the CPU was configured correctly.
 fn smp_initcpu(
 	fadt: *dev::fadt,
 	ctx: *boot::context,
-	n: *int,
+	n: int,
 	lapic: *dev::madt_lapic,
-) void = {
+) bool = {
 	// Configure secondary processor
-	if (*n >= arch::MAX_CPU) {
+	if (n >= arch::MAX_CPU) {
 		log::printfln("Warning: not enabling processor {}:{} (too many CPUs)",
 			n, lapic.proc_id);
-		*n -= 1;
-		return;
+		return false;
 	};
 
 	const have_online_capable = dev::acpi_require_version(fadt, 6, 3);
@@ -59,11 +59,10 @@ fn smp_initcpu(
 			&& lapic.flags & dev::madt_lapic_flag::ONLINE_CAPABLE != 0;
 		log::printfln("Warning: CPU {} disabled via ACPI ({:b})",
 			lapic.proc_id, lapic.flags: u32);
-		*n -= 1;
-		return;
+		return false;
 	};
 
-	let cpu = arch::getcpu(*n);
+	let cpu = arch::getcpu(n);
 	cpu.id = lapic.proc_id;
 	cpu.lapic = lapic.apic_id;
 	cpu.stack = earlyalloc(ctx, arch::KERNEL_STACK_SIZE)
@@ -93,13 +92,13 @@ fn smp_initcpu(
 			(AP_STARTUP_ADDR / mmu::PAGESIZE): u32);
 
 		if (smp_wait(100, &ap_lock)) {
-			return;
+			return true;
 		};
 	};
 
 	log::printfln("AP {} bootup timed out", cpu.id);
-	static delete(arch::cpus[*n]);
-	*n -= 1;
+	static delete(arch::cpus[n]);
+	return false;
 };
 
 // Waits up to msec, or cancels if the cancellation word becomes nonzero.
@@ -182,8 +181,9 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 			continue;
 		};
 
-		smp_initcpu(fadt, ctx, &ncpu, entry);
-		ncpu += 1;
+		if (smp_initcpu(fadt, ctx, ncpu, entry)) {
+			ncpu += 1;
+		};
 	};
 
 	log::printfln("SMP: {} CPUs online", ncpu);
