@@ -111,7 +111,7 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	const local = local_cpu == task_cpu;
 	const suspend_self = caller == task;
 	if (suspend_self) {
-		arch::set_deferred_return(task, 0u64);
+		arch::set_deferred_return(0u64);
 	} else if (!local) {
 		// Temporarily release the local cspace lock in case the target
 		// CPU is waiting to acquire it, otherwise the IPI will never be
