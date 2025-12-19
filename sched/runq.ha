@@ -61,13 +61,7 @@ export fn suspend(task: *task) void = {
 	};
 
 	const cpu = task.cpu as *arch::cpu;
-	sync::acquire(&cpu.runq_lock, "sched::suspend: cpu.runq_lock");
+	sync::acquire(&cpu.runq_lock);
 	defer sync::release(&cpu.runq_lock);
 	runq_unlink(&cpu.runq, task);
-
-	// If we're currently executing this task, remove it from the CPU so
-	// that it does not re-enter the runq when schedule swaps it out.
-	if (arch::get_task(cpu) == &task.ctx) {
-		arch::set_task(null);
-	};
 };

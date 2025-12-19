@@ -93,11 +93,17 @@ export fn task_configure(
 // Marks a task as suspended. If the the task is currently running, it is
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
-	const local_cpu = arch::getcpu();
-	const caller = arch::get_task(local_cpu): *task_state;
-
 	let task = task_open(cap)?;
 	let task_cpu = task.cpu;
+
+	const local_cpu = arch::getcpu();
+	const current = arch::get_task(local_cpu): *task_state;
+
+	const local = task_cpu == arch::getcpu();
+	const suspend_self = task == current;
+	if (suspend_self) {
+		arch::set_deferred_return(0u64);
+	};
 
 	const state = task_begin_state_change(task);
 	task.flags |= task_flag::SUSPENDED;
@@ -107,18 +113,13 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 		return;
 	};
 
-	const local_cpu = arch::getcpu();
-	const local = local_cpu == task_cpu;
-	const suspend_self = caller == task;
-	if (suspend_self) {
-		arch::set_deferred_return(0u64);
-	} else if (!local) {
+	if (!local) {
 		// Temporarily release the local cspace lock in case the target
 		// CPU is waiting to acquire it, otherwise the IPI will never be
 		// processed.
-		cspace_lock_release(&caller.cspace);
+		cspace_lock_release(&current.cspace);
 		arch::ipi_schedule(task_cpu as *arch::cpu, true);
-		cspace_lock_acquire(&caller.cspace);
+		cspace_lock_acquire(&current.cspace);
 	};
 };
 
@@ -250,9 +251,40 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		return;
 	};
 
+	// Process the task destruction
 	let ok = false;
 	defer if (!ok) {
 		memory_ref(phys)!;
+	};
+
+	// If the task has an assigned CPU, shut it down
+	match (task_cpu) {
+	case let cpu: *arch::cpu =>
+		task.flags |= task_flag::SUSPENDED;
+		sched::suspend(task);
+
+		// If the task is assigned to a remote CPU, make sure that it
+		// stops running before we proceed.
+		if (!local && arch::get_task(cpu) == &task.ctx) {
+			// Temporarily release the local cspace lock in case the
+			// target CPU is waiting to acquire it, otherwise the
+			// IPI will never be processed.
+			cspace_lock_release(&caller.cspace);
+			arch::ipi_schedule(cpu, true);
+			cspace_lock_acquire(&caller.cspace);
+		};
+	case null =>
+		void;
+	};
+
+	// If the task is blocking, take it off of the queue
+	match (task.blockq) {
+	case let queue: *blockq =>
+		sync::acquire(&queue.lock, "task_destroy: task.blockq.lock");
+		defer sync::release(&queue.lock);
+		blockq_unlink(queue, task);
+	case null =>
+		void;
 	};
 
 	const cspace_mem = cspace_get_memory(&task.cspace);
@@ -281,36 +313,10 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	};
 
 	ok = true;
-
-	match (task.blockq) {
-	case let queue: *blockq =>
-		sync::acquire(&queue.lock, "task_destroy: task.blockq.lock");
-		defer sync::release(&queue.lock);
-		blockq_unlink(queue, task);
-	case null =>
-		void;
-	};
-
-	if (task_cpu == null) {
-		return;
-	};
-
-	const task_cpu = task_cpu as *arch::cpu;
-	sched::suspend(task);
+	cap.header = ctype::NULL;
 
 	if (destroy_self) {
-		cap.header = ctype::NULL;
+		arch::set_task(null);
 		sched::schedule();
-	} else if (!local) {
-		// Temporarily release the local cspace lock in case the target
-		// CPU is waiting to acquire it, otherwise the IPI will never be
-		// processed.
-		//
-		// Note: we have to wait on the IPI to finish so that the task
-		// is no longer in use by the remote CPU, before we unlock the
-		// memory and release the task state page.
-		cspace_lock_release(&caller.cspace);
-		arch::ipi_schedule(task_cpu, true);
-		cspace_lock_acquire(&caller.cspace);
 	};
 };

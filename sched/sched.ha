@@ -7,6 +7,7 @@ use sync;
 
 // Forward declaration
 fn res::vspace_activate(cap: *caps::capability) (void | errno);
+fn res::task_can_schedule(task: *task) bool;
 
 // Enters the next pending task from the runq, or idles if empty.
 export fn schedule() never = {
@@ -17,7 +18,10 @@ export fn schedule() never = {
 	match (arch::get_task(local)) {
 	case let ctx: *arch::context =>
 		const task = ctx: *task;
-		runq_link(&local.runq, task);
+		if (res::task_can_schedule(task)) {
+			runq_link(&local.runq, task);
+		};
+		arch::set_task(null);
 	case null => void;
 	};
 
@@ -26,11 +30,12 @@ export fn schedule() never = {
 		atomic::storeu8(&local.idle, 0);
 		yield runq_get_task(next);
 	case null =>
+		// Note: steal releases the local runq lock. If it finds a task
+		// to steal, it re-acquires the lock.
 		yield match (steal(local)) {
 		case let t: *task =>
 			yield t;
 		case null =>
-			arch::set_task(null);
 			atomic::storeu8(&local.idle, 1);
 			arch::disable_preempt();
 			arch::enter_user(&arch::idle_context, true);
@@ -47,6 +52,8 @@ export fn schedule() never = {
 	};
 
 	sync::release(&local.runq_lock);
+
+	assert(res::task_can_schedule(next));
 	res::vspace_activate(&next.vspace)!;
 	arch::enter_user(&next.ctx);
 };

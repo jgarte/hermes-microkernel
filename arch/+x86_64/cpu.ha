@@ -8,6 +8,12 @@ use uapi;
 // Size of the kernel stack. 32 KiB.
 export def KERNEL_STACK_SIZE: size = 32768;
 
+// TODO: Implement more than 64 CPUs
+export def MAX_CPU = 64;
+
+let cpus_static: [MAX_CPU]cpu = [@undefined...];
+export let cpus: []cpu = [];
+
 export type cpu_stat = struct {
 	uapi::cpu_stat,
 	// Timestamp of the last time we switched contexts
@@ -40,26 +46,10 @@ export type cpu = struct {
 	interruptable: u8,
 };
 
-// Returns the task currently running on the given CPU, or null if idle.
-export fn get_task(cpu: *cpu) nullable *context = {
-	return atomic::loadu64(&getcpu().task: *u64): uintptr: nullable *context;
-};
-
-// Sets the current CPU's task.
-export fn set_task(ctx: nullable *context) void = {
-	atomic::storeu64(&getcpu().task: *u64, ctx: uintptr: u64);
-};
-
 // entry.s relies on these offsets
 static assert(offset((null: *cpu).stack) == 8);
 static assert(offset((null: *cpu).ustack) == 16);
 static assert(offset((null: *cpu).task) == 24);
-
-// TODO: Implement more than 64 CPUs
-export def MAX_CPU = 64;
-
-let cpus_static: [MAX_CPU]cpu = [@undefined...];
-export let cpus: []cpu = [];
 
 @init fn init() void = {
 	cpus = cpus_static[..0];
@@ -84,6 +74,16 @@ export fn getcpu(n: int = -1) *cpu = {
 	cpus[n].stats.next = &cpus[n].stats.kern;
 	cpus[n].cpu = &cpus[n];
 	return &cpus[n];
+};
+
+// Returns the task currently running on the given CPU, or null if idle.
+export fn get_task(cpu: *cpu) nullable *context = {
+	return atomic::loadu64(&cpu.task: *u64): uintptr: nullable *context;
+};
+
+// Sets the current CPU's task.
+export fn set_task(ctx: nullable *context) void = {
+	atomic::storeu64(&getcpu().task: *u64, ctx: uintptr: u64);
 };
 
 // Grabs the flags for the currently executing system call.
