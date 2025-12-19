@@ -13,7 +13,7 @@ export fn call(user: u64, ...) (u64, u64) = {
 	defer vaend(ap);
 
 	// Note: SYS_call retains a lock on the caller's cspace for its duration
-	const task = cpu.task: *res::task_state;
+	const task = arch::get_task(cpu): *res::task_state;
 	const cspace = get_cspace();
 	res::cspace_lock_acquire(cspace);
 	defer res::cspace_lock_release(cspace);

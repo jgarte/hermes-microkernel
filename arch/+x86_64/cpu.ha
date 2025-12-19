@@ -1,4 +1,5 @@
 use arch::x86_64;
+use atomic;
 use sync;
 use time;
 use types;
@@ -37,6 +38,16 @@ export type cpu = struct {
 	pml4: uintptr,
 	idle: u8,
 	interruptable: u8,
+};
+
+// Returns the task currently running on the given CPU, or null if idle.
+export fn get_task(cpu: *cpu) nullable *context = {
+	return atomic::loadu64(&getcpu().task: *u64): uintptr: nullable *context;
+};
+
+// Sets the current CPU's task.
+export fn set_task(ctx: nullable *context) void = {
+	atomic::storeu64(&getcpu().task: *u64, ctx: uintptr: u64);
 };
 
 // entry.s relies on these offsets

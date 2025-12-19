@@ -14,7 +14,7 @@ export fn schedule() never = {
 	sync::acquire(&local.runq_lock, "sched::schedule: local runq lock");
 	atomic::storeu8(&local.interruptable, 1);
 
-	match (local.task) {
+	match (arch::get_task(local)) {
 	case let ctx: *arch::context =>
 		const task = ctx: *task;
 		runq_link(&local.runq, task);
@@ -30,15 +30,15 @@ export fn schedule() never = {
 		case let t: *task =>
 			yield t;
 		case null =>
+			arch::set_task(null);
 			atomic::storeu8(&local.idle, 1);
 			arch::disable_preempt();
-			local.task = null;
 			arch::enter_user(&arch::idle_context, true);
 		};
 	};
 
 	runq_unlink(&local.runq, next);
-	local.task = &next.ctx;
+	arch::set_task(&next.ctx);
 
 	if (local.runq.head != null) {
 		arch::enable_preempt();

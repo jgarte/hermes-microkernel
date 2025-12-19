@@ -67,7 +67,7 @@ export fn suspend(task: *task) void = {
 
 	// If we're currently executing this task, remove it from the CPU so
 	// that it does not re-enter the runq when schedule swaps it out.
-	if (cpu.task == &task.ctx) {
-		cpu.task = null;
+	if (arch::get_task(cpu) == &task.ctx) {
+		arch::set_task(null);
 	};
 };

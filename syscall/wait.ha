@@ -14,7 +14,7 @@ export fn wait(addr: uapi::caddr, word: u32) (u64, u64) = {
 
 fn do_wait(addr: uapi::caddr) (u64 | errno) = {
 	const cpu = arch::getcpu();
-	const task = cpu.task: *res::task_state;
+	const task = arch::get_task(cpu): *res::task_state;
 	const cspace = get_cspace();
 	res::cspace_lock_acquire(cspace);
 	defer res::cspace_lock_release(cspace);

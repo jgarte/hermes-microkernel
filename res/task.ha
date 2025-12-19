@@ -94,7 +94,7 @@ export fn task_configure(
 // interrupted.
 export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	const local_cpu = arch::getcpu();
-	const caller = local_cpu.task: *task_state;
+	const caller = arch::get_task(local_cpu): *task_state;
 
 	let task = task_open(cap)?;
 	let task_cpu = task.cpu;
@@ -109,8 +109,8 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 
 	const local_cpu = arch::getcpu();
 	const local = local_cpu == task_cpu;
-	const self = local_cpu.task == &task.ctx;
-	if (self) {
+	const suspend_self = caller == task;
+	if (suspend_self) {
 		arch::set_deferred_return(task, 0u64);
 	} else if (!local) {
 		// Temporarily release the local cspace lock in case the target
@@ -231,12 +231,12 @@ export const task_ctable = caps::ctable {
 
 fn task_destroy(cap: *caps::capability) (void | errno) = {
 	const local_cpu = arch::getcpu();
-	const caller = local_cpu.task: *task_state;
+	const caller = arch::get_task(local_cpu): *task_state;
 
 	let task = task_open(cap)?;
 	const task_cpu = task.cpu;
 	const local = task_cpu == local_cpu;
-	const destroy_self = local_cpu.task == &task.ctx;
+	const destroy_self = caller == task;
 
 	const phys = mmu::kernel_tophys(task);
 	const mem = memory_from_phys(phys);

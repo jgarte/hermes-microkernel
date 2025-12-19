@@ -16,7 +16,8 @@ fn blockq_get_task(link: *types::list) *task_state = {
 // Blocks a task. The caller must hold the blockq lock.
 fn task_block(queue: *blockq, task: *task_state) void = {
 	const cpu = arch::getcpu();
-	assert(cpu.task == &task.ctx, "task_block cannot block tasks other than caller");
+	assert(arch::get_task(cpu) == &task.ctx,
+		"task_block cannot block tasks other than caller");
 	arch::set_deferred_return(task);
 
 	const state = task_begin_state_change(task);
