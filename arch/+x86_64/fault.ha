@@ -1,12 +1,13 @@
 use arch::dev;
 use arch::x86_64;
 use arch::x86_64::{irq};
+use debug;
 use log;
 use mmu;
 
 // Prints a [[context]] structure to the kernel log.
 export fn log_context(ctx: *context, reason: str = "fault") void = {
-	log::printfln("CPU {}: {}", getcpu().id, reason);
+	log::printfln("\nCPU {}: {}", getcpu().id, reason);
 	log::printfln("{:.2x} cs {:.2x} ss {} intno {:.16x} errcode",
 		ctx.cs, ctx.ss, ctx.intno, ctx.errcode);
 	log::printfln("{:.16x} rip    {:.16x} rsp    {:.16x} rflags",
@@ -24,6 +25,12 @@ export fn log_context(ctx: *context, reason: str = "fault") void = {
 	log::printfln("{:.16x} cr0    {:.16x} cr2    {:.16x} cr3",
 		x86_64::rdcr0(), x86_64::rdcr2(), x86_64::rdcr3());
 	log::printfln("{:.16x} cr4", x86_64::rdcr4());
+
+	let fp = debug::stackframe {
+		fp = ctx.rbp: uintptr: nullable *debug::stackframe,
+		ip = ctx.rip: uintptr,
+	};
+	log::print_backtrace(fp);
 };
 
 // Logs all of the page table structures associated with a virtual address.
