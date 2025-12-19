@@ -41,6 +41,7 @@ export fn set_deferred_return(ctx: *context, ret: (u64 | errno) = 0u64) void = {
 	const stack = self.stack: *[*]u64;
 	ctx.rflags = stack[-1];
 	ctx.rip = stack[-2];
+	ctx.rbp = stack[-3];
 	ctx.rsp = self.ustack;
 	set_abi_return(ctx, ret);
 };

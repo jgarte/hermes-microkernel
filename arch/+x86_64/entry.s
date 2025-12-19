@@ -129,6 +129,7 @@ isr_common:
 	mov %rsp, %rdi
 	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 
+	xorq %rbp, %rbp /* Reset frame pointer */
 	call arch.isr_handler
 _isr_exit:
 	mov %rax, %rsp
@@ -196,15 +197,17 @@ arch.syscall:
 	mov %gs:CPULOCAL_KERNEL_STACK, %rsp
 	push %r11	/* rflags */
 	push %rcx	/* rip */
+	push %rbp	/* frame pointer */
 	push %rax	/* syscall number + flags (x-ref arch::get_syscall_flags) */
-	subq $8, %rsp   /* align on 32-byte boundary */
 	movq %r10, %rcx /* System-V ABI 4th argument */
 
+	xorq %rbp, %rbp /* reset frame pointer */
 	and $0xFF, %rax /* syscall number */
 	cmp $NSYSCALL, %rax
 	jl 1f
 
 	mov $ENOSYS, %rax
+	mov  8(%rsp), %rbp
 	mov 16(%rsp), %rcx
 	mov 24(%rsp), %r11
 	mov %gs:CPULOCAL_USER_STACK, %rsp
@@ -217,6 +220,7 @@ arch.syscall:
 	jmp *(%rax)
 
 sysret:
+	mov  8(%rsp), %rbp
 	mov 16(%rsp), %rcx
 	mov 24(%rsp), %r11
 	mov %gs:CPULOCAL_USER_STACK, %rsp
