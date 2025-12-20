@@ -28,7 +28,7 @@ static assert(size(cspace) <= size(caps::cslot));
 // 	N << task.cspace.guardbits + task.cspace.radix | C
 type cspace_header = struct {
 	caps::capability,
-	lock: sync::spinlock,
+	lock: sync::rwlock,
 	// Saves us a translation step when updating refcounts
 	phys: uintptr,
 };
@@ -70,7 +70,7 @@ export fn cspace_init(
 		// Set an invalid ctype as a guard against accidentally using
 		// this "capability"
 		header = 0xFF: ctype,
-		lock = sync::SPINLOCK_INIT,
+		lock = sync::RWLOCK_INIT,
 		phys = phys,
 	};
 
@@ -143,16 +143,37 @@ export fn cspace_resolve(
 	return cap: *caps::cslot;
 };
 
-// Acquires the cspace lock.
-export fn cspace_lock_acquire(cap: *caps::capability) void = {
+// Acquires a read lock on a cspace.
+export fn cspace_lock_read(cap: *caps::capability) void = {
 	const (_, header) = cspace_open(cap)!;
-	sync::acquire(&header.lock, 2);
+	sync::acquire_rd(&header.lock, 2);
 };
 
-// Releases the cspace lock.
-export fn cspace_lock_release(cap: *caps::capability) void = {
+// Releases a read lock on a cspace.
+export fn cspace_unlock_read(cap: *caps::capability) void = {
 	const (_, header) = cspace_open(cap)!;
-	sync::release(&header.lock);
+	sync::release_rd(&header.lock);
+};
+
+// Acquires a write lock on a cspace.
+export fn cspace_lock_write(cap: *caps::capability) void = {
+	const (_, header) = cspace_open(cap)!;
+	sync::acquire_wr(&header.lock, 2);
+};
+
+// Releases a write lock on a cspace.
+export fn cspace_unlock_write(cap: *caps::capability) void = {
+	const (_, header) = cspace_open(cap)!;
+	sync::release_wr(&header.lock);
+};
+
+// Returns true if two cspaces share the same set of slots.
+export fn cspace_equal(a: *caps::capability, b: *caps::capability) bool = {
+	const a = a: *cspace;
+	const b = b: *cspace;
+	assert(caps::istype(a, ctype::CSPACE));
+	assert(caps::istype(b, ctype::CSPACE));
+	return a.slots == b.slots;
 };
 
 // cspace ctable implementation

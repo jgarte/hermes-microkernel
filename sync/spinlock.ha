@@ -21,7 +21,7 @@ export fn acquire(lock: *spinlock, frames: uint = 1) void = {
 	for (frames > 0; frames -= 1) {
 		fp = debug::next(fp) as debug::stackframe;
 	};
-	let caller = debug::frame_pc(fp);
+	const caller = debug::frame_pc(fp);
 
 	const held = atomic::loadu64(&lock.held);
 	const ticket = atomic::addu64(&lock.ticket, 1) - 1;

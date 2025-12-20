@@ -15,8 +15,8 @@ export fn call(user: u64, ...) (u64, u64) = {
 	// Note: SYS_call retains a lock on the caller's cspace for its duration
 	const task = arch::get_task(cpu): *res::task_state;
 	const cspace = get_cspace();
-	res::cspace_lock_acquire(cspace);
-	defer res::cspace_lock_release(cspace);
+	res::cspace_lock_read(cspace);
+	defer res::cspace_unlock_read(cspace);
 
 	const addr = user: u32;
 	const user = (user >> 32): u32;

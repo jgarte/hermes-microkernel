@@ -16,8 +16,8 @@ fn do_wait(addr: uapi::caddr) (u64 | errno) = {
 	const cpu = arch::getcpu();
 	const task = arch::get_task(cpu): *res::task_state;
 	const cspace = get_cspace();
-	res::cspace_lock_acquire(cspace);
-	defer res::cspace_lock_release(cspace);
+	res::cspace_lock_read(cspace);
+	defer res::cspace_unlock_read(cspace);
 
 	const note = res::cspace_resolve(cspace, addr)?;
 	const word = res::notification_wait(note)?;

@@ -114,12 +114,7 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	};
 
 	if (!local) {
-		// Temporarily release the local cspace lock in case the target
-		// CPU is waiting to acquire it, otherwise the IPI will never be
-		// processed.
-		cspace_lock_release(&current.cspace);
 		arch::ipi_schedule(task_cpu as *arch::cpu, true);
-		cspace_lock_acquire(&current.cspace);
 	};
 };
 
@@ -266,12 +261,7 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		// If the task is assigned to a remote CPU, make sure that it
 		// stops running before we proceed.
 		if (!local && arch::get_task(cpu) == &task.ctx) {
-			// Temporarily release the local cspace lock in case the
-			// target CPU is waiting to acquire it, otherwise the
-			// IPI will never be processed.
-			cspace_lock_release(&caller.cspace);
 			arch::ipi_schedule(cpu, true);
-			cspace_lock_acquire(&caller.cspace);
 		};
 	case null =>
 		void;
@@ -295,9 +285,10 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		// normally because SYS_call will attempt to use a dead
 		// reference to the task to check if it's still schedulable.
 		//
-		// So we manually release the cspace lock it acquired, in case
-		// other references to this cspace exist, to avoid a deadlock.
-		cspace_lock_release(&task.cspace);
+		// So we manually release the cspace lock acquired by
+		// sys_call_cspace, in case other references to this cspace
+		// exist, to avoid a deadlock.
+		cspace_unlock_write(&task.cspace);
 	};
 
 	if (cspace_mem == mem) {

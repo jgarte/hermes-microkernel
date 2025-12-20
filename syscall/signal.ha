@@ -13,8 +13,8 @@ export fn signal(addr: uapi::caddr, word: u32) (u64, u64) = {
 
 fn do_signal(addr: uapi::caddr, word: u32) (void | errno) = {
 	const cspace = get_cspace();
-	res::cspace_lock_acquire(cspace);
-	defer res::cspace_lock_release(cspace);
+	res::cspace_lock_read(cspace);
+	defer res::cspace_unlock_read(cspace);
 
 	const note = res::cspace_resolve(cspace, addr)?;
 	res::notification_signal(note, word)?;

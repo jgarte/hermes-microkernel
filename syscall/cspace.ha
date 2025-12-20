@@ -9,7 +9,24 @@ fn sys_call_cspace(
 	user: u32,
 	ap: valist,
 ) (u64 | errno) = {
+	// TODO: We have to lock intermediate cspaces when resolving
+	// recursively!
 	const func = user: uapi::cspace_func;
+	const user = get_cspace();
+	const is_user = res::cspace_equal(cspace, user);
+	if (is_user) {
+		// Release read lock acquired by SYS_call
+		res::cspace_unlock_read(cspace);
+	};
+	res::cspace_lock_write(cspace);
+	defer {
+		res::cspace_unlock_write(cspace);
+		// Re-acquire read lock for SYS_call
+		if (is_user) {
+			res::cspace_lock_read(cspace);
+		};
+	};
+
 	switch (func) {
 	case uapi::cspace_func::SET_GUARD =>
 		// set_guard(guard: u32, bits: u8)
