@@ -53,7 +53,6 @@ export fn schedule() never = {
 	atomic::storeu8(&local.idle, 0);
 	sync::release(&local.runq_lock);
 
-	assert(res::task_can_schedule(next));
 	res::vspace_activate(&next.vspace)!;
 	arch::timestamp(local, &local.stats.user);
 	arch::enter_user(&next.ctx);

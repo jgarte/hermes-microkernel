@@ -257,8 +257,9 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		memory_ref(phys)!;
 	};
 
+	const state = task_begin_state_change(task);
 	task.flags |= task_flag::SUSPENDED;
-	sched::suspend(task);
+	task_end_state_change(task, state);
 
 	// Unlock the caller's cspace to avoid deadlocks when sending the IPI to
 	// a CPU that is busy with the same cspace.
