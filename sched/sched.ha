@@ -55,6 +55,7 @@ export fn schedule() never = {
 
 	assert(res::task_can_schedule(next));
 	res::vspace_activate(&next.vspace)!;
+	arch::timestamp(local, &local.stats.user);
 	arch::enter_user(&next.ctx);
 };
 
