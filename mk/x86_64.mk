@@ -107,13 +107,13 @@ QEMU_TARGETS=target/hermes.iso
 
 check: $(QEMU_TARGETS)
 	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
-		-smp 4 \
+		-smp $(NCPU) \
 		-display none \
 		-serial stdio
 
 check-kvm: $(QEMU_TARGETS)
 	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
-		-smp 4 \
+		-smp $(NCPU) \
 		-enable-kvm \
 		-display none \
 		-serial stdio
@@ -131,13 +131,13 @@ check-nosmp-kvm: $(QEMU_TARGETS)
 
 check-gfx: $(QEMU_TARGETS)
 	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) \
-		-smp 4 \
+		-smp $(NCPU) \
 		-display sdl \
 		-serial stdio
 
 check-gdb: $(QEMU_TARGETS)
 	./scripts/qemu-isa-exit qemu-system-$(QEMUARCH) $(QEMUARGS) -s -S \
-		-smp 4 \
+		-smp $(NCPU) \
 		-display none \
 		-serial stdio
 

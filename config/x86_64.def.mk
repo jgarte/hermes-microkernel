@@ -20,6 +20,10 @@ ENABLE_LEGACY=1
 # 0: make check et al will boot with legacy boot
 PREFER_EFI=0
 
+#
+# Number of CPU cores to boot with qemu for testing
+NCPU=4
+
 # Legacy boot configuration
 # Only required if ENABLE_LEGACY=1
 SYSLINUX = /usr/share/syslinux
