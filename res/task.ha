@@ -239,6 +239,11 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	const locked = memory_lock(mem);
 	defer memory_unlock(locked);
 
+	// Prevent race, see comment below.
+	if (!caps::istype(cap, ctype::TASK)) {
+		return;
+	};
+
 	const refcount = memory_get_refcount(locked, phys);
 	const destroyed = memory_unref(locked, phys);
 
@@ -250,6 +255,24 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	let ok = false;
 	defer if (!ok) {
 		memory_ref(phys)!;
+	};
+
+	// Unlock the caller's cspace to avoid deadlocks when sending the IPI to
+	// a CPU that is busy with the same cspace.
+	//
+	// It's safe to do this even though we're in the middle of deleting a
+	// capability because we hold the last reference to this capability and
+	// the cslot cannot be reused until we update the header.
+	//
+	// We can technically have several tasks racing to delete the same task,
+	// in the same cspace, in which case they'll get queued up behind the
+	// memory lock and then return from the branch above.
+	cspace_unlock_write(&caller.cspace);
+
+	defer if (!destroy_self) {
+		// Re-acquire the write lock so that SYS_call can dispose of it
+		// XXX: Would be nice to have a way to skip this
+		cspace_lock_write(&caller.cspace);
 	};
 
 	// If the task has an assigned CPU, shut it down
@@ -279,17 +302,6 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 
 	const cspace_mem = cspace_get_memory(&task.cspace);
 	const vspace_mem = vspace_get_memory(&task.vspace);
-
-	if (destroy_self) {
-		// In the event we're destroying our own task, we cannot return
-		// normally because SYS_call will attempt to use a dead
-		// reference to the task to check if it's still schedulable.
-		//
-		// So we manually release the cspace lock acquired by
-		// sys_call_cspace, in case other references to this cspace
-		// exist, to avoid a deadlock.
-		cspace_unlock_write(&task.cspace);
-	};
 
 	if (cspace_mem == mem) {
 		cspace_destroy_unlocked(locked, &task.cspace)?;
