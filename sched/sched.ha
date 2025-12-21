@@ -27,7 +27,6 @@ export fn schedule() never = {
 
 	const next = match (local.runq.head) {
 	case let next: *types::list =>
-		atomic::storeu8(&local.idle, 0);
 		yield runq_get_task(next);
 	case null =>
 		// Note: steal releases the local runq lock. If it finds a task
@@ -36,8 +35,8 @@ export fn schedule() never = {
 		case let t: *task =>
 			yield t;
 		case null =>
-			atomic::storeu8(&local.idle, 1);
 			arch::disable_preempt();
+			atomic::storeu8(&local.idle, 1);
 			arch::enter_user(&arch::idle_context, true);
 		};
 	};
@@ -51,6 +50,7 @@ export fn schedule() never = {
 		arch::disable_preempt();
 	};
 
+	atomic::storeu8(&local.idle, 0);
 	sync::release(&local.runq_lock);
 
 	assert(res::task_can_schedule(next));

@@ -79,9 +79,5 @@ export fn ipi_wake(cpu: *cpu, wait: bool = false) void = {
 		return;
 	};
 
-	if (!atomic::casu8(&cpu.idle, 0, 1)) {
-		return;
-	};
-
 	return ipi_schedule(cpu, wait);
 };
