@@ -48,7 +48,7 @@ export fn resume(task: *task) void = {
 	sync::release(&cpu.runq_lock);
 
 	if (cpu != local_cpu) {
-		arch::ipi_schedule(cpu);
+		arch::ipi_wake(cpu);
 	} else {
 		arch::enable_preempt();
 	};

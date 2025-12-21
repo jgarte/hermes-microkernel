@@ -50,10 +50,6 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 	if (atomic::loadu8(&cpu.interruptable) == 0) {
 		return;
 	};
-	// Don't bother signalling active CPUs to schedule
-	if (!atomic::casu8(&cpu.idle, 0, 1)) {
-		return;
-	};
 
 	const deadline = time::get_ticks() + time::get_rate() * 2;
 	for (!atomic::casu32(&cpu.ipi.kind: *u32, ipi::NONE, ipi::SCHEDULE)) {
@@ -75,4 +71,17 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 			return;
 		};
 	};
+};
+
+// Sends an IPI instructing a remote CPU to wake from idle.
+export fn ipi_wake(cpu: *cpu, wait: bool = false) void = {
+	if (atomic::loadu8(&cpu.interruptable) == 0) {
+		return;
+	};
+
+	if (!atomic::casu8(&cpu.idle, 0, 1)) {
+		return;
+	};
+
+	return ipi_schedule(cpu, wait);
 };

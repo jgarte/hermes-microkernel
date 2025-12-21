@@ -134,7 +134,7 @@ fn task_smp(task: uapi::caddr, user: nullable *opaque) void = {
 		nproc = MAX_PROC;
 	};
 
-	// Run tasks equal to the number of CPUs
+	// Run tasks equal to the number of CPUs (- 1: init)
 	let tasks: [MAX_PROC]test::task = [@undefined...];
 	let tasks = tasks[..nproc - 1];
 	run_tasks(nproc, tasks);
