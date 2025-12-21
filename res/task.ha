@@ -257,6 +257,9 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		memory_ref(phys)!;
 	};
 
+	task.flags |= task_flag::SUSPENDED;
+	sched::suspend(task);
+
 	// Unlock the caller's cspace to avoid deadlocks when sending the IPI to
 	// a CPU that is busy with the same cspace.
 	//
@@ -278,9 +281,6 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	// If the task has an assigned CPU, shut it down
 	match (task_cpu) {
 	case let cpu: *arch::cpu =>
-		task.flags |= task_flag::SUSPENDED;
-		sched::suspend(task);
-
 		// If the task is assigned to a remote CPU, make sure that it
 		// stops running before we proceed.
 		if (!local && arch::get_task(cpu) == &task.ctx) {
