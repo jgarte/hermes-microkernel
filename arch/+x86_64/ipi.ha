@@ -72,12 +72,3 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 		};
 	};
 };
-
-// Sends an IPI instructing a remote CPU to wake from idle.
-export fn ipi_wake(cpu: *cpu, wait: bool = false) void = {
-	if (atomic::loadu8(&cpu.interruptable) == 0) {
-		return;
-	};
-
-	return ipi_schedule(cpu, wait);
-};
