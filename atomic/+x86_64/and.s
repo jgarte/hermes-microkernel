@@ -6,8 +6,14 @@
 .type atomic.andi8,@function
 atomic.andu8:
 atomic.andi8:
-	lock andb %sil, (%rdi)
 	movb (%rdi), %al
+1:
+	movb %al, %cl
+	movb %al, %dl
+	andb %sil, %cl
+	lock cmpxchgb %cl, (%rdi)
+	jne 1b
+	movb %dl, %al
 	ret
 
 .section ".text.atomic.andu16","ax"
@@ -18,8 +24,14 @@ atomic.andi8:
 .type atomic.andi16,@function
 atomic.andu16:
 atomic.andi16:
-	lock andw %si, (%rdi)
 	movw (%rdi), %ax
+1:
+	movw %ax, %cx
+	movw %ax, %dx
+	andw %si, %cx
+	lock cmpxchgw %cx, (%rdi)
+	jne 1b
+	movw %dx, %ax
 	ret
 
 .section ".text.atomic.andu32","ax"
@@ -30,8 +42,14 @@ atomic.andi16:
 .type atomic.andi32,@function
 atomic.andu32:
 atomic.andi32:
-	lock andl %esi, (%rdi)
 	movl (%rdi), %eax
+1:
+	movl %eax, %ecx
+	movl %eax, %edx
+	andl %esi, %ecx
+	lock cmpxchgl %ecx, (%rdi)
+	jne 1b
+	movl %edx, %eax
 	ret
 
 .section ".text.atomic.andu64","ax"
@@ -42,6 +60,12 @@ atomic.andi32:
 .type atomic.andi64,@function
 atomic.andu64:
 atomic.andi64:
-	lock andq %rsi, (%rdi)
 	movq (%rdi), %rax
+1:
+	movq %rax, %rcx
+	movq %rax, %rdx
+	andq %rsi, %rcx
+	lock cmpxchgq %rcx, (%rdi)
+	jne 1b
+	movq %rdx, %rax
 	ret

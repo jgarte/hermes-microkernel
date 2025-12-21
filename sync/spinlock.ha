@@ -24,7 +24,7 @@ export fn acquire(lock: *spinlock, frames: uint = 1) void = {
 	const caller = debug::frame_pc(fp);
 
 	const held = atomic::loadu64(&lock.held);
-	const ticket = atomic::addu64(&lock.ticket, 1) - 1;
+	const ticket = atomic::addu64(&lock.ticket, 1);
 
 	let deadlock = false;
 	const deadline = time::get_ticks() + time::get_rate();

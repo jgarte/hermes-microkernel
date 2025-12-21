@@ -6,8 +6,14 @@
 .type atomic.xori8,@function
 atomic.xoru8:
 atomic.xori8:
-	lock xorb %sil, (%rdi)
 	movb (%rdi), %al
+1:
+	movb %al, %cl
+	movb %al, %dl
+	xorb %sil, %cl
+	lock cmpxchgb %cl, (%rdi)
+	jne 1b
+	movb %dl, %al
 	ret
 
 .section ".text.atomic.xoru16","ax"
@@ -18,8 +24,14 @@ atomic.xori8:
 .type atomic.xori16,@function
 atomic.xoru16:
 atomic.xori16:
-	lock xorw %si, (%rdi)
 	movw (%rdi), %ax
+1:
+	movw %ax, %cx
+	movw %ax, %dx
+	xorw %si, %cx
+	lock cmpxchgw %cx, (%rdi)
+	jne 1b
+	movw %dx, %ax
 	ret
 
 .section ".text.atomic.xoru32","ax"
@@ -30,8 +42,14 @@ atomic.xori16:
 .type atomic.xori32,@function
 atomic.xoru32:
 atomic.xori32:
-	lock xorl %esi, (%rdi)
 	movl (%rdi), %eax
+1:
+	movl %eax, %ecx
+	movl %eax, %edx
+	xorl %esi, %ecx
+	lock cmpxchgl %ecx, (%rdi)
+	jne 1b
+	movl %edx, %eax
 	ret
 
 .section ".text.atomic.xoru64","ax"
@@ -42,6 +60,12 @@ atomic.xori32:
 .type atomic.xori64,@function
 atomic.xoru64:
 atomic.xori64:
-	lock xorq %rsi, (%rdi)
 	movq (%rdi), %rax
+1:
+	movq %rax, %rcx
+	movq %rax, %rdx
+	xorq %rsi, %rcx
+	lock cmpxchgq %rcx, (%rdi)
+	jne 1b
+	movq %rdx, %rax
 	ret

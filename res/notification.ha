@@ -43,7 +43,7 @@ export fn notification_signal(
 	word: u64,
 ) (void | errno) = {
 	let note = note_open(cap)?;
-	word = atomic::oru64(&note.word, word);
+	word = atomic::oru64(&note.word, word) | word;
 
 	if (!atomic::casu8(&note.high, 0, 1)) {
 		// No action required if the notification was already signalled
