@@ -55,6 +55,12 @@ efi_main(efi_handle image, efi_system_table *systab)
 		return st;
 	}
 
+	st = init_page_tables(bsvc);
+	if (st != EFI_SUCCESS) {
+		bprintfln("Error allocating kernel page tables: %d", st);
+		return st;
+	}
+
 	efi_file_protocol *kernel = open(L"\\hermes", EFI_FILE_MODE_READ, 0);
 	if (kernel == NULL) {
 		bprintfln("Error loading kernel from /hermes");

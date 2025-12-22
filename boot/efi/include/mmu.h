@@ -1,5 +1,6 @@
 #ifndef MMU_H
 #define MMU_H
+#include <efi/types.h>
 
 #define PT_P	1 << 0
 #define PT_W	1 << 1
@@ -24,6 +25,7 @@
 #define PDE_PAT	1 << 12
 #define PDE_XD	1 << 63
 
+efi_status init_page_tables(efi_boot_services *bsvc);
 void init_mmu();
 void kmmap(uintptr_t virt, uintptr_t phys, uintptr_t flags);
 
