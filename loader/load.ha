@@ -2,7 +2,6 @@ use bytes;
 use errors::{errno};
 use format::elf;
 use format::elf::{pf};
-use log;
 use mmu;
 use res;
 use strings;
@@ -15,8 +14,6 @@ export fn load(
 	ld: *loader,
 	image: []u8,
 ) (void | errno) = {
-	log::printfln("Starting init with cmdline: {}", ld.ctx.cmdline);
-
 	// Load the command line and set up a stack
 	let argv = bootinfo_alloc(ld, len(ld.ctx.cmdline)): *[*]u8;
 	argv[..len(ld.ctx.cmdline)] = strings::toutf8(ld.ctx.cmdline);
