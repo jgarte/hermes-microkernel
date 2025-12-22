@@ -1,8 +1,10 @@
 image: alpine/latest
 packages:
+- dosfstools
 - edk2
 - mingw-w64-binutils
 - mingw-w64-gcc
+- ovmf
 - qbe
 - qemu-img
 - qemu-system-x86_64
