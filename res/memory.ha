@@ -172,7 +172,7 @@ export fn memory_ref_range(
 	pages: size,
 ) (void | errno) = {
 	const mem = memory_from_phys(phys);
-	assert(phys + (pages * PAGESIZE): uintptr <
+	assert(phys + (pages * PAGESIZE): uintptr <=
 		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_ref_range: invalid range (length exceeds memory size)");
 
