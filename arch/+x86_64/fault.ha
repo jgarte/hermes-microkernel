@@ -67,10 +67,14 @@ export fn log_page_tables(table_phys: uintptr, vaddr: uintptr) void = {
 
 // Called via rt+hermes::target_abort
 export fn target_abort(path: *str, line: u64, col: u64, msg: str) never = {
-	log::printfln("{}:{}:{}: abort: {}", *path, line, col, msg);
+	const self = getcpu();
+	log::printfln("CPU {}: {}:{}:{}: abort: {}",
+		self.id, *path, line, col, msg);
+
+	const fp = debug::walk();
+	log::print_backtrace(fp);
 
 	// Halt other CPUs
-	const self = getcpu();
 	for (let cpu &.. cpus) {
 		if (cpu == self) {
 			continue;
