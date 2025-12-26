@@ -1,6 +1,5 @@
 use arch::dev;
 use arch::x86_64;
-use arch::x86_64::{irq};
 use debug;
 use log;
 use mmu;
@@ -8,8 +7,8 @@ use mmu;
 // Prints a [[context]] structure to the kernel log.
 export fn log_context(ctx: *context, reason: str = "fault") void = {
 	log::printfln("\nCPU {}: {}", getcpu().id, reason);
-	log::printfln("{:.2x} cs {:.2x} ss {} intno {:.16x} errcode",
-		ctx.cs, ctx.ss, ctx.intno, ctx.errcode);
+	log::printfln("{:.2x} cs {:.2x} ss {} vector {:.16x} errcode",
+		ctx.cs, ctx.ss, ctx.vec, ctx.errcode);
 	log::printfln("{:.16x} rip    {:.16x} rsp    {:.16x} rflags",
 		ctx.rip, ctx.rsp, ctx.rflags);
 	log::printfln("{:.16x} rax    {:.16x} rbx    {:.16x} rcx",

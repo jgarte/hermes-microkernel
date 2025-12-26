@@ -1,6 +1,6 @@
 use arch::dev;
 use arch::x86_64;
-use arch::x86_64::{irq};
+use arch::x86_64::{exception};
 use log;
 use mmu;
 
@@ -14,29 +14,67 @@ export type irq_handler_func = fn(
 ) void;
 
 export type irq_handler = struct {
-	func: nullable *irq_handler_func,
+	func: *irq_handler_func,
 	user: nullable *opaque,
-	next: nullable *irq_handler,
+	// XXX: wtf, again
+	_: u64,
 };
 
-// Installs an IRQ handler for the given IRQ.
+// Installs an IRQ handler for the given interrupt vector.
 export fn install_irq(
 	handler: *irq_handler,
-	irq: u8,
+	vec: u8,
 	func: *irq_handler_func,
 	user: nullable *opaque = null,
 ) void = {
-	if (irq < 32) {
-		pic_unmask(irq);
+	assert(irq_handlers[vec] == null, "Double mapping IRQ");
+
+	if (feat & machflag::ACPI == 0) {
+		pic_unmask(vec);
 	};
 
-	handler.next = irq_handlers[irq];
-	irq_handlers[irq] = handler;
 	handler.func = func;
 	handler.user = user;
+	irq_handlers[vec] = handler;
 };
 
-fn pic_dispatch(irq: u8) void = {
+export fn isr_handler(ctx: *context) *context = {
+	const vec = ctx.vec: u8;
+	let cpu = getcpu();
+	timestamp(cpu, &cpu.stats.kern);
+	defer timestamp(cpu, &cpu.stats.user);
+
+	switch (vec) {
+	case exception::NMI =>
+		nmi(ctx);
+	case exception::DF =>
+		abort("Double fault");
+	case exception::GP =>
+		gp_fault(ctx);
+	case exception::PF =>
+		page_fault(ctx);
+	case exception::UD =>
+		ud(ctx);
+	case exception::DE =>
+		de(ctx);
+	case exception::XM =>
+		xm(ctx);
+	case =>
+		if (feat & machflag::ACPI != 0) {
+			apic_dispatch(cpu, ctx.vec: u8);
+		} else if (ctx.vec >= 32 && ctx.vec < 48) {
+			const irq = (ctx.vec - 32): u8;
+			pic_dispatch(cpu, irq);
+		} else {
+			log::printfln("CPU {}: Unhandled interrupt {}",
+				cpu.id, vec);
+		};
+	};
+
+	return ctx;
+};
+
+fn pic_dispatch(cpu: *cpu, irq: u8) void = {
 	if (irq == 7 || irq == 15) {
 		// Spurious IRQ
 		// TODO: handle these properly (check the PIC's ISR)
@@ -44,23 +82,45 @@ fn pic_dispatch(irq: u8) void = {
 		return;
 	};
 
-	irq_dispatch(irq);
+	const handler = irq_handlers[irq];
+	if (handler == null) {
+		log::printfln("CPU {}: Unhandled IRQ {}", cpu.id, irq);
+		pic_eoi(irq);
+		return;
+	};
+
+	dispatch(irq, handler);
 };
 
-fn irq_dispatch(irq: u8) void = {
-	const cur = irq_handlers[irq];
-	if (cur == null) {
-		log::printfln("CPU {}: Warning: IRQ {} unhandled",
-			getcpu().id, irq);
+fn apic_dispatch(cpu: *cpu, vec: u8) void = {
+	if (vec == VEC_APIC_SPUR) {
+		return;
+	};
+
+	const handler = irq_handlers[vec];
+	if (handler == null) {
+		log::printfln("CPU {}: Unhandled interrupt vector {}",
+			cpu.id, vec);
 		dev::apic_eoi();
 		return;
 	};
 
-	for (cur != null; cur = (cur: *irq_handler).next) {
-		const cur = cur: *irq_handler;
-		const func = cur.func as *irq_handler_func;
-		func(irq, cur.user);
+	dispatch(vec, handler);
+};
+
+fn dispatch(vec: u8, cur: nullable *irq_handler) void = {
+	match (cur) {
+	case let cur: *irq_handler =>
+		cur.func(vec, cur.user);
+	case null =>
+		return;
 	};
+};
+
+fn nmi(ctx: *context) void = {
+	const self = getcpu();
+	log::printfln("CPU {}: halt (NMI)", self.id);
+	x86_64::halt();
 };
 
 fn gp_fault(ctx: *context) void = {
@@ -76,12 +136,6 @@ fn page_fault(ctx: *context) void = {
 	abort("Page fault");
 };
 
-fn nmi(ctx: *context) void = {
-	const self = getcpu();
-	log::printfln("CPU {}: halt (NMI)", self.id);
-	x86_64::halt();
-};
-
 fn ud(ctx: *context) void = {
 	log_context(ctx, "Undefined instruction");
 	abort("Undefined instruction");
@@ -95,41 +149,4 @@ fn de(ctx: *context) void = {
 fn xm(ctx: *context) void = {
 	log_context(ctx, "Floating point exception");
 	abort("Floating point exception");
-};
-
-export fn isr_handler(ctx: *context) *context = {
-	const intno = ctx.intno: u8;
-	let cpu = getcpu();
-	timestamp(cpu, &cpu.stats.kern);
-	defer timestamp(cpu, &cpu.stats.user);
-
-	switch (intno) {
-	case irq::NMI =>
-		nmi(ctx);
-	case irq::DF =>
-		abort("Double fault");
-	case irq::GP =>
-		gp_fault(ctx);
-	case irq::PF =>
-		page_fault(ctx);
-	case irq::UD =>
-		ud(ctx);
-	case irq::DE =>
-		de(ctx);
-	case irq::XM =>
-		xm(ctx);
-	case irq::SPUR =>
-		dev::apic_eoi();
-	case irq::IPI =>
-		handle_ipi(ctx);
-	case =>
-		if (ctx.intno >= 32 && ctx.intno < 48) {
-			const irq = (ctx.intno - 32): u8;
-			pic_dispatch(irq);
-		} else {
-			irq_dispatch(ctx.intno: u8);
-		};
-	};
-
-	return ctx;
 };

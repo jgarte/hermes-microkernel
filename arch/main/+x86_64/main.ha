@@ -57,13 +57,13 @@ export fn main(ctx: *boot::context) never = {
 	mmu::unmap_lower_half();
 
 	if (arch::feat & arch::machflag::ACPI != 0) {
-		static let apic_irq = arch::irq_handler { ... };
-		arch::install_irq(&apic_irq, x86_64::irq::LAPIC_TIMER, &on_apic_irq);
+		static let apic_irq: arch::irq_handler = @undefined;
+		arch::install_irq(&apic_irq, arch::VEC_APIC_TIMER, &on_apic_irq);
 
 		// Wake up APs
 		atomic::storeu64(&ap_wait_init, 1);
 	} else {
-		static let pit_irq = arch::irq_handler { ... };
+		static let pit_irq: arch::irq_handler = @undefined;
 		arch::install_irq(&pit_irq, dev::PIT_IRQ, &on_pit_irq);
 		dev::pit_setphase(arch::PREEMPT_HZ);
 	};

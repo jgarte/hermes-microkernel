@@ -13,7 +13,7 @@ export fn disable_preempt() void = {
 // Enables the timer which preempts userspace.
 export fn enable_preempt() void = {
 	if (feat & machflag::ACPI != 0) {
-		dev::apic_enable_timer(x86_64::irq::LAPIC_TIMER);
+		dev::apic_enable_timer(VEC_APIC_TIMER);
 	} else {
 		pic_unmask(dev::PIT_IRQ);
 	};

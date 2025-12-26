@@ -28,7 +28,7 @@ export fn task_write_registers(
 	cap: *caps::capability,
 	ctx: const *uapi::context,
 ) (void | errno) = {
-	def MAX_COPY = offset(ctx.intno) / size(u64);
+	def MAX_COPY = offset(ctx.vec) / size(u64);
 
 	let task = task_open(cap)?;
 	sync::acquire(&task.lock);

@@ -1,3 +1,12 @@
+// Size of a page on this target.
+export def PAGESIZE = 4096;
+
+// Minimum interrupt vector available to userspace.
+export def VECTOR_MIN: u8 = 32;
+
+// Maximum interrupt vector available to userspace.
+export def VECTOR_MAX: u8 = 250;
+
 // VSpace mapping flags.
 export type map_flag = enum u64 {
 	// Generic
@@ -14,9 +23,6 @@ export type map_flag = enum u64 {
 	RX = R | X,
 	VALID_FLAGS = W | X | A | D | PWT | PCD,
 };
-
-// Size of a page on this target.
-export def PAGESIZE = 4096;
 
 // Platform registers.
 export type context = struct {
@@ -39,7 +45,7 @@ export type context = struct {
 	rbx: u64,		// 120
 	rax: u64,		// 128
 
-	intno: u64,		// 136
+	vec: u64,		// 136
 	errcode: u64,		// 144
 
 	rip: u64,		// 152

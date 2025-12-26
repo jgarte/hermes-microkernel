@@ -1,5 +1,5 @@
-use atomic;
 use arch::dev;
+use atomic;
 use arch::x86_64;
 use log;
 use mmu;
@@ -18,7 +18,6 @@ export type ipi = enum u32 {
 };
 
 // IPI message.
-// TODO: Adapt me into a queue
 export type ipi_message = struct {
 	kind: ipi,
 	union {
@@ -26,7 +25,7 @@ export type ipi_message = struct {
 	},
 };
 
-fn handle_ipi(ctx: *context) void = {
+fn on_ipi(irq: u8, user: nullable *opaque) void = {
 	let self = getcpu();
 	defer dev::apic_eoi();
 	defer atomic::storeu32(&self.ipi.kind: *u32, ipi::NONE);
@@ -59,7 +58,7 @@ export fn ipi_schedule(cpu: *cpu, wait: bool = false) void = {
 		};
 	};
 
-	dev::lapic_send_ipi(cpu.lapic, x86_64::irq::IPI);
+	dev::lapic_send_ipi(cpu.lapic, VEC_APIC_IPI);
 
 	if (!wait) {
 		return;

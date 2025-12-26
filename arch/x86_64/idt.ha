@@ -13,7 +13,7 @@ export def NINT: size = 256;
 export type idt = [NINT]idt_entry;
 
 // Interrupt request assignments on x86_64.
-export type irq = enum u8 {
+export type exception = enum u8 {
 	DE = 0,
 	DB = 1,
 	NMI = 2,
@@ -36,13 +36,6 @@ export type irq = enum u8 {
 	XM = 19,
 	VE = 20,
 	CP = 21,
-	// 22-31 reserved
-	// 32-48 PIC
-	// TODO: Install handlers for all 256 vectors
-	IPI = 48,
-	LAPIC_TIMER = 49,
-	// Remainder available to users
-	SPUR = 255,
 };
 
 // Configures the specified gate in the IDT.

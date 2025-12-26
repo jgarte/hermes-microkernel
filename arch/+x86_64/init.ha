@@ -85,14 +85,22 @@ export fn init_apic() void = {
 	const apic_base = x86_64::rdmsr(x86_64::MSR_APIC_BASE_ADDR);
 	x86_64::wrmsr(x86_64::MSR_APIC_BASE_ADDR,
 		apic_base | x86_64::MSR_APIC_BASE_APIC_ENABLE);
-	// Set spurious interrupt to 0xFF and enable
-	dev::lapic_write(0xF0, 0x1FF);
 
 	static let timer_configured = false;
 	if (!timer_configured) {
 		dev::apic_configure_timer(PREEMPT_HZ);
 		timer_configured = true;
 	};
+
+	static let ipi_configured = false;
+	if (!ipi_configured) {
+		static let ipi_irq: irq_handler = @undefined;
+		install_irq(&ipi_irq, VEC_APIC_IPI, &on_ipi);
+		ipi_configured = true;
+	};
+
+	// Set spurious interrupt to 0xFF and enable
+	dev::lapic_write(0xF0, 0x1FF);
 };
 
 fn feature_detect() void = {
