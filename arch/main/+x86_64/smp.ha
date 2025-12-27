@@ -139,6 +139,8 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 	dev::init_lapic(madt);
 	arch::init_apic();
 
+	dev::init_ioapics(madt);
+
 	let bsp = arch::getcpu(0);
 	const bsp_lapic_id = dev::lapic_read(dev::APIC_IDR);
 
@@ -147,14 +149,9 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 	ap_startup_code[..ap_bootstrap_len] = ap_bootstrap_start[..ap_bootstrap_len];
 
 	let ncpu = 1;
-	const reclen = madt.length - size(dev::madt_header);
-	const records = madt.records[..reclen];
 
-	// Initialize BSP
-	for (let i = 0z; i < len(records)) {
-		const entry = &records[i]: *dev::madt_entry;
-		defer i += entry.length;
-
+	const iter = dev::madt_iter(madt);
+	for (const entry => dev::madt_next(&iter)) {
 		if (entry.etype != madt_entry_type::LAPIC) {
 			continue;
 		};
@@ -169,10 +166,8 @@ fn smp_init(ctx: *boot::context, ahci: *dev::xsdp) void = {
 	};
 
 	// Initialize APs
-	for (let i = 0z; i < len(records)) {
-		const entry = &records[i]: *dev::madt_entry;
-		defer i += entry.length;
-
+	const iter = dev::madt_iter(madt);
+	for (const entry => dev::madt_next(&iter)) {
 		if (entry.etype != madt_entry_type::LAPIC) {
 			continue;
 		};

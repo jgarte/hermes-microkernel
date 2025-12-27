@@ -12,6 +12,31 @@ export type madt = struct @packed {
 	records: [*]u8,
 };
 
+export type madt_iterator = struct {
+	records: []u8,
+	i: size,
+};
+
+// Iterates through records in an [[madt]]. See [[madt_next]].
+export fn madt_iter(madt: *madt) madt_iterator = {
+	const reclen = madt.length - size(madt_header);
+	const records = madt.records[..reclen];
+	return madt_iterator {
+		records = records,
+		i = 0z,
+	};
+};
+
+// Returns the next entry from an [[madt]].
+export fn madt_next(iter: *madt_iterator) (*madt_entry | done) = {
+	if (iter.i >= len(iter.records)) {
+		return done;
+	};
+	const entry = &iter.records[iter.i]: *madt_entry;
+	defer iter.i += entry.length;
+	return entry;
+};
+
 export type madt_entry_type = enum u8 {
 	// Local APIC
 	LAPIC,
@@ -52,6 +77,14 @@ export type madt_ioapic = struct @packed {
 	_: u8,
 	addr: u32,
 	gsib: u32,
+};
+
+export type madt_ioapic_iso = struct @packed {
+	madt_entry,
+	bus: u8,
+	source: u8,
+	gsi: u32,
+	flags: u16,
 };
 
 // Kernel virtual address of LAPIC data.
