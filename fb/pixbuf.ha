@@ -1,7 +1,6 @@
 use boot;
 use mmu;
 use rt;
-use log;
 
 export type pixbuf = struct {
 	fb: *boot::bootfb,
@@ -10,7 +9,6 @@ export type pixbuf = struct {
 
 // Initializes a pixel buffer by memory-mapping a framebuffer into the kernel.
 fn pixbuf_init_mapped(buf: *pixbuf, fb: *boot::bootfb) void = {
-	log::printfln("{:x}", fb.fb_base);
 	const data = mmu::phys_tokernel(fb.fb_base): *[*]u32;
 	buf.data = data;
 	buf.fb = fb;
