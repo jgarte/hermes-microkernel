@@ -16,6 +16,8 @@ export type ctype = enum u8 {
 	PT,
 	IOCONTROL,
 	IOPORT,
+	IRQCONTROL,
+	IRQ,
 };
 
 fn arch_ctype_str(ct: ctype) const str = {
@@ -30,6 +32,10 @@ fn arch_ctype_str(ct: ctype) const str = {
 		return "IOCONTROL";
 	case ctype::IOPORT =>
 		return "IOPORT";
+	case ctype::IRQCONTROL =>
+		return "IRQCONTROL";
+	case ctype::IRQ =>
+		return "IRQ";
 	case =>
 		return "<unknown ctype>";
 	};

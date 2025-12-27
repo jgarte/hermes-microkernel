@@ -13,6 +13,17 @@ export type ioport_func = enum u64 {
 	OUT32,
 };
 
+// Functions implemented by IRQ control capabilities.
+export type irqcontrol_func = enum u64 {
+	ISSUE,
+};
+
+// Functions implemented by IRQ capabilities.
+export type irq_func = enum u64 {
+	CONFIGURE,
+	ACK,
+};
+
 // Functions implemented by PDPT capabilities.
 export type pdpt_func = enum u64 {
 	UNMAP,

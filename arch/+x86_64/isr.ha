@@ -20,6 +20,9 @@ export type irq_handler = struct {
 	_: u64,
 };
 
+// Forward declaration
+fn res::irq_deliver(vec: u8) bool;
+
 // Installs an IRQ handler for the given interrupt vector.
 export fn install_irq(
 	handler: *irq_handler,
@@ -74,22 +77,27 @@ export fn isr_handler(ctx: *context) *context = {
 	return ctx;
 };
 
-fn pic_dispatch(cpu: *cpu, irq: u8) void = {
-	if (irq == 7 || irq == 15) {
+fn pic_dispatch(cpu: *cpu, vec: u8) void = {
+	if (vec == 7 || vec == 15) {
 		// Spurious IRQ
 		// TODO: handle these properly (check the PIC's ISR)
-		pic_eoi(irq);
+		pic_eoi(vec);
 		return;
 	};
 
-	const handler = irq_handlers[irq];
-	if (handler == null) {
-		log::printfln("CPU {}: Unhandled IRQ {}", cpu.id, irq);
-		pic_eoi(irq);
+	const handler = match (irq_handlers[vec]) {
+	case let irq: *irq_handler =>
+		irq.func(vec, irq.user);
+	case null =>
+		if (res::irq_deliver(vec)) {
+			return;
+		};
+
+		log::printfln("CPU {}: Unhandled IRQ vector {}",
+			cpu.id, vec);
+		pic_eoi(vec);
 		return;
 	};
-
-	dispatch(irq, handler);
 };
 
 fn apic_dispatch(cpu: *cpu, vec: u8) void = {
@@ -97,22 +105,17 @@ fn apic_dispatch(cpu: *cpu, vec: u8) void = {
 		return;
 	};
 
-	const handler = irq_handlers[vec];
-	if (handler == null) {
+	const handler = match (irq_handlers[vec]) {
+	case let irq: *irq_handler =>
+		irq.func(vec, irq.user);
+	case null =>
+		if (res::irq_deliver(vec)) {
+			return;
+		};
+
 		log::printfln("CPU {}: Unhandled interrupt vector {}",
 			cpu.id, vec);
 		dev::apic_eoi();
-		return;
-	};
-
-	dispatch(vec, handler);
-};
-
-fn dispatch(vec: u8, cur: nullable *irq_handler) void = {
-	match (cur) {
-	case let cur: *irq_handler =>
-		cur.func(vec, cur.user);
-	case null =>
 		return;
 	};
 };

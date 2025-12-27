@@ -12,6 +12,10 @@ fn arch_call(
 		return sys_call_iocontrol(slot, user, ap);
 	case ctype::IOPORT =>
 		return sys_call_ioport(slot, user, ap);
+	case ctype::IRQCONTROL =>
+		return sys_call_irqcontrol(slot, user, ap);
+	case ctype::IRQ =>
+		return sys_call_irq(slot, user, ap);
 	case =>
 		return ENOTSUP;
 	};

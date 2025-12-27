@@ -5,21 +5,23 @@ export def CSLOT_SIZE: size = 64;
 
 const ctables: [_]*ctable = [
 	// Generic:
-	&res::null_ctable,	// NULL
-	&res::memory_ctable,	// MEMORY
-	&res::cspace_ctable,	// CSPACE
-	&res::vspace_ctable,	// VSPACE
-	&res::task_ctable,	// TASK
-	&res::page_ctable,	// PAGE
-	&res::note_ctable,	// NOTIFICATION
-	&res::null_ctable,	// ENDPOINT
+	&res::null_ctable,		// NULL
+	&res::memory_ctable,		// MEMORY
+	&res::cspace_ctable,		// CSPACE
+	&res::vspace_ctable,		// VSPACE
+	&res::task_ctable,		// TASK
+	&res::page_ctable,		// PAGE
+	&res::note_ctable,		// NOTIFICATION
+	&res::null_ctable,		// ENDPOINT
 
 	// Arch-specific:
-	&res::pdpt_ctable,	// PDPT
-	&res::pd_ctable,	// PD
-	&res::pt_ctable,	// PT
-	&res::iocontrol_ctable,	// IOCONTROL
-	&res::ioport_ctable,	// IOPORT
+	&res::pdpt_ctable,		// PDPT
+	&res::pd_ctable,		// PD
+	&res::pt_ctable,		// PT
+	&res::iocontrol_ctable,		// IOCONTROL
+	&res::ioport_ctable,		// IOPORT
+	&res::irqcontrol_ctable,	// IRQCONTROL
+	&res::irq_ctable,		// IRQ
 ];
 
 const res::iocontrol_ctable: ctable;
@@ -27,3 +29,5 @@ const res::ioport_ctable: ctable;
 const res::pdpt_ctable: ctable;
 const res::pd_ctable: ctable;
 const res::pt_ctable: ctable;
+const res::irqcontrol_ctable: ctable;
+const res::irq_ctable: ctable;
