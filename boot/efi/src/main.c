@@ -107,6 +107,12 @@ efi_main(efi_handle image, efi_system_table *systab)
 
 	systab->BootServices->ExitBootServices(image, map_key);
 
+	// Enable PSE, PAE in cr4
+	uint64_t cr4;
+	__asm__ volatile("movq %%cr4, %0" : "=r"(cr4) ::);
+	cr4 |= (1 << 4) | (1 << 5);
+	__asm__ volatile("movq %0, %%cr4" : : "r"(cr4) : "memory");
+
 	init_mmu();
 
 	entry(ctx);
