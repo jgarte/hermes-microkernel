@@ -3,13 +3,13 @@ use rt;
 use uapi;
 use uapi::{irqcontrol_func};
 
-// Issues an IRQ capability.
-export fn irqcontrol_issue(
+// Issues an IRQ capability for a legacy IRQ.
+export fn irqcontrol_issue_irq(
 	irqctl: uapi::caddr,
 	irq: uapi::caddr,
-	vec: u8,
+	irqno: u8,
 ) (void | errno) = {
 	rt::check_void(rt::sys_call(
-		irqctl | irqcontrol_func::ISSUE << 32,
-		irq, vec))?;
+		irqctl | irqcontrol_func::ISSUE_IRQ << 32,
+		irq, irqno))?;
 };

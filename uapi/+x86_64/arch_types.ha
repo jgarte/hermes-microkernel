@@ -7,6 +7,9 @@ export def VECTOR_MIN: u8 = 32;
 // Maximum interrupt vector available to userspace.
 export def VECTOR_MAX: u8 = 250;
 
+// Maximum legacy IRQ available to userspace.
+export def IRQ_MAX: u8 = 16;
+
 // VSpace mapping flags.
 export type map_flag = enum u64 {
 	// Generic

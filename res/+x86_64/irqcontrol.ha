@@ -29,19 +29,19 @@ export fn irqcontrol_init(
 	return cslot;
 };
 
-// Issues an IRQ capability for the given vector.
-export fn irqcontrol_issue(
+// Issues an IRQ capability for the given legacy IRQ.
+export fn irqcontrol_issue_irq(
 	cap: *caps::capability,
 	slot: *caps::cslot,
 	irq: u8,
 ) (*caps::capability | errno) = {
-	if (irq < uapi::VECTOR_MIN || irq > uapi::VECTOR_MAX) {
+	if (irq > 16) {
 		return ERANGE;
 	};
 	if (!caps::istype(slot, ctype::NULL)) {
 		return EEXIST;
 	};
-	return irq_init(slot, irq);
+	return irq_init_irq(slot, irq);
 };
 
 fn irq_get_note(vec: u8) *caps::cslot = {

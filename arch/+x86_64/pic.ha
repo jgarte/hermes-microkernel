@@ -9,8 +9,8 @@ def PIC2_DATA: u16 = PIC2 + 1;
 
 def PIC_EOI: u8 = 0x20;
 
-def PIC1_OFFS: u8 = 0x20;
-def PIC2_OFFS: u8 = 0x28;
+export def PIC1_OFFS: u8 = 0x20;
+export def PIC2_OFFS: u8 = 0x28;
 
 def ICW1_ICW4: u8 = 0x01;
 def ICW1_INIT: u8 = 0x10;

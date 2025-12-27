@@ -11,12 +11,16 @@ fn sys_call_irqcontrol(
 	const func = user: uapi::irqcontrol_func;
 	const cspace = get_cspace();
 	switch (func) {
-	case uapi::irqcontrol_func::ISSUE =>
+	case uapi::irqcontrol_func::ISSUE_IRQ =>
 		const caddr = vaarg(ap, uapi::caddr);
-		const vec = vaarg(ap, u8);
+		const irq = vaarg(ap, u8);
 		let slot = res::cspace_resolve(cspace, caddr)?;
-		res::irqcontrol_issue(irqctl, slot, vec)?;
+		res::irqcontrol_issue_irq(irqctl, slot, irq)?;
 		return 0u64;
+	case uapi::irqcontrol_func::ISSUE_IOAPIC =>
+		return ENOTSUP; // TODO
+	case uapi::irqcontrol_func::ISSUE_MSI =>
+		return ENOTSUP; // TODO
 	case =>
 		return ENOTSUP;
 	};

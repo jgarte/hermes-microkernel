@@ -12,6 +12,9 @@ def IOAPIC_IOAPICVER: u8 = 0x01;
 def IOAPIC_IOAPICARB: u8 = 0x02;
 def IOAPIC_IOREDTBL: u8 = 0x10;
 
+export def IOAPIC_REDIR_DEST: u64 = 56;
+export def IOAPIC_REDIR_MASK: u64 = 16;
+
 export type ioapic = struct {
 	id: u8,
 	regs: *[*]u32,

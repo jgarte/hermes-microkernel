@@ -63,61 +63,38 @@ export fn isr_handler(ctx: *context) *context = {
 	case exception::XM =>
 		xm(ctx);
 	case =>
-		if (feat & machflag::ACPI != 0) {
-			apic_dispatch(cpu, ctx.vec: u8);
-		} else if (ctx.vec >= 32 && ctx.vec < 48) {
-			const irq = (ctx.vec - 32): u8;
-			pic_dispatch(cpu, irq);
-		} else {
-			log::printfln("CPU {}: Unhandled interrupt {}",
-				cpu.id, vec);
+		match (irq_handlers[vec]) {
+		case let irq: *irq_handler =>
+			irq.func(vec, irq.user);
+		case null =>
+			if (res::irq_deliver(vec)) {
+				return ctx;
+			};
+			unhandled_irq(cpu, vec);
 		};
 	};
 
 	return ctx;
 };
 
-fn pic_dispatch(cpu: *cpu, vec: u8) void = {
-	if (vec == 7 || vec == 15) {
-		// Spurious IRQ
-		// TODO: handle these properly (check the PIC's ISR)
-		pic_eoi(vec);
-		return;
-	};
-
-	const handler = match (irq_handlers[vec]) {
-	case let irq: *irq_handler =>
-		irq.func(vec, irq.user);
-	case null =>
-		if (res::irq_deliver(vec)) {
+fn unhandled_irq(cpu: *cpu, vec: u8) void = {
+	if (feat & machflag::ACPI != 0) {
+		if (vec == VEC_APIC_SPUR) {
 			return;
 		};
 
-		log::printfln("CPU {}: Unhandled IRQ vector {}",
-			cpu.id, vec);
-		pic_eoi(vec);
-		return;
-	};
-};
-
-fn apic_dispatch(cpu: *cpu, vec: u8) void = {
-	if (vec == VEC_APIC_SPUR) {
-		return;
-	};
-
-	const handler = match (irq_handlers[vec]) {
-	case let irq: *irq_handler =>
-		irq.func(vec, irq.user);
-	case null =>
-		if (res::irq_deliver(vec)) {
-			return;
-		};
-
-		log::printfln("CPU {}: Unhandled interrupt vector {}",
-			cpu.id, vec);
 		dev::apic_eoi();
-		return;
+	} else if (vec < 32 || vec >= 48) {
+		const irq = vec - 32;
+		// TODO: Detect spurious interrupts properly from PIC
+		if (irq == 7 || irq == 15) {
+			return;
+		};
+
+		pic_eoi(irq);
 	};
+
+	log::printfln("CPU {}: Unhandled IRQ {}", cpu.id, vec);
 };
 
 fn nmi(ctx: *context) void = {

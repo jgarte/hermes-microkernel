@@ -15,7 +15,9 @@ export type ioport_func = enum u64 {
 
 // Functions implemented by IRQ control capabilities.
 export type irqcontrol_func = enum u64 {
-	ISSUE,
+	ISSUE_IRQ,
+	ISSUE_IOAPIC,
+	ISSUE_MSI,
 };
 
 // Functions implemented by IRQ capabilities.
