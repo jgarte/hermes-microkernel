@@ -39,6 +39,8 @@ export fn call(user: u64, ...) (u64, u64) = {
 		result = sys_call_task(slot, user, ap);
 	case ctype::PAGE =>
 		result = sys_call_page(slot, user, ap);
+	case ctype::ENDPOINT =>
+		result = res::endpoint_call(slot, user, ap);
 	case =>
 		result = arch_call(slot, user, ap);
 	};

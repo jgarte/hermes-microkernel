@@ -104,7 +104,7 @@ arch.isr_return:
 	mov %rdi, %rax
 	jmp _isr_exit
 
-.set NSYSCALL, 7
+.set NSYSCALL, 9
 .set ENOSYS,   10
 
 .globl arch.syscall
@@ -200,6 +200,16 @@ sys_call:
 	mov %r10, %rcx
 	jmp syscall.call
 
+.extern syscall.recv
+sys_recv:
+	push $sysret
+	jmp syscall.recv
+
+.extern syscall.reply
+sys_reply:
+	push $sysret
+	jmp syscall.reply
+
 .data
 systab:
 	.quad sys_log		/* 0 */
@@ -209,6 +219,8 @@ systab:
 	.quad sys_signal	/* 4 */
 	.quad sys_wait		/* 5 */
 	.quad sys_call		/* 6 */
+	.quad sys_recv		/* 7 */
+	.quad sys_reply		/* 8 */
 
 // Exceptions
 ISR_NOERR 0

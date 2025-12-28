@@ -12,7 +12,8 @@ const ctables: [_]*ctable = [
 	&res::task_ctable,		// TASK
 	&res::page_ctable,		// PAGE
 	&res::note_ctable,		// NOTIFICATION
-	&res::null_ctable,		// ENDPOINT
+	&res::null_ctable,		// ENDPOINT (TODO)
+	&res::null_ctable,		// REPLY (TODO)
 
 	// Arch-specific:
 	&res::pdpt_ctable,		// PDPT

@@ -51,6 +51,8 @@ fn sys_call_memory(
 			res::page_init(cslot, mem)?;
 		case ctype::NOTIFICATION =>
 			res::notification_init(cslot, mem)?;
+		case ctype::ENDPOINT =>
+			res::endpoint_init(cslot, mem)?;
 		case =>
 			arch_memory_alloc(mem, cslot, otype, ap)?;
 		};

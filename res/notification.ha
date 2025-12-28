@@ -82,7 +82,7 @@ fn note_deliver(note: *note_state, word: u64) void = {
 
 	for (note.waitq.head != null) {
 		const task = blockq_get_task(note.waitq.head: *types::list);
-		arch::set_abi_return(task, word);
+		arch::set_abi_result(task, word);
 		task_unblock(&note.waitq, task);
 	};
 

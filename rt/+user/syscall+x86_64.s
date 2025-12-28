@@ -6,6 +6,8 @@
 .set SYS_signal,	4
 .set SYS_wait,		5
 .set SYS_call,		6
+.set SYS_recv,		7
+.set SYS_reply,		8
 
 .global rt.do_sys_log
 rt.do_sys_log:

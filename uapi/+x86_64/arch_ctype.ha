@@ -9,6 +9,7 @@ export type ctype = enum u8 {
 	PAGE,
 	NOTIFICATION,
 	ENDPOINT,
+	REPLY,
 
 	// Arch-specific
 	PDPT,

@@ -21,11 +21,15 @@ export fn check_u64(r: (u64, u64)) (u64 | errno) = {
 
 export @symbol("rt.do_sys_log") fn sys_log(data: *[*]u8, n: size) void;
 export @symbol("rt.do_sys_schedule") fn sys_schedule() void;
-export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) (u64, u64);
 @symbol("rt.do_sys_ident") fn do_sys_ident(caddr: uapi::caddr) (u64, u64);
 @symbol("rt.do_sys_cpu_stat") fn do_sys_cpu_stat(id: u32, stat: *uapi::cpu_stat) (u64, u64);
+
 export @symbol("rt.do_sys_signal") fn do_sys_signal(caddr: uapi::caddr, word: u32) (u64, u64);
 @symbol("rt.do_sys_wait") fn do_sys_wait(caddr: uapi::caddr) (u64, u64);
+
+export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) (u64, u64);
+export @symbol("rt.do_sys_recv") fn sys_recv(caddr: uapi::caddr, handlers: *opaque) (u64, u64);
+
 @symbol("rt.do_enosys") fn do_sys_enosys() (u64, u64);
 
 export fn sys_ident(caddr: uapi::caddr) (uapi::ctype | errno) = {

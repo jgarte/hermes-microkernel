@@ -24,8 +24,11 @@ export type task_state = struct {
 	lock: sync::spinlock,
 	flags: task_flag,
 	cspace: caps::cslot,
+	reply: caps::cslot,
 	blockq: nullable *blockq,
 	blockq_link: types::list,
+	// List of reply capabilities which this task is blocked on
+	reply_head: nullable *reply,
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);
@@ -108,6 +111,7 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	const state = task_begin_state_change(task);
 	task.flags |= task_flag::SUSPENDED;
 	task_end_state_change(task, state);
+	reply_finish(task);
 
 	if (task_cpu == null) {
 		return;
@@ -300,6 +304,9 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 	case null =>
 		void;
 	};
+
+	// Destroy any unresolved reply capabilities
+	reply_finish(task);
 
 	const cspace_mem = cspace_get_memory(&task.cspace);
 	const vspace_mem = vspace_get_memory(&task.vspace);
