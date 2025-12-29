@@ -71,7 +71,6 @@ fn smp_initcpu(
 	let bootstrap_pml4 = bootstrap_addr(&ap_bootstrap_pml4): *u32;
 	*bootstrap_pml4 = mmu::kernel_pml4_phys: u32;
 
-	log::printfln("SMP: Booting up AP {}...", cpu.id);
 	ap_lock = 0;
 	ap_booting = cpu;
 	defer ap_booting = null;

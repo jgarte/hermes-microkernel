@@ -46,10 +46,6 @@ export fn memory_init_from_phys(
 		base = phys,
 	};
 
-	if (is_bootstrap) {
-		log::printfln("Initializing memory bitmap at {:x} ({} pages)", phys, pages);
-	};
-
 	// Bitmap length in bytes
 	// TODO: May consider replacing this with a buddy allocator
 	const bitmap_bytes =
