@@ -110,7 +110,7 @@ fn gp(ctx: *context) void = {
 		log_context(ctx, "General protection fault");
 		abort("General protection fault");
 	};
-	res::handle_fault(uapi::fault::GP);
+	res::handle_fault(uapi::fault::GP, 0, 0);
 };
 
 fn pf(ctx: *context) void = {
@@ -131,7 +131,7 @@ fn ud(ctx: *context) void = {
 		log_context(ctx, "Undefined instruction");
 		abort("Undefined instruction");
 	};
-	res::handle_fault(uapi::fault::UD);
+	res::handle_fault(uapi::fault::UD, 0, 0);
 };
 
 fn de(ctx: *context) void = {
@@ -139,7 +139,7 @@ fn de(ctx: *context) void = {
 		log_context(ctx, "Divide by zero");
 		abort("Divide by zero");
 	};
-	res::handle_fault(uapi::fault::DE);
+	res::handle_fault(uapi::fault::DE, 0, 0);
 };
 
 fn xm(ctx: *context) void = {
@@ -147,5 +147,5 @@ fn xm(ctx: *context) void = {
 		log_context(ctx, "Floating point exception");
 		abort("Floating point exception");
 	};
-	res::handle_fault(uapi::fault::XM);
+	res::handle_fault(uapi::fault::XM, 0, 0);
 };

@@ -6,6 +6,7 @@ use rt;
 use sched;
 use sync;
 use types;
+use uapi;
 use uapi::{ctype};
 
 export type endpoint = struct {
@@ -45,10 +46,10 @@ export fn endpoint_call(
 	ap: valist,
 ) (u64 | errno) = {
 	let (ep, state) = endpoint_open(cap)?;
+	let call = arch::getcpu().task: *task_state;
 
 	const ap = &ap: *rt::va_list;
 	const gps = rt::va_list_gps(ap);
-	const call = arch::getcpu().task: *task_state;
 
 	let i = 0z;
 	let save = arch::get_abi_args(call);
@@ -58,6 +59,24 @@ export fn endpoint_call(
 		i += 1;
 	};
 
+	return endpoint_do_call(ep, state, call);
+};
+
+// Calls an endpoint from a faulted task.
+export fn endpoint_fault(cap: *caps::capability) (u64 | errno) = {
+	let (ep, state) = endpoint_open(cap)?;
+	let call = arch::getcpu().task: *task_state;
+	// Faults should not save the ABI registers from the caller (since we
+	// didn't get here from a syscall, but from an ISR). Skip most of the
+	// call setup.
+	return endpoint_do_call(ep, state, call);
+};
+
+fn endpoint_do_call(
+	ep: *endpoint,
+	state: *ep_state,
+	call: *task_state,
+) (u64 | errno) = {
 	// Acquires the recvq lock to look for a pending receiver, and the callq
 	// lock to insert ourselves into the callq in case there is no receiver.
 	//
@@ -79,8 +98,10 @@ export fn endpoint_call(
 	// normally through SYS_call.
 	cspace_unlock_read(&call.cspace);
 
-	arch::set_deferred_return();
-	arch::set_abi_result(call, void);
+	if (call.flags & task_flag::FAULTED == 0) {
+		arch::set_deferred_return();
+		arch::set_abi_result(call, void);
+	};
 
 	const recv = blockq_get_task(state.recvq.head: *types::list);
 	endpoint_do_recv(ep, state, call, recv);
@@ -126,11 +147,19 @@ fn endpoint_do_recv(
 	recv: *task_state,
 ) void = {
 	let recv_args = arch::get_abi_args(recv);
-	let call_args = arch::get_abi_args(call);
 
-	// TODO: Bulk transfers, capability transfers, badges, etc
-	for (let i = 0z; i < len(recv_args); i += 1) {
-		*recv_args[i] = *call_args[i];
+	const is_fault = call.flags & task_flag::FAULTED != 0;
+	if (is_fault) {
+		*recv_args[0] = call.fault_kind: u64 << 32;
+		for (let i = 0z; i < len(call.fault_info); i += 1) {
+			*recv_args[i + 1] = call.fault_info[i];
+		};
+	} else {
+		let call_args = arch::get_abi_args(call);
+		// TODO: Bulk transfers, capability transfers, badges, etc
+		for (let i = 0z; i < len(recv_args); i += 1) {
+			*recv_args[i] = *call_args[i];
+		};
 	};
 
 	arch::set_abi_result(recv, void);

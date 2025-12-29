@@ -18,7 +18,9 @@ fn task_block(queue: *blockq, task: *task_state) void = {
 	const cpu = arch::getcpu();
 	assert(arch::get_task(cpu) == &task.ctx,
 		"task_block cannot block tasks other than caller");
-	arch::set_deferred_return();
+	if (task.flags & task_flag::FAULTED == 0) {
+		arch::set_deferred_return();
+	};
 
 	const state = task_begin_state_change(task);
 	defer task_end_state_change(task, state);

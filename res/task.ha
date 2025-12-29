@@ -19,7 +19,10 @@ static assert(size(task) <= size(caps::cslot));
 export type task_flag = enum uint {
 	SUSPENDED	= 1 << 0,
 	BLOCKED		= 1 << 1,
+	FAULTED		= 1 << 2,
 };
+
+def MAX_FAULT_REG = 2;
 
 export type task_state = struct {
 	sched::task,
@@ -28,6 +31,8 @@ export type task_state = struct {
 	cspace: caps::cslot,
 	reply: caps::cslot,
 	fault: caps::cslot,
+	fault_kind: uapi::fault,
+	fault_info: [MAX_FAULT_REG]u64,
 	blockq: nullable *blockq,
 	blockq_link: types::list,
 	reply_waiting: nullable *reply,
@@ -237,11 +242,12 @@ export fn task_can_schedule(task: *task_state) bool = {
 };
 
 // Handles a fault in userspace.
-export fn handle_fault(fault: uapi::fault, ...) never = {
+export fn handle_fault(fault: uapi::fault, r1: u64, r2: u64) never = {
 	const task = arch::getcpu().task: *task_state;
 
 	if (caps::istype(&task.fault, ctype::NULL)) {
-		log::printfln("Warning: unhandled fault in userspace");
+		arch::log_context(&task.ctx);
+
 		const state = task_begin_state_change(task);
 		defer task_end_state_change(task, state);
 
@@ -249,10 +255,14 @@ export fn handle_fault(fault: uapi::fault, ...) never = {
 		sched::schedule();
 	};
 
-	const ap = vastart();
 	cspace_lock_read(&task.cspace);
 	defer cspace_unlock_read(&task.cspace);
-	endpoint_call(&task.fault, fault, ap)!;
+
+	task.flags |= task_flag::FAULTED;
+	task.fault_kind = fault;
+	task.fault_info[0] = r1;
+	task.fault_info[1] = r2;
+	endpoint_fault(&task.fault)!;
 	sched::schedule();
 };
 

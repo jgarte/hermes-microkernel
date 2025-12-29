@@ -6,7 +6,6 @@ use uapi::{ctype};
 export type reply = struct {
 	caps::capability,
 	task: *task_state,
-	fault: bool,
 };
 
 static assert(size(reply) <= size(caps::cslot));
@@ -16,7 +15,6 @@ static assert(size(reply) <= size(caps::cslot));
 export fn reply_init(
 	cslot: *caps::cslot,
 	task: *task_state,
-	fault: bool = false,
 ) *caps::capability = {
 	assert(task.flags & task_flag::BLOCKED != 0);
 	assert(task.reply_waiting == null);
@@ -25,7 +23,6 @@ export fn reply_init(
 	*cslot = reply {
 		header = ctype::REPLY,
 		task = task,
-		fault = fault,
 	};
 	task.reply_waiting = cslot;
 	return cslot;
@@ -49,7 +46,6 @@ export fn reply_invoke(
 	r2: u64,
 ) (void | errno) = {
 	const reply = reply_open(cap)?;
-	const is_fault = reply.fault;
 	const task = reply.task;
 	reply_finish(task);
 
@@ -57,7 +53,8 @@ export fn reply_invoke(
 	defer task_end_state_change(task, state);
 
 	assert(task.flags & task_flag::BLOCKED != 0);
-	task.flags &= ~task_flag::BLOCKED;
+	const is_fault = task.flags & task_flag::FAULTED != 0;
+	task.flags &= ~(task_flag::BLOCKED | task_flag::FAULTED);
 
 	if (!is_fault) {
 		arch::set_abi_return(&task.ctx, r1, r2);
