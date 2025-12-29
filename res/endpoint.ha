@@ -1,6 +1,6 @@
 use arch;
 use caps;
-use errors::{errno, EWRONGTYPE};
+use errors::{errno, EWRONGTYPE, EDESTROYED};
 use mmu;
 use rt;
 use sched;
@@ -159,4 +159,48 @@ fn endpoint_open(cap: *caps::capability) ((*endpoint, *ep_state) | errno) = {
 	};
 	const ep = cap: *endpoint;
 	return (ep, ep.state);
+};
+
+export const endpoint_ctable = caps::ctable {
+	destroy = &endpoint_destroy,
+	copy = &endpoint_copy,
+	move = &caps::move_generic,
+};
+
+fn endpoint_destroy(cap: *caps::capability) (void | errno) = {
+	const (ep, state) = endpoint_open(cap)!;
+	const phys = mmu::kernel_tophys(state);
+	const mem = memory_from_phys(phys);
+	const locked = memory_lock(mem);
+	defer memory_unlock(locked);
+
+	sync::acquire(&state.callq.lock);
+	sync::acquire(&state.recvq.lock);
+	defer {
+		sync::release(&state.callq.lock);
+		sync::release(&state.recvq.lock);
+	};
+
+	if (!memory_unref(locked, phys)) {
+		return;
+	};
+
+	for (state.recvq.head != null) {
+		const task = blockq_get_task(state.recvq.head: *types::list);
+		task_unblock(&state.recvq, task);
+		arch::set_abi_result(task, EDESTROYED);
+	};
+
+	for (state.callq.head != null) {
+		const task = blockq_get_task(state.callq.head: *types::list);
+		task_unblock(&state.callq, task);
+		arch::set_abi_result(task, EDESTROYED);
+	};
+};
+
+fn endpoint_copy(
+	dest: *caps::cslot,
+	src: const *caps::capability,
+) (void | errno) = {
+	abort(); // TODO
 };

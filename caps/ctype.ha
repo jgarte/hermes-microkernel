@@ -18,3 +18,4 @@ const res::vspace_ctable: ctable;
 const res::page_ctable: ctable;
 const res::task_ctable: ctable;
 const res::note_ctable: ctable;
+const res::endpoint_ctable: ctable;

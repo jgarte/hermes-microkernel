@@ -1,5 +1,5 @@
 use atomic;
-use errors::{errno, ENOSYS, EWRONGTYPE};
+use errors::{errno, ENOSYS, EWRONGTYPE, EDESTROYED};
 use hermes;
 use rt;
 use test;
@@ -197,7 +197,6 @@ fn endpoint_multi_send(task: uapi::caddr, user: nullable *opaque) void = {
 	};
 
 	const task = test::task_init(&endpoint_destroy_recv, &state)!;
-	require_preempt(&task);
 	test::task_resume(&task)!;
 
 	for (atomic::loadu64(&state.word) == 0) {
@@ -224,7 +223,6 @@ fn endpoint_destroy_recv(task: uapi::caddr, user: nullable *opaque) void = {
 	};
 
 	const task = test::task_init(&endpoint_destroy_call, &state)!;
-	require_preempt(&task);
 	test::task_resume(&task)!;
 
 	for (atomic::loadu64(&state.word) == 0) {
@@ -239,4 +237,36 @@ fn endpoint_destroy_call(task: uapi::caddr, user: nullable *opaque) void = {
 	let state = user: *endpoint_test;
 	atomic::storeu64(&state.word, 1);
 	rt::sys_call(state.ep | (0 << 32u64));
+};
+
+@test fn endpoint::destroy() void = {
+	const ep = test::memory_alloc(ctype::ENDPOINT)!;
+
+	const state = endpoint_test {
+		ep = ep,
+		word = 0u64,
+	};
+
+	const task = test::task_init(&endpoint_destroy, &state)!;
+	defer test::task_finish(&task);
+	test::task_resume(&task)!;
+
+	for (atomic::loadu64(&state.word) == 0) {
+		hermes::schedule();
+	};
+
+	time::spin(10 * time::MILLISECOND);
+
+	hermes::destroy(ep)!;
+
+	for (atomic::loadu64(&state.word) != 0) {
+		hermes::schedule();
+	};
+};
+
+fn endpoint_destroy(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *endpoint_test;
+	atomic::storeu64(&state.word, 1);
+	assert(hermes::recv(state.ep, []) as errno == EDESTROYED);
+	atomic::storeu64(&state.word, 0);
 };
