@@ -13,7 +13,7 @@ const ctables: [_]*ctable = [
 	&res::page_ctable,		// PAGE
 	&res::note_ctable,		// NOTIFICATION
 	&res::endpoint_ctable,		// ENDPOINT
-	&res::null_ctable,		// REPLY (TODO)
+	&res::reply_ctable,		// REPLY
 
 	// Arch-specific:
 	&res::pdpt_ctable,		// PDPT

@@ -72,6 +72,12 @@ fn sys_call_cspace(
 		const slot = res::cspace_resolve(cspace, addr)?;
 		caps::destroy(slot)?;
 		return 0u64;
+	case uapi::cspace_func::STORE_REPLY =>
+		const addr = vaarg(ap, uapi::caddr);
+		const slot = res::cspace_resolve(cspace, addr)?;
+		const task = get_task();
+		caps::move(slot, &task.reply)?;
+		return 0u64;
 	case =>
 		return ENOTSUP;
 	};

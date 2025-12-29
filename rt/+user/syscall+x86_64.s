@@ -8,6 +8,7 @@
 .set SYS_call,		6
 .set SYS_recv,		7
 .set SYS_reply,		8
+.set REPLY_FLAG_REPLY_TO, 1 << 0
 
 .global rt.do_sys_log
 rt.do_sys_log:
@@ -50,6 +51,18 @@ rt.do_sys_call:
 	/* TODO: Flags? */
 	mov $SYS_call, %rax
 	mov %rcx, %r10
+	syscall
+	ret
+
+.global rt.do_sys_reply
+rt.do_sys_reply:
+	mov $SYS_reply, %rax
+	syscall
+	ret
+
+.global rt.do_sys_reply_to
+rt.do_sys_reply_to:
+	mov $(SYS_reply | (REPLY_FLAG_REPLY_TO) << 8), %rax
 	syscall
 	ret
 

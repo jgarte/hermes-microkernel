@@ -27,8 +27,7 @@ export type task_state = struct {
 	reply: caps::cslot,
 	blockq: nullable *blockq,
 	blockq_link: types::list,
-	// List of reply capabilities which this task is blocked on
-	reply_head: nullable *reply,
+	reply_waiting: nullable *reply,
 };
 
 static assert(size(task_state) <= mmu::PAGESIZE);

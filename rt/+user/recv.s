@@ -3,9 +3,9 @@
 .set SYS_reply,		8
 .set ENOSYS,		10
 
-/* TODO: Implement store_reply semantics */
 .global rt.do_sys_recv
 rt.do_sys_recv:
+	pushq %rcx	/* user data */
 	pushq %rsi	/* function table */
 	pushq %rdx	/* number of functions */
 
@@ -26,6 +26,9 @@ rt.do_sys_recv:
 	addq %rdi, %rax
 	popq %rdi
 
+	/* TODO: %rdi should be preserved, contains caller SYS_call flags */
+	popq %rdi	/* user data */
+
 	pushq $1f
 	jmp *(%rax)
 
@@ -37,13 +40,13 @@ rt.do_sys_recv:
 	ret
 
 	/* Error path from SYS_recv */
-2:	addq $16, %rsp
+2:	addq $24, %rsp
 	/* Indicate that the error occured during SYS_recv */
 	orq $(1 << 8), %rax
 	ret
 
 	/* Reply to caller with ENOSYS */
-3:	addq $8, %rsp
+3:	addq $16, %rsp
 	movq $SYS_reply, %rax
 	movq $ENOSYS, %rdi
 	xorq %rsi, %rsi

@@ -10,6 +10,7 @@ export type cspace_func = enum u64 {
 	COPY,
 	MOVE,
 	DESTROY,
+	STORE_REPLY,
 };
 
 // Functions implemented by task capabilities.

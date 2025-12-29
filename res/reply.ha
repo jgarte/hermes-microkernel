@@ -6,8 +6,6 @@ use uapi::{ctype};
 export type reply = struct {
 	caps::capability,
 	task: *task_state,
-	// See task_state.reply_list
-	next: nullable *reply,
 	fault: bool,
 };
 
@@ -20,30 +18,28 @@ export fn reply_init(
 	task: *task_state,
 	fault: bool = false,
 ) *caps::capability = {
-	assert(task.reply_head == null);
 	assert(task.flags & task_flag::BLOCKED != 0);
+	assert(task.reply_waiting == null);
 
 	let cslot = cslot: *reply;
 	*cslot = reply {
 		header = ctype::REPLY,
 		task = task,
-		next = null,
 		fault = fault,
 	};
-	task.reply_head = cslot;
+	task.reply_waiting = cslot;
 	return cslot;
 };
 
 // Disposes of all reply capabilities associated with this task.
 export fn reply_finish(task: *task_state) void = {
-	let head = task.reply_head;
-	for (head != null) {
-		let node = head: *reply;
-		const next = node.next;
-		node.header = ctype::NULL;
-		head = next;
+	match (task.reply_waiting) {
+	case let r: *reply =>
+		r.header = ctype::NULL;
+	case null =>
+		void;
 	};
-	task.reply_head = null;
+	task.reply_waiting = null;
 };
 
 // Invokes a reply capability, unblocking the thread in question.
@@ -73,4 +69,30 @@ fn reply_open(cap: *caps::capability) (*reply | errno) = {
 		return EWRONGTYPE;
 	};
 	return cap: *reply;
+};
+
+export const reply_ctable = caps::ctable {
+	destroy = &reply_destroy,
+	move = &reply_move,
+	copy = null,
+};
+
+fn reply_destroy(cap: *caps::capability) (void | errno) = {
+	const reply = reply_open(cap)!;
+	const task = reply.task;
+	reply_finish(task);
+
+	const state = task_begin_state_change(task);
+	defer task_end_state_change(task, state);
+
+	task.flags &= ~task_flag::BLOCKED;
+	task.flags |= task_flag::SUSPENDED;
+};
+
+fn reply_move(dest: *caps::cslot, src: *caps::cslot) void = {
+	let src = reply_open(src)!;
+	let dest = dest: *reply;
+	*dest = *src;
+	dest.task.reply_waiting = dest;
+	src.header = ctype::NULL;
 };

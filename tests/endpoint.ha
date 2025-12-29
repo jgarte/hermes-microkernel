@@ -10,20 +10,34 @@ use uapi::{ctype};
 type endpoint_test = struct {
 	ep: uapi::caddr,
 	word: u64,
+	stored_reply: uapi::caddr,
 };
 
 const recv_handlers: [_]*opaque = [
 	&simple_recv,
+	&defer_reply,
 ];
 
-fn simple_recv(user: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64) (u64, u64) = {
-	assert(user == 0 << 32u64);
+fn simple_recv(
+	user: *opaque,
+	a1: u64,
+	a2: u64,
+	a3: u64,
+	a4: u64,
+	a5: u64,
+) (u64, u64) = {
+	assert(user == &simple_recv);
 	assert(a1 == 0x4242);
 	assert(a2 == 0xCAFE);
 	assert(a3 == 0xBABE);
 	assert(a4 == 0xDEAD);
 	assert(a5 == 0xBEEF);
 	return (1337, 42);
+};
+
+fn defer_reply(user: *endpoint_test) void = {
+	_ = hermes::defer_reply(user.stored_reply);
+	abort();
 };
 
 @test fn endpoint::recv_error() void = {
@@ -39,6 +53,7 @@ fn simple_recv(user: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64) (u64, u64
 	const state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	const task = test::task_init(&endpoint_recv_nonblocking, &state)!;
@@ -59,7 +74,7 @@ fn endpoint_recv_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 		hermes::schedule();
 	};
 	hermes::schedule();
-	hermes::recv(state.ep, recv_handlers)!;
+	hermes::recv(state.ep, recv_handlers, &simple_recv)!;
 };
 
 @test fn endpoint::send_nonblocking() void = {
@@ -71,6 +86,7 @@ fn endpoint_recv_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 	const state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	const task = test::task_init(&endpoint_send_nonblocking, &state)!;
@@ -97,7 +113,7 @@ fn endpoint_recv_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 fn endpoint_send_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 	let state = user: *endpoint_test;
 	atomic::storeu64(&state.word, 1);
-	hermes::recv(state.ep, recv_handlers)!;
+	hermes::recv(state.ep, recv_handlers, &simple_recv)!;
 	atomic::storeu64(&state.word, 0);
 };
 
@@ -108,6 +124,7 @@ fn endpoint_send_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 	let state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	let receivers: [4]test::task = [@undefined...];
@@ -139,7 +156,7 @@ fn endpoint_multi_recv(task: uapi::caddr, user: nullable *opaque) void = {
 	let state = user: *endpoint_test;
 	const thread_id = atomic::loadu64(&state.word);
 	atomic::storeu64(&state.word, 0);
-	hermes::recv(state.ep, recv_handlers)!;
+	hermes::recv(state.ep, recv_handlers, &simple_recv)!;
 	atomic::addu64(&state.word, 1u64);
 };
 
@@ -150,6 +167,7 @@ fn endpoint_multi_recv(task: uapi::caddr, user: nullable *opaque) void = {
 	let state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	let senders: [4]test::task = [@undefined...];
@@ -168,7 +186,7 @@ fn endpoint_multi_recv(task: uapi::caddr, user: nullable *opaque) void = {
 	};
 
 	for (let i = 0z; i < len(senders); i += 1) {
-		hermes::recv(state.ep, recv_handlers)!;
+		hermes::recv(state.ep, recv_handlers, &simple_recv)!;
 	};
 
 	time::spin(200 * time::MILLISECOND);
@@ -194,6 +212,7 @@ fn endpoint_multi_send(task: uapi::caddr, user: nullable *opaque) void = {
 	const state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	const task = test::task_init(&endpoint_destroy_recv, &state)!;
@@ -220,6 +239,7 @@ fn endpoint_destroy_recv(task: uapi::caddr, user: nullable *opaque) void = {
 	const state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	const task = test::task_init(&endpoint_destroy_call, &state)!;
@@ -241,10 +261,10 @@ fn endpoint_destroy_call(task: uapi::caddr, user: nullable *opaque) void = {
 
 @test fn endpoint::destroy() void = {
 	const ep = test::memory_alloc(ctype::ENDPOINT)!;
-
 	const state = endpoint_test {
 		ep = ep,
 		word = 0u64,
+		...
 	};
 
 	const task = test::task_init(&endpoint_destroy, &state)!;
@@ -269,4 +289,26 @@ fn endpoint_destroy(task: uapi::caddr, user: nullable *opaque) void = {
 	atomic::storeu64(&state.word, 1);
 	assert(hermes::recv(state.ep, []) as errno == EDESTROYED);
 	atomic::storeu64(&state.word, 0);
+};
+
+@test fn endpoint::store_reply() void = {
+	const ep = test::memory_alloc(ctype::ENDPOINT)!;
+	const state = endpoint_test {
+		ep = ep,
+		word = 0u64,
+		stored_reply = test::capalloc(),
+	};
+
+	const task = test::task_init(&endpoint_store_reply, &state)!;
+	defer test::task_finish(&task);
+	test::task_resume(&task)!;
+
+	const (r1, r2) = rt::sys_call(ep | (1 << 32u64));
+	assert(r1 == 1337 && r2 == 42);
+};
+
+fn endpoint_store_reply(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *endpoint_test;
+	hermes::recv(state.ep, recv_handlers, state)!;
+	hermes::reply(state.stored_reply, 1337, 42)!;
 };

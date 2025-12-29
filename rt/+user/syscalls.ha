@@ -32,6 +32,17 @@ export @symbol("rt.do_sys_recv") fn sys_recv(
 	caddr: uapi::caddr,
 	handlers: *opaque,
 	nhandler: size,
+	user: nullable *opaque,
+) (u64, u64);
+export @symbol("rt.do_sys_reply") fn sys_reply(
+	r1: u64,
+	r2: u64,
+) (u64, u64);
+
+export @symbol("rt.do_sys_reply_to") fn sys_reply_to(
+	r1: u64,
+	r2: u64,
+	addr: uapi::caddr,
 ) (u64, u64);
 
 @symbol("rt.do_enosys") fn do_sys_enosys() (u64, u64);

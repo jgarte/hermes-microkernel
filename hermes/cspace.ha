@@ -65,3 +65,23 @@ export fn cspace_destroy(
 // Destroys a capability in the caller's cspace.
 export fn destroy(addr: uapi::caddr) (void | errno) =
 	cspace_destroy(cspace, addr);
+
+// Stores the current task's reply capability in the specified capability
+// address of the specified cspace.
+//
+// See [[defer_reply]] for the appropriate usage during a [[recv]] call.
+export fn cspace_store_reply(
+	cspace: uapi::caddr,
+	addr: uapi::caddr,
+) (void | errno) = {
+	rt::check_void(rt::sys_call(
+		cspace | cspace_func::STORE_REPLY << 32,
+		addr))?;
+};
+
+// Stores the current task's reply capability in the specified capability
+// address of the current task's cspace.
+//
+// See [[defer_reply]] for the appropriate usage during a [[recv]] call.
+export fn store_reply(addr: uapi::caddr) (void | errno) =
+	cspace_store_reply(cspace, addr);
