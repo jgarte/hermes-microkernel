@@ -39,7 +39,6 @@ export @symbol("__test_main") fn main() void = {
 	let nfail = 0z;
 
 	arch_test_begin();
-	defer arch_test_end(nfail);
 
 	let total_time: time::duration = 0;
 	for (let test &.. tests) {
@@ -76,6 +75,9 @@ export @symbol("__test_main") fn main() void = {
 			stat.user / rate, 1e9 * stat.user / rate,
 			stat.idle / rate, 1e9 * stat.idle / rate);
 	};
+
+	arch_test_end(nfail);
+	hermes::task_suspend(uapi::INIT_CADDR_TASK)!;
 };
 
 let jmp_buf = rt::jmp_buf { ... };
