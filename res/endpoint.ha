@@ -202,5 +202,8 @@ fn endpoint_copy(
 	dest: *caps::cslot,
 	src: const *caps::capability,
 ) (void | errno) = {
-	abort(); // TODO
+	const (_, state) = endpoint_open(src)!;
+	const phys = mmu::kernel_tophys(state);
+	memory_ref(phys)?;
+	return caps::copy_generic(dest, src);
 };
