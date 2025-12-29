@@ -57,8 +57,6 @@ fn smp_initcpu(
 	if (lapic.flags & dev::madt_lapic_flag::ENABLED == 0) {
 		const online_capable = have_online_capable
 			&& lapic.flags & dev::madt_lapic_flag::ONLINE_CAPABLE != 0;
-		log::printfln("Warning: CPU {} disabled via ACPI ({:b})",
-			lapic.proc_id, lapic.flags: u32);
 		return false;
 	};
 
