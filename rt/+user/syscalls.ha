@@ -28,7 +28,11 @@ export @symbol("rt.do_sys_signal") fn do_sys_signal(caddr: uapi::caddr, word: u3
 @symbol("rt.do_sys_wait") fn do_sys_wait(caddr: uapi::caddr) (u64, u64);
 
 export @symbol("rt.do_sys_call") fn sys_call(user: u64, ...) (u64, u64);
-export @symbol("rt.do_sys_recv") fn sys_recv(caddr: uapi::caddr, handlers: *opaque) (u64, u64);
+export @symbol("rt.do_sys_recv") fn sys_recv(
+	caddr: uapi::caddr,
+	handlers: *opaque,
+	nhandler: size,
+) (u64, u64);
 
 @symbol("rt.do_enosys") fn do_sys_enosys() (u64, u64);
 

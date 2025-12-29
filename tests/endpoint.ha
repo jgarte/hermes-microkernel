@@ -1,4 +1,5 @@
 use atomic;
+use errors::{errno, ENOSYS, EWRONGTYPE};
 use hermes;
 use rt;
 use test;
@@ -11,7 +12,13 @@ type endpoint_test = struct {
 	word: u64,
 };
 
+@test fn endpoint::recv_error() void = {
+	assert(hermes::recv(uapi::INIT_CADDR_VSPACE, []) as errno == EWRONGTYPE);
+};
+
 @test fn endpoint::recv_nonblocking() void = {
+	// Test code path where endpoint receiver does not block (because a
+	// caller is waiting)
 	const ep = test::memory_alloc(ctype::ENDPOINT)!;
 	defer hermes::destroy(ep)!;
 
@@ -39,9 +46,9 @@ fn endpoint_recv_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 	for (atomic::loadu64(&state.word) == 0) {
 		hermes::schedule();
 	};
-	rt::sys_recv(state.ep, &[
+	hermes::recv(state.ep, [
 		&handle_recv_nonblocking,
-	]);
+	])!;
 };
 
 fn handle_recv_nonblocking(user: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64) (u64, u64) = {

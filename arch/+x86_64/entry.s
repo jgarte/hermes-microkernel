@@ -139,8 +139,8 @@ arch.syscall:
 	movq %r10, %rcx /* System-V ABI 4th argument */
 
 	xorq %rbp, %rbp /* reset frame pointer */
-	and $0xFF, %rax /* syscall number */
-	cmp $NSYSCALL, %rax
+	andq $0xFF, %rax /* syscall number */
+	cmpq $NSYSCALL, %rax
 	jl 1f
 
 	mov $ENOSYS, %rax
