@@ -186,3 +186,57 @@ fn endpoint_multi_send(task: uapi::caddr, user: nullable *opaque) void = {
 	assert(r1 == 1337 && r2 == 42);
 	atomic::addu64(&state.word, 1u64);
 };
+
+@test fn endpoint::destroy_recv() void = {
+	const ep = test::memory_alloc(ctype::ENDPOINT)!;
+	defer hermes::destroy(ep)!;
+
+	const state = endpoint_test {
+		ep = ep,
+		word = 0u64,
+	};
+
+	const task = test::task_init(&endpoint_destroy_recv, &state)!;
+	require_preempt(&task);
+	test::task_resume(&task)!;
+
+	for (atomic::loadu64(&state.word) == 0) {
+		hermes::schedule();
+	};
+
+	time::spin(10 * time::MILLISECOND);
+	test::task_finish(&task);
+};
+
+fn endpoint_destroy_recv(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *endpoint_test;
+	atomic::storeu64(&state.word, 1);
+	hermes::recv(state.ep, [])!;
+};
+
+@test fn endpoint::destroy_call() void = {
+	const ep = test::memory_alloc(ctype::ENDPOINT)!;
+	defer hermes::destroy(ep)!;
+
+	const state = endpoint_test {
+		ep = ep,
+		word = 0u64,
+	};
+
+	const task = test::task_init(&endpoint_destroy_call, &state)!;
+	require_preempt(&task);
+	test::task_resume(&task)!;
+
+	for (atomic::loadu64(&state.word) == 0) {
+		hermes::schedule();
+	};
+
+	time::spin(10 * time::MILLISECOND);
+	test::task_finish(&task);
+};
+
+fn endpoint_destroy_call(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *endpoint_test;
+	atomic::storeu64(&state.word, 1);
+	rt::sys_call(state.ep | (0 << 32u64));
+};
