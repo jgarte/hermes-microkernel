@@ -3,6 +3,7 @@ use errors::{errno, ENOSYS, EWRONGTYPE};
 use hermes;
 use rt;
 use test;
+use time;
 use uapi;
 use uapi::{ctype};
 
@@ -98,4 +99,90 @@ fn endpoint_send_nonblocking(task: uapi::caddr, user: nullable *opaque) void = {
 	atomic::storeu64(&state.word, 1);
 	hermes::recv(state.ep, recv_handlers)!;
 	atomic::storeu64(&state.word, 0);
+};
+
+@test fn endpoint::multi_recv() void = {
+	const ep = test::memory_alloc(ctype::ENDPOINT)!;
+	defer hermes::destroy(ep)!;
+
+	let state = endpoint_test {
+		ep = ep,
+		word = 0u64,
+	};
+
+	let receivers: [4]test::task = [@undefined...];
+	for (let i = 0u64; i < len(receivers): u64; i += 1) {
+		state.word = i;
+		receivers[i] = test::task_init(&endpoint_multi_recv, &state)!;
+		test::task_resume(&receivers[i])!;
+
+		for (atomic::loadu64(&state.word) != 0) {
+			hermes::schedule();
+		};
+	};
+
+	defer for (let recv &.. receivers) {
+		test::task_finish(recv);
+	};
+
+	for (let i = 0z; i < len(receivers); i += 1) {
+		const (r1, r2) = rt::sys_call(
+			ep | (0 << 32u64),
+			0x4242, 0xCAFE, 0xBABE, 0xDEAD, 0xBEEF);
+		assert(r1 == 1337 && r2 == 42);
+	};
+
+	assert(atomic::loadu64(&state.word) == len(receivers): u64);
+};
+
+fn endpoint_multi_recv(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *endpoint_test;
+	const thread_id = atomic::loadu64(&state.word);
+	atomic::storeu64(&state.word, 0);
+	hermes::recv(state.ep, recv_handlers)!;
+	atomic::addu64(&state.word, 1u64);
+};
+
+@test fn endpoint::multi_send() void = {
+	const ep = test::memory_alloc(ctype::ENDPOINT)!;
+	defer hermes::destroy(ep)!;
+
+	let state = endpoint_test {
+		ep = ep,
+		word = 0u64,
+	};
+
+	let senders: [4]test::task = [@undefined...];
+	for (let i = 0u64; i < len(senders): u64; i += 1) {
+		state.word = i;
+		senders[i] = test::task_init(&endpoint_multi_send, &state)!;
+		test::task_resume(&senders[i])!;
+
+		for (atomic::loadu64(&state.word) != 0) {
+			hermes::schedule();
+		};
+	};
+
+	defer for (let task &.. senders) {
+		test::task_finish(task);
+	};
+
+	for (let i = 0z; i < len(senders); i += 1) {
+		hermes::recv(state.ep, recv_handlers)!;
+	};
+
+	time::spin(200 * time::MILLISECOND);
+
+	assert(atomic::loadu64(&state.word) == len(senders): u64);
+};
+
+fn endpoint_multi_send(task: uapi::caddr, user: nullable *opaque) void = {
+	let state = user: *endpoint_test;
+	const thread_id = atomic::loadu64(&state.word);
+	atomic::storeu64(&state.word, 0);
+	const (r1, r2) = rt::sys_call(
+		state.ep | (0 << 32u64),
+		0x4242, 0xCAFE, 0xBABE, 0xDEAD, 0xBEEF);
+	assert(r1 == 1337 && r2 == 42);
+	atomic::addu64(&state.word, 1u64);
 };

@@ -84,6 +84,8 @@ export fn endpoint_call(
 
 	const recv = blockq_get_task(state.recvq.head: *types::list);
 	endpoint_do_recv(ep, state, call, recv);
+	// TODO: Ideally we would return directly to the receiver
+	sched::schedule();
 };
 
 // Receives a call on an endpoint.
@@ -112,6 +114,8 @@ export fn endpoint_recv(cap: *caps::capability) (u64 | errno) = {
 	cspace_unlock_read(&recv.cspace);
 
 	endpoint_do_recv(ep, state, call, recv);
+	// TODO: Ideally we would return directly to the receiver
+	sched::schedule();
 };
 
 // Performs the final recv operation.
@@ -120,7 +124,7 @@ fn endpoint_do_recv(
 	state: *ep_state,
 	call: *task_state,
 	recv: *task_state,
-) never = {
+) void = {
 	let recv_args = arch::get_abi_args(recv);
 	let call_args = arch::get_abi_args(call);
 
@@ -147,10 +151,6 @@ fn endpoint_do_recv(
 	};
 
 	reply_init(&recv.reply, call);
-
-	// TODO: Ideally we could return directly to the receiver, if it's local
-	// to our CPU.
-	sched::schedule();
 };
 
 fn endpoint_open(cap: *caps::capability) ((*endpoint, *ep_state) | errno) = {
