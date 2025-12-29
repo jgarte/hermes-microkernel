@@ -12,7 +12,7 @@ export fn recv(ep: uapi::caddr, handlers: []*opaque) (void | errno) = {
 		// TODO: Distinguish this somehow in the API?
 		return (r & ~(1 << 8)): errno;
 	} else {
-		// Error occured during SYS_recv
+		// Error occured during SYS_reply
 		return r: errno;
 	};
 };

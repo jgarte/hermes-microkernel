@@ -105,7 +105,8 @@ export fn task_suspend(cap: *caps::capability) (void | errno) = {
 	const local = task_cpu == arch::getcpu();
 	const suspend_self = task == current;
 	if (suspend_self) {
-		arch::set_deferred_return(0u64);
+		arch::set_abi_result(current, 0u64);
+		arch::set_deferred_return();
 	};
 
 	const state = task_begin_state_change(task);

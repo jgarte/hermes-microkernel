@@ -1,6 +1,5 @@
 use arch;
 use errors::{errno};
-use log;
 use res;
 use uapi;
 use uapi::{reply_flag};

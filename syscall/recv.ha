@@ -2,6 +2,7 @@ use arch;
 use caps;
 use errors::{errno};
 use res;
+use sched;
 use uapi;
 use uapi::{ctype};
 
@@ -21,5 +22,9 @@ export fn recv(addr: uapi::caddr) (u64, u64) = {
 		return return_void(err);
 	};
 
-	return return_u64(res::endpoint_recv(slot));
+	const result = res::endpoint_recv(slot);
+	if (!res::task_can_schedule(task)) {
+		sched::schedule();
+	};
+	return return_u64(result);
 };

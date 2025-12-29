@@ -54,7 +54,6 @@ export fn schedule() never = {
 	sync::release(&local.runq_lock);
 
 	res::vspace_activate(&next.vspace)!;
-	arch::timestamp(local, &local.stats.user);
 	arch::enter_user(&next.ctx);
 };
 

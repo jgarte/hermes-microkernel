@@ -3,6 +3,7 @@ use caps;
 use errors::{errno, EWRONGTYPE};
 use mmu;
 use rt;
+use sched;
 use sync;
 use types;
 use uapi::{ctype};
@@ -45,89 +46,111 @@ export fn endpoint_call(
 ) (u64 | errno) = {
 	let (ep, state) = endpoint_open(cap)?;
 
-	sync::acquire(&state.recvq.lock);
-
-	if (state.recvq.head == null) {
-		sync::release(&state.recvq.lock);
-		endpoint_call_blocking(ep, state, user, ap);
-		return 0u64;
-	};
-
-	defer sync::release(&state.recvq.lock);
-	const recv = blockq_get_task(state.recvq.head: *types::list);
-	abort(); // TODO
-};
-
-fn endpoint_call_blocking(
-	ep: *endpoint,
-	state: *ep_state,
-	user: u64,
-	ap: valist,
-) void = {
-	sync::acquire(&state.callq.lock);
-	defer sync::release(&state.callq.lock);
-
-	let self = arch::getcpu().task: *task_state;
-	task_block(&state.callq, self);
-
 	const ap = &ap: *rt::va_list;
 	const gps = rt::va_list_gps(ap);
+	const call = arch::getcpu().task: *task_state;
 
 	let i = 0z;
-	let save = arch::get_abi_args(self);
-	*save[0] = user;
+	let save = arch::get_abi_args(call);
+	*save[0] = user << 32;
 	for (let arg .. save[1..]) {
 		*arg = gps[i];
 		i += 1;
 	};
+
+	// Acquires the recvq lock to look for a pending receiver, and the callq
+	// lock to insert ourselves into the callq in case there is no receiver.
+	//
+	// We need to hold both in order to prevent races with endpoint_recv,
+	// which does a similar process in reverse.
+	sync::acquire(&state.callq.lock);
+	sync::acquire(&state.recvq.lock);
+	defer {
+		sync::release(&state.recvq.lock);
+		sync::release(&state.callq.lock);
+	};
+
+	if (state.recvq.head == null) {
+		task_block(&state.callq, call);
+		return 0u64;
+	};
+
+	// Unlock the syscall context's cspace lock, since we don't return
+	// normally through SYS_call.
+	cspace_unlock_read(&call.cspace);
+
+	arch::set_deferred_return();
+	arch::set_abi_result(call, void);
+
+	const recv = blockq_get_task(state.recvq.head: *types::list);
+	endpoint_do_recv(ep, state, call, recv);
 };
 
 // Receives a call on an endpoint.
 export fn endpoint_recv(cap: *caps::capability) (u64 | errno) = {
 	let (ep, state) = endpoint_open(cap)?;
+	let recv = arch::getcpu().task: *task_state;
 
 	sync::acquire(&state.callq.lock);
+	sync::acquire(&state.recvq.lock);
+	defer {
+		sync::release(&state.recvq.lock);
+		sync::release(&state.callq.lock);
+	};
 
 	if (state.callq.head == null) {
-		sync::release(&state.callq.lock);
-		endpoint_recv_blocking(ep, state);
+		task_block(&state.recvq, recv);
 		return 0u64;
 	};
 
-	defer sync::release(&state.callq.lock);
 	let call = blockq_get_task(state.callq.head: *types::list);
-	let self = arch::getcpu().task: *task_state;
 
-	arch::set_deferred_return(0u64);
+	arch::set_deferred_return();
 
-	let recv_args = arch::get_abi_args(self);
+	// Unlock the syscall context's cspace lock, since we don't return
+	// normally through SYS_recv.
+	cspace_unlock_read(&recv.cspace);
+
+	endpoint_do_recv(ep, state, call, recv);
+};
+
+// Performs the final recv operation.
+fn endpoint_do_recv(
+	ep: *endpoint,
+	state: *ep_state,
+	call: *task_state,
+	recv: *task_state,
+) never = {
+	let recv_args = arch::get_abi_args(recv);
 	let call_args = arch::get_abi_args(call);
-	// TODO: Store unwrapped badge here
-	*recv_args[0] = *call_args[0] << 32;
 
-	for (let i = 1z; i < len(recv_args); i += 1) {
+	// TODO: Bulk transfers, capability transfers, badges, etc
+	for (let i = 0z; i < len(recv_args); i += 1) {
 		*recv_args[i] = *call_args[i];
 	};
 
-	// Remove caller from block queue and configure a reply capability
-	reply_init(&self.reply, call);
-	blockq_unlink(&state.callq, call);
+	arch::set_abi_result(recv, void);
 
-	// Unlock receiver's cspace, since we bypass the normal syscall return
-	// via SYS_recv
-	cspace_unlock_read(&self.cspace);
+	// Caller should be blocked, but not on the call queue. It can be
+	// unblocked via the reply capability.
+	if (blockq_linked(call)) {
+		blockq_unlink(&state.callq, call);
+	} else {
+		const state = task_begin_state_change(call);
+		defer task_end_state_change(call, state);
+		call.flags |= task_flag::BLOCKED;
+	};
 
-	// Return directly to userspace, restoring ABI registers
-	// TODO: A speedier ABI-oriented return might be possible
-	arch::enter_user(&self.ctx);
-};
+	// Unblock receiver, if necessary.
+	if (blockq_linked(recv)) {
+		task_unblock(&state.recvq, recv);
+	};
 
-fn endpoint_recv_blocking(ep: *endpoint, state: *ep_state) void = {
-	sync::acquire(&state.recvq.lock);
-	defer sync::release(&state.recvq.lock);
+	reply_init(&recv.reply, call);
 
-	let self = arch::getcpu().task: *task_state;
-	task_block(&state.callq, self);
+	// TODO: Ideally we could return directly to the receiver, if it's local
+	// to our CPU.
+	sched::schedule();
 };
 
 fn endpoint_open(cap: *caps::capability) ((*endpoint, *ep_state) | errno) = {
