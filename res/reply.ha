@@ -8,6 +8,7 @@ export type reply = struct {
 	task: *task_state,
 	// See task_state.reply_list
 	next: nullable *reply,
+	fault: bool,
 };
 
 static assert(size(reply) <= size(caps::cslot));
@@ -17,6 +18,7 @@ static assert(size(reply) <= size(caps::cslot));
 export fn reply_init(
 	cslot: *caps::cslot,
 	task: *task_state,
+	fault: bool = false,
 ) *caps::capability = {
 	assert(task.reply_head == null);
 	assert(task.flags & task_flag::BLOCKED != 0);
@@ -26,6 +28,7 @@ export fn reply_init(
 		header = ctype::REPLY,
 		task = task,
 		next = null,
+		fault = fault,
 	};
 	task.reply_head = cslot;
 	return cslot;
@@ -50,6 +53,7 @@ export fn reply_invoke(
 	r2: u64,
 ) (void | errno) = {
 	const reply = reply_open(cap)?;
+	const is_fault = reply.fault;
 	const task = reply.task;
 	reply_finish(task);
 
@@ -59,7 +63,9 @@ export fn reply_invoke(
 	assert(task.flags & task_flag::BLOCKED != 0);
 	task.flags &= ~task_flag::BLOCKED;
 
-	arch::set_abi_return(&task.ctx, r1, r2);
+	if (!is_fault) {
+		arch::set_abi_return(&task.ctx, r1, r2);
+	};
 };
 
 fn reply_open(cap: *caps::capability) (*reply | errno) = {
