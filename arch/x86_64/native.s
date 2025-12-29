@@ -167,3 +167,7 @@ arch.x86_64.halt:
 arch.x86_64.pause:
 	hlt
 	jmp arch.x86_64.pause
+
+.global arch.x86_64.ud
+arch.x86_64.ud:
+	ud0

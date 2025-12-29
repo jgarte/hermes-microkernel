@@ -3,6 +3,7 @@ use arch::x86_64;
 use arch::x86_64::{exception};
 use log;
 use mmu;
+use uapi;
 
 let irq_handlers: [256]nullable *irq_handler = [null...];
 
@@ -22,6 +23,7 @@ export type irq_handler = struct {
 
 // Forward declaration
 fn res::irq_deliver(vec: u8) bool;
+fn res::handle_fault(fault: uapi::fault, ...) never;
 
 // Installs an IRQ handler for the given interrupt vector.
 export fn install_irq(
@@ -53,9 +55,9 @@ export fn isr_handler(ctx: *context) *context = {
 	case exception::DF =>
 		abort("Double fault");
 	case exception::GP =>
-		gp_fault(ctx);
+		gp(ctx);
 	case exception::PF =>
-		page_fault(ctx);
+		pf(ctx);
 	case exception::UD =>
 		ud(ctx);
 	case exception::DE =>
@@ -103,30 +105,47 @@ fn nmi(ctx: *context) void = {
 	x86_64::halt();
 };
 
-fn gp_fault(ctx: *context) void = {
-	log_context(ctx, "General protection fault");
-	abort("General protection fault");
+fn gp(ctx: *context) void = {
+	if (is_kernel(ctx)) {
+		log_context(ctx, "General protection fault");
+		abort("General protection fault");
+	};
+	res::handle_fault(uapi::fault::GP);
 };
 
-fn page_fault(ctx: *context) void = {
-	log_context(ctx, "Page fault");
-	const table = x86_64::rdcr3();
+fn pf(ctx: *context) void = {
+	if (is_kernel(ctx)) {
+		log_context(ctx, "Page fault");
+		const table = x86_64::rdcr3();
+		const addr = x86_64::rdcr2();
+		log_page_tables(table: uintptr, addr: uintptr);
+		abort("Page fault");
+	};
+
 	const addr = x86_64::rdcr2();
-	log_page_tables(table: uintptr, addr: uintptr);
-	abort("Page fault");
+	res::handle_fault(uapi::fault::PF, ctx.errcode, addr);
 };
 
 fn ud(ctx: *context) void = {
-	log_context(ctx, "Undefined instruction");
-	abort("Undefined instruction");
+	if (is_kernel(ctx)) {
+		log_context(ctx, "Undefined instruction");
+		abort("Undefined instruction");
+	};
+	res::handle_fault(uapi::fault::UD);
 };
 
 fn de(ctx: *context) void = {
-	log_context(ctx, "Divide by zero");
-	abort("Divide by zero");
+	if (is_kernel(ctx)) {
+		log_context(ctx, "Divide by zero");
+		abort("Divide by zero");
+	};
+	res::handle_fault(uapi::fault::DE);
 };
 
 fn xm(ctx: *context) void = {
-	log_context(ctx, "Floating point exception");
-	abort("Floating point exception");
+	if (is_kernel(ctx)) {
+		log_context(ctx, "Floating point exception");
+		abort("Floating point exception");
+	};
+	res::handle_fault(uapi::fault::XM);
 };

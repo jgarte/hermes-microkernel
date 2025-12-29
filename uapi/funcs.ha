@@ -17,6 +17,7 @@ export type cspace_func = enum u64 {
 export type task_func = enum u64 {
 	SET_GUARD = 1,
 	CONFIGURE,
+	CONFIGURE_FAULT,
 	SUSPEND,
 	RESUME,
 	READ_REGISTERS,

@@ -25,6 +25,16 @@ export fn task_configure(
 		cspace, vspace))?;
 };
 
+// Configures the fault endpoint associated with a task.
+export fn task_configure_fault(
+	task: uapi::caddr,
+	fault: uapi::caddr,
+) (void | errno) = {
+	rt::check_void(rt::sys_call(
+		task | task_func::CONFIGURE_FAULT << 32,
+		fault))?;
+};
+
 // Suspends a task.
 export fn task_suspend(task: uapi::caddr) (void | errno) = {
 	rt::check_void(rt::sys_call(task | task_func::SUSPEND << 32))?;

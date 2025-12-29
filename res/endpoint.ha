@@ -161,6 +161,11 @@ fn endpoint_open(cap: *caps::capability) ((*endpoint, *ep_state) | errno) = {
 	return (ep, ep.state);
 };
 
+fn endpoint_get_memory(cap: *caps::capability) *memory_header = {
+	const (_, state) = endpoint_open(cap)!;
+	return memory_from_phys(mmu::kernel_tophys(state));
+};
+
 export const endpoint_ctable = caps::ctable {
 	destroy = &endpoint_destroy,
 	copy = &endpoint_copy,
@@ -168,11 +173,20 @@ export const endpoint_ctable = caps::ctable {
 };
 
 fn endpoint_destroy(cap: *caps::capability) (void | errno) = {
-	const (ep, state) = endpoint_open(cap)!;
+	const (_, state) = endpoint_open(cap)!;
 	const phys = mmu::kernel_tophys(state);
 	const mem = memory_from_phys(phys);
 	const locked = memory_lock(mem);
 	defer memory_unlock(locked);
+	return endpoint_destroy_unlocked(locked, cap);
+};
+
+fn endpoint_destroy_unlocked(
+	locked: *locked_memory_header,
+	cap: *caps::capability,
+) (void | errno) = {
+	const (_, state) = endpoint_open(cap)!;
+	const phys = mmu::kernel_tophys(state);
 
 	sync::acquire(&state.callq.lock);
 	sync::acquire(&state.recvq.lock);

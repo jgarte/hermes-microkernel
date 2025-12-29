@@ -3,6 +3,11 @@ use uapi;
 
 export type context = uapi::context;
 
+// Returns true if the given [[context]] originates in the kernel.
+export fn is_kernel(ctx: *context) bool = {
+	return ctx.cs == 0x08;
+};
+
 // entry.s
 fn isr_return(rsp: uintptr) never;
 

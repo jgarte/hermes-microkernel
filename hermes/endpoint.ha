@@ -44,3 +44,8 @@ export fn defer_reply(addr: uapi::caddr) errno = {
 export fn reply(addr: uapi::caddr, r1: u64, r2: u64) (void | errno) = {
 	rt::check_void(rt::sys_reply_to(r1, r2, addr))?;
 };
+
+// Returns from [[recv]] without replying to the caller.
+export fn skip_reply() void = {
+	rt::longjmp(&recv_jmp, 1);
+};

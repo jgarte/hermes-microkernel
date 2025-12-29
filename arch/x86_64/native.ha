@@ -16,3 +16,4 @@ export fn sti() void;
 export fn swapgs() void;
 export fn halt() never;
 export fn pause() never;
+export fn ud() never;

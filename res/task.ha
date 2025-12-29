@@ -1,10 +1,12 @@
 use arch;
 use caps;
 use errors::{errno, EINVALID, EWRONGTYPE, ENOENT};
+use log;
 use mmu;
 use sched;
 use sync;
 use types;
+use uapi;
 use uapi::{ctype};
 
 export type task = struct {
@@ -25,6 +27,7 @@ export type task_state = struct {
 	flags: task_flag,
 	cspace: caps::cslot,
 	reply: caps::cslot,
+	fault: caps::cslot,
 	blockq: nullable *blockq,
 	blockq_link: types::list,
 	reply_waiting: nullable *reply,
@@ -89,6 +92,23 @@ export fn task_configure(
 		caps::copy(&task.vspace, vspace)?;
 	case null =>
 		caps::destroy(&task.vspace)!;
+	};
+};
+
+// Configures the fault handler for a task.
+export fn task_configure_fault(
+	cap: *caps::capability,
+	fault: nullable *caps::capability,
+) (void | errno) = {
+	let task = task_open(cap)?;
+	match (fault) {
+	case let fault: *caps::capability =>
+		if (!caps::istype(fault, ctype::ENDPOINT)) {
+			return EWRONGTYPE;
+		};
+		caps::copy(&task.fault, fault)?;
+	case null =>
+		caps::destroy(&task.fault)!;
 	};
 };
 
@@ -184,7 +204,7 @@ export fn task_unset_affinity(cap: *caps::capability) (void | errno) = {
 // Begin modifying the state of a task. See [[task_end_state_change]]. Acquires
 // the task lock.
 fn task_begin_state_change(task: *task_state) bool = {
-	sync::acquire(&task.lock);
+	sync::acquire(&task.lock, 2);
 	return task_can_schedule(task);
 };
 
@@ -214,6 +234,26 @@ export fn task_can_schedule(task: *task_state) bool = {
 		return false;
 	};
 	return true;
+};
+
+// Handles a fault in userspace.
+export fn handle_fault(fault: uapi::fault, ...) never = {
+	const task = arch::getcpu().task: *task_state;
+
+	if (caps::istype(&task.fault, ctype::NULL)) {
+		log::printfln("Warning: unhandled fault in userspace");
+		const state = task_begin_state_change(task);
+		defer task_end_state_change(task, state);
+
+		task.flags |= task_flag::SUSPENDED;
+		sched::schedule();
+	};
+
+	const ap = vastart();
+	cspace_lock_read(&task.cspace);
+	defer cspace_unlock_read(&task.cspace);
+	endpoint_call(&task.fault, fault, ap)!;
+	sched::schedule();
 };
 
 fn task_open(cap: *caps::capability) (*task_state | errno) = {
@@ -321,6 +361,15 @@ fn task_destroy(cap: *caps::capability) (void | errno) = {
 		vspace_destroy_unlocked(locked, &task.vspace)?;
 	} else {
 		caps::destroy(&task.vspace)?;
+	};
+
+	if (caps::istype(&task.fault, ctype::ENDPOINT)) {
+		const fault_mem = endpoint_get_memory(&task.fault);
+		if (fault_mem == mem) {
+			endpoint_destroy_unlocked(locked, &task.fault)?;
+		} else {
+			caps::destroy(&task.fault)?;
+		};
 	};
 
 	ok = true;

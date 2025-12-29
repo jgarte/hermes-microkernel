@@ -37,6 +37,17 @@ fn sys_call_task(
 		};
 		res::task_configure(task, task_cspace, task_vspace)?;
 		return 0u64;
+	case uapi::task_func::CONFIGURE_FAULT =>
+		const cspace = get_cspace();
+		const fault_addr = vaarg(ap, uapi::caddr);
+		const fault = switch (fault_addr) {
+		case types::U32_MAX =>
+			yield null;
+		case =>
+			yield res::cspace_resolve(cspace, fault_addr)?;
+		};
+		res::task_configure_fault(task, fault)?;
+		return 0u64;
 	case uapi::task_func::SUSPEND =>
 		res::task_suspend(task)?;
 		return 0u64;
