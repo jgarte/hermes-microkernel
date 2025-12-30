@@ -55,9 +55,6 @@ fn handle_pg_fault(user: *opaque, errcode: u64, addr: uintptr) void = {
 	arch_assert_pf(errcode);
 
 	// Map page onto missing address and resume
-	//
-	// TODO: limitations in test::mmap can cause this to fuck up later
-	// vspace stuff in the init process
 	test::mmap(state.page, map_flag::RW, addr & ~(uapi::PAGESIZE - 1))!;
 
 	// Any further faults should fail loudly
