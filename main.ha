@@ -69,8 +69,8 @@ export fn kmain(ctx: *boot::context) never = {
 
 	loader::mmio_init(&ld, ctx);
 
-	ld.bootinfo.unused.start = ld.next_caddr;
-	ld.bootinfo.unused.end = 1u << uapi::INIT_CSPACE_RADIX;
+	bootinfo.unused.start = ld.next_caddr;
+	bootinfo.unused.end = 1u << uapi::INIT_CSPACE_RADIX;
 
 	const ncpu = len(arch::cpus);
 	let cpu_descs = loader::bootinfo_alloc(&ld,

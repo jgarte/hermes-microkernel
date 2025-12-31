@@ -1,6 +1,5 @@
 use boot;
 use boot::{mtype};
-use log;
 use mmu::{PAGESIZE, UPAGESIZE};
 use res;
 use sort;

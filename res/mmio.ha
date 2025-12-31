@@ -1,6 +1,5 @@
 use caps;
 use errors::{errno, EWRONGTYPE, ENOMEM, EBUSY};
-use log;
 use sync;
 use types;
 use mmu::{PAGESIZE, UPAGESIZE};
@@ -10,9 +9,9 @@ export type mmio = struct {
 	caps::capability,
 	has_parent: bool,
 	phys: uintptr,
+	watermark: uintptr,
 	pages: size,
 	pages_free: size,
-	watermark: size,
 	link: types::list,
 };
 
@@ -52,12 +51,12 @@ export fn mmio_alloc(
 	pages: size,
 ) (uintptr | errno) = {
 	const mmio = mmio_open(cap)?;
-	const remain = mmio.pages - mmio.watermark;
+	const remain = mmio.pages - (mmio.watermark / UPAGESIZE): size;
 	if (remain < pages) {
 		return ENOMEM;
 	};
-	const phys = mmio.phys + mmio.watermark: uintptr;
-	mmio.watermark += pages;
+	const phys = mmio.phys + mmio.watermark;
+	mmio.watermark += (pages * PAGESIZE): uintptr;
 	mmio.pages_free -= pages;
 	return phys;
 };

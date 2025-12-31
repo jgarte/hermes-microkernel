@@ -22,6 +22,9 @@ export type arch_bootinfo = struct {
 	// TSC rate in Hz
 	tsc_rate: u64,
 
+	// Physical address of ACPI RSDP table
+	rsdp: uintptr,
+
 	// Framebuffer provisioned by bootloader, if applicable
 	fb: boot::bootfb,
 };

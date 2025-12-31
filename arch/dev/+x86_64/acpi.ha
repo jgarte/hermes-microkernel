@@ -145,11 +145,13 @@ export fn acpi_init(ctx: *boot::context) nullable *xsdp = {
 
 	ptr = scan_rsdp(ptr, EBDA_LIM);
 	if (ptr != 0) {
+		ctx.rsdp = ptr;
 		return mmu::phys_tokernel(ptr): *xsdp;
 	};
 
 	ptr = scan_rsdp(BIOS_MIN, BIOS_LIM);
 	if (ptr != 0) {
+		ctx.rsdp = ptr;
 		return mmu::phys_tokernel(ptr): *xsdp;
 	};
 

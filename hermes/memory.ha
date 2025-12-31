@@ -21,6 +21,12 @@ export fn memory_alloc(
 	};
 };
 
+// Returns the physical memory address of a memory capability.
+export fn memory_get_phys(mem: uapi::caddr) (uintptr | errno) = {
+	return rt::check_u64(rt::sys_call(
+		mem | memory_func::GET_PHYS << 32))?: uintptr;
+};
+
 // Returns the number of free pages in a memory capability.
 export fn memory_get_free_pages(mem: uapi::caddr) (uint | errno) = {
 	return rt::check_u64(rt::sys_call(
