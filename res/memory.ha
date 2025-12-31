@@ -108,7 +108,6 @@ export fn memory_init(
 export fn memory_alloc(
 	mem: *caps::capability,
 	npage: uint = 1,
-	zero: bool = true,
 ) (uintptr | errno) = {
 	let header = memory_open(mem)?;
 	sync::acquire(&header.lock);
@@ -146,10 +145,8 @@ export fn memory_alloc(
 	header.pages_used += npage;
 	header.min_free_page = i + npage;
 
-	if (zero) {
-		let data = mmu::phys_tokernel(phys): *[*]u8;
-		bytes::zero(data[..npage * PAGESIZE]);
-	};
+	let data = mmu::phys_tokernel(phys): *[*]u8;
+	bytes::zero(data[..npage * PAGESIZE]);
 	return phys;
 };
 

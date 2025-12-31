@@ -7,7 +7,7 @@ const ctables: [_]*ctable = [
 	// Generic:
 	&res::null_ctable,		// NULL
 	&res::memory_ctable,		// MEMORY
-	&res::null_ctable,		// MMIO (TODO)
+	&res::mmio_ctable,		// MMIO
 	&res::cspace_ctable,		// CSPACE
 	&res::vspace_ctable,		// VSPACE
 	&res::task_ctable,		// TASK

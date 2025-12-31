@@ -2,13 +2,14 @@ use arch;
 use arch::x86_64::{pte};
 use bytes;
 use caps;
-use errors::{errno, ENOENT};
+use errors::{errno, ENOENT, ENOTSUP};
 use mmu;
 use sync;
 use uapi::{ctype};
 
 export type page = struct {
 	caps::capability,
+	mmio: bool,
 	phys: uintptr,
 	pml4: uintptr,
 	vaddr: uintptr,
@@ -20,16 +21,20 @@ static assert(size(page) <= size(caps::cslot));
 export fn page_init(
 	cslot: *caps::cslot,
 	mem: *caps::capability,
-	device: bool = false,
+	mmio: bool = false,
 ) (*caps::capability | errno) = {
-	const phys = memory_alloc(mem, 1)?;
-	if (!device) {
+	const phys = if (mmio) {
+		yield mmio_alloc(mem, 1)?;
+	} else {
+		const phys = memory_alloc(mem, 1)?;
 		bytes::zero(mmu::page_bytes(phys));
+		yield phys;
 	};
 
 	let cslot = cslot: *page;
 	*cslot = page {
 		header = ctype::PAGE,
+		mmio = mmio,
 		phys = phys,
 		pml4 = 0,
 		vaddr = 0,
@@ -69,6 +74,11 @@ export const page_ctable = caps::ctable {
 
 fn page_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
 	const src = src: *page;
+	if (src.mmio) {
+		// TODO: Is this possible?
+		return ENOTSUP;
+	};
+
 	memory_ref(src.phys)?;
 
 	// Copies are not mapped
@@ -87,9 +97,14 @@ fn page_destroy(cap: *caps::capability) (void | errno) = {
 		page_unmap(cap)!;
 	};
 
-	const mem = memory_from_phys(page.phys);
-	const mem = memory_lock(mem);
-	defer memory_unlock(mem);
+	if (page.mmio) {
+		const mmio = mmio_from_phys(page.phys);
+		mmio_free(mmio, page.phys, 1);
+	} else {
+		const mem = memory_from_phys(page.phys);
+		const mem = memory_lock(mem);
+		defer memory_unlock(mem);
 
-	memory_unref(mem, page.phys);
+		memory_unref(mem, page.phys);
+	};
 };
