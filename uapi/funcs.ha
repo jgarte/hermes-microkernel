@@ -1,7 +1,14 @@
 // Functions implemented by memory capabilities.
 export type memory_func = enum u64 {
 	ALLOC = 1,
+	GET_PHYS,
 	GET_FREE_PAGES,
+};
+
+// Functions implemented by MMIO capabilities.
+export type mmio_func = enum u64 {
+	ALLOC = 1,
+	GET_PHYS,
 };
 
 // Functions implemented by cspace capabilities.

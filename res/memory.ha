@@ -153,6 +153,11 @@ export fn memory_alloc(
 	return phys;
 };
 
+// Returns the physical address of this memory capability.
+export fn memory_get_phys(mem: *caps::capability) (uintptr | errno) = {
+	return memory_open(mem)?.phys;
+};
+
 // Returns the number of pages free in this memory capability.
 export fn memory_get_free_pages(mem: *caps::capability) (uint | errno) = {
 	let header = memory_open(mem)?;

@@ -58,6 +58,8 @@ fn sys_call_memory(
 		};
 
 		return res::memory_get_free_pages(mem)?: u64;
+	case uapi::memory_func::GET_PHYS =>
+		return res::memory_get_phys(mem)?: u64;
 	case uapi::memory_func::GET_FREE_PAGES =>
 		return res::memory_get_free_pages(mem)?: u64;
 	case =>
