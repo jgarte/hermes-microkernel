@@ -126,7 +126,7 @@ fn mem_is_user_conventional(area: *boot::marea) bool = {
 	if (area.mtype != boot::mtype::CONVENTIONAL) {
 		return false;
 	};
-	if (area.phys == 0 || area.pages <= 1) {
+	if (area.phys < 0x100000 || area.pages <= 1) {
 		return false;
 	};
 	return true;
