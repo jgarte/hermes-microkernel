@@ -1,6 +1,7 @@
 use arch;
 use arch::main; // link
 use boot;
+use boot::{mtype};
 use caps;
 use loader;
 use log;
@@ -66,6 +67,8 @@ export fn kmain(ctx: *boot::context) never = {
 
 	loader::cap_range_end(&ld);
 
+	loader::mmio_init(&ld, ctx);
+
 	ld.bootinfo.unused.start = ld.next_caddr;
 	ld.bootinfo.unused.end = 1u << uapi::INIT_CSPACE_RADIX;
 
@@ -123,7 +126,7 @@ fn get_bootstrap_memory(
 // Returns true if this memory area should be passed along to userspace as
 // usable conventional memory.
 fn mem_is_user_conventional(area: *boot::marea) bool = {
-	if (area.mtype != boot::mtype::CONVENTIONAL) {
+	if (area.mtype != mtype::CONVENTIONAL) {
 		return false;
 	};
 	if (area.phys < 0x100000 || area.pages <= 1) {

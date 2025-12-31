@@ -23,14 +23,14 @@ export type bootinfo = struct {
 	// Capability ranges
 	bootinfo: cap_range,
 	memory: cap_range,
-	devmem: cap_range,
+	mmio: cap_range,
 	userimage: cap_range,
 	stack: cap_range,
 	unused: cap_range,
 
 	// Other details
 	memory_info: []memory_desc,
-	devmem_info: []memory_desc,
+	mmio_info: []memory_desc,
 	cpu_info: []cpu_desc,
 
 	// Arch-specific details
@@ -48,5 +48,5 @@ export type cap_range = struct {
 // A description of a region of memory.
 export type memory_desc = struct {
 	phys: uintptr,
-	pages: uint,
+	pages: size,
 };

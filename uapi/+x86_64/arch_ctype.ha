@@ -3,6 +3,7 @@ export type ctype = enum u8 {
 	// Generic
 	NULL,
 	MEMORY,
+	MMIO,
 	CSPACE,
 	VSPACE,
 	TASK,
