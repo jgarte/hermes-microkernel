@@ -10,7 +10,7 @@ use uapi::{ctype};
 
 export type memory = struct {
 	caps::capability,
-	base: uintptr,
+	phys: uintptr,
 };
 
 static assert(size(memory) <= size(caps::cslot));
@@ -20,7 +20,7 @@ export type memory_header = struct {
 	pages_used: uint,
 	min_free_page: uint,
 	lock: sync::spinlock,
-	base: uintptr,
+	phys: uintptr,
 	link: types::list,
 	bitmap: []u8,
 	refcounts: []u8,
@@ -43,7 +43,7 @@ export fn memory_init_from_phys(
 	let cslot = cslot: *memory;
 	*cslot = memory {
 		header = ctype::MEMORY,
-		base = phys,
+		phys = phys,
 	};
 
 	// Bitmap length in bytes
@@ -54,7 +54,7 @@ export fn memory_init_from_phys(
 	let header = mmu::phys_tokernel(phys): *memory_header;
 	let ptr = phys + size(memory_header): uintptr;
 	bytes::zero(header: *[size(memory_header)]u8);
-	header.base = phys;
+	header.phys = phys;
 	header.is_bootstrap = is_bootstrap;
 
 	let bitmap = mmu::phys_tokernel(ptr): *[*]u8;
@@ -135,7 +135,7 @@ export fn memory_alloc(
 		return ENOMEM;
 	};
 
-	const base = header.base + i * UPAGESIZE;
+	const phys = header.phys + i * UPAGESIZE;
 	for (let j = 0z; j < npage; j += 1) {
 		const ix = (i + j) / 8;
 		const shift = ((i + j) % 8): u8;
@@ -147,10 +147,10 @@ export fn memory_alloc(
 	header.min_free_page = i + npage;
 
 	if (zero) {
-		let data = mmu::phys_tokernel(base): *[*]u8;
+		let data = mmu::phys_tokernel(phys): *[*]u8;
 		bytes::zero(data[..npage * PAGESIZE]);
 	};
-	return base;
+	return phys;
 };
 
 // Returns the number of pages free in this memory capability.
@@ -169,7 +169,7 @@ export fn memory_ref_range(
 ) (void | errno) = {
 	const mem = memory_from_phys(phys);
 	assert(phys + (pages * PAGESIZE): uintptr <=
-		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
+		mem.phys + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_ref_range: invalid range (length exceeds memory size)");
 
 	sync::acquire(&mem.lock);
@@ -177,7 +177,7 @@ export fn memory_ref_range(
 
 	const max = phys + (pages * PAGESIZE): uintptr;
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
-		const ix = ((addr - mem.base) / UPAGESIZE): size;
+		const ix = ((addr - mem.phys) / UPAGESIZE): size;
 		if (mem.refcounts[ix] < 255) {
 			mem.refcounts[ix] += 1;
 			continue;
@@ -186,7 +186,7 @@ export fn memory_ref_range(
 		// Roll back changes and return ERANGE
 		addr -= UPAGESIZE;
 		for (addr >= phys; addr -= UPAGESIZE) {
-			const ix = ((addr - mem.base) / UPAGESIZE): size;
+			const ix = ((addr - mem.phys) / UPAGESIZE): size;
 			mem.refcounts[ix] -= 1;
 		};
 
@@ -206,13 +206,13 @@ export fn memory_unref_range(
 	pages: size,
 ) uint = {
 	assert(phys + (pages * PAGESIZE): uintptr <=
-		mem.base + (len(mem.refcounts) * PAGESIZE): uintptr,
+		mem.phys + (len(mem.refcounts) * PAGESIZE): uintptr,
 		"memory_unref_range: invalid range (length exceeds memory size)");
 
 	let nreclaim = 0u;
 	const max = phys + (pages * PAGESIZE): uintptr;
 	for (let addr = phys; addr < max; addr += UPAGESIZE) {
-		const ix = ((addr - mem.base) / UPAGESIZE): uint;
+		const ix = ((addr - mem.phys) / UPAGESIZE): uint;
 		assert(mem.refcounts[ix] != 0, "memory_unref_range: attempted to unref page with no references");
 
 		mem.refcounts[ix] -= 1;
@@ -264,9 +264,9 @@ export fn memory_get_refcount(
 	mem: *locked_memory_header,
 	phys: uintptr,
 ) uint = {
-	const max = mem.base + (len(mem.refcounts) * PAGESIZE): uintptr;
-	assert(phys >= mem.base && phys < max, "memory_get_refcount: invalid address");
-	const ix = ((phys - mem.base) / UPAGESIZE): uint;
+	const max = mem.phys + (len(mem.refcounts) * PAGESIZE): uintptr;
+	assert(phys >= mem.phys && phys < max, "memory_get_refcount: invalid address");
+	const ix = ((phys - mem.phys) / UPAGESIZE): uint;
 	return mem.refcounts[ix];
 };
 
@@ -280,8 +280,8 @@ export fn memory_from_phys(phys: uintptr) *memory_header = {
 		const link = link: *types::list;
 		const hdr = memory_list_get_header(link);
 		const overhead = memory_overhead(len(hdr.refcounts));
-		const min = hdr.base + overhead: uintptr * UPAGESIZE;
-		const max = hdr.base + len(hdr.refcounts): uintptr * UPAGESIZE;
+		const min = hdr.phys + overhead: uintptr * UPAGESIZE;
+		const max = hdr.phys + len(hdr.refcounts): uintptr * UPAGESIZE;
 		const present = phys >= min && phys < max;
 		if (!present) {
 			continue;
@@ -332,7 +332,7 @@ fn memory_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) 
 		return;
 	};
 
-	memory_ref_range(header.base, len(header.refcounts))?;
+	memory_ref_range(header.phys, len(header.refcounts))?;
 	*dest = *src;
 };
 
@@ -343,12 +343,12 @@ fn memory_destroy(cap: *caps::capability) (void | errno) = {
 		return;
 	};
 
-	const parent = memory_from_phys(header.base);
+	const parent = memory_from_phys(header.phys);
 	const locked = memory_lock(parent);
 	defer memory_unlock(locked);
 
 	const overhead = memory_overhead(len(header.refcounts));
-	const refs = memory_get_refcount(locked, header.base);
+	const refs = memory_get_refcount(locked, header.phys);
 	if (refs == 1 && header.pages_used != overhead) {
 		// Cannot destroy last reference so long as allocations are
 		// outstanding
@@ -357,7 +357,7 @@ fn memory_destroy(cap: *caps::capability) (void | errno) = {
 		memory_unlink(&memory_list, header);
 	};
 
-	memory_unref_range(locked, header.base, len(header.refcounts));
+	memory_unref_range(locked, header.phys, len(header.refcounts));
 };
 
 // Miscellaneous helper functions
@@ -383,7 +383,7 @@ fn memory_open(cap: *caps::capability) (*memory_header | errno) = {
 		return EWRONGTYPE;
 	};
 	const mem = cap: *memory;
-	return mmu::phys_tokernel(mem.base): *memory_header;
+	return mmu::phys_tokernel(mem.phys): *memory_header;
 };
 
 fn memory_list_get_header(link: *types::list) *memory_header = {
