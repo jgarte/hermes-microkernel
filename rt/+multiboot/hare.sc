@@ -43,8 +43,9 @@ SECTIONS
 		*(.data.*)
 	} :data
 
+        _bss_start = .;
+
 	.bss : {
-		PROVIDE(bss_start = .);
 		*(COMMON)
 		*(.bss.*)
 	} :data

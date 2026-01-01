@@ -57,7 +57,7 @@ fn load_phdrs(image: *elf::header64, phdrs: *[*]u8) void = {
 
 		let dest = (brk: *[*]u8)[..phdr.p_memsz];
 		bytes::zero(dest);
-		dest[..phdr.p_filesz] = src[..];
+		dest[..phdr.p_filesz] = src[..phdr.p_filesz];
 
 		let ptf = 0: pte;
 		// TODO: Consider NX if available on target
@@ -80,33 +80,35 @@ fn init_brk(sz: size) uintptr = {
 		npage += 1;
 	};
 
+	let max_pages = 0z;
+	let ix = 0z;
 	for (let i = 0z; i < len(mmap); i += 1) {
 		const entry = mmap[i];
 		if (entry.mtype != boot::mtype::CONVENTIONAL) {
 			continue;
 		};
-		if (entry.pages < npage) {
-			continue;
+		if (entry.pages >= max_pages) {
+			ix = i;
+			max_pages = entry.pages;
 		};
-		if (entry.phys == 0) {
-			continue;
-		};
-
-		mmap[i] = boot::marea {
-			phys = entry.phys,
-			pages = npage: uint,
-			mtype = boot::mtype::KERNEL_IMAGE,
-		};
-		if (entry.pages != npage) {
-			static insert(mmap[i+1], boot::marea {
-				phys = entry.phys + npage: uintptr * UPAGESIZE,
-				pages = (entry.pages - npage): uint,
-				mtype = boot::mtype::CONVENTIONAL,
-			})!;
-		};
-
-		return entry.phys;
 	};
 
-	abort("Insufficient memory to load kernel");
+	if (max_pages < npage) {
+		abort("Insufficient memory to load kernel");
+	};
+
+	let entry = mmap[ix];
+	mmap[ix] = boot::marea {
+		phys = entry.phys,
+		pages = npage: uint,
+		mtype = boot::mtype::KERNEL_IMAGE,
+	};
+	if (entry.pages != npage) {
+		static insert(mmap[ix+1], boot::marea {
+			phys = entry.phys + npage: uintptr * UPAGESIZE,
+			pages = (entry.pages - npage): uint,
+			mtype = boot::mtype::CONVENTIONAL,
+		})!;
+	};
+	return entry.phys;
 };

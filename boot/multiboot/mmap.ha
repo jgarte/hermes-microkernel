@@ -1,4 +1,5 @@
 use arch::x86_64;
+use arch::x86_64::{PAGESIZE, UPAGESIZE};
 use boot;
 use mb;
 
@@ -97,54 +98,43 @@ fn mmap_reclassify(start: uintptr, end: uintptr, kind: boot::mtype) void = {
 		end += x86_64::UPAGESIZE;
 	};
 
-	const npage = ((end - start) / x86_64::UPAGESIZE): uint;
+	const npage = ((end - start) / UPAGESIZE): uint;
 	for (let i = 0z; i < len(mmap); i += 1) {
 		const entry = mmap[i];
-		let rstart = entry.phys;
-		let rend = entry.phys + (entry.pages * x86_64::PAGESIZE): uintptr;
-		const rst_orig = rstart, rend_orig = rend;
+		const rstart = entry.phys;
+		const rend = entry.phys + (entry.pages * PAGESIZE): uintptr;
 		if (start >= rend || end <= rstart) {
 			// Memory regions do not overlap
 			continue;
 		};
-		if (rstart >= start && rend <= end) {
-			// Memory region is entirely located within reclassified
-			// memory area
-			static delete(mmap[i]);
-			continue;
-		};
 
-		// Apply changes to rstart and rend as computed by remainder of
-		// this algorithm
-		defer mmap[i] = boot::marea {
-			phys = rstart,
-			pages = ((rend - rstart) / x86_64::UPAGESIZE): uint,
-			mtype = entry.mtype,
-		};
+		static delete(mmap[i]);
 
-		if (rstart >= start) {
-			rstart = end;
-		};
-		if (rend <= end) {
-			rend = start;
-		};
-
-		if (rst_orig < start && end < rend_orig) {
-			// Reclassified region is entirely contained within the
-			// original region, which has now been shrunk to the
-			// left, and we have to insert a new memory area of the
-			// original classification to the right.
-			static insert(mmap[i+1], boot::marea {
-				phys = end,
-				pages = ((rend - end) / x86_64::UPAGESIZE): uint,
+		if (rstart < start) {
+			static insert(mmap[i], boot::marea {
+				phys = rstart,
+				pages = ((start - rstart) / UPAGESIZE): uint,
 				mtype = entry.mtype,
 			})!;
+			i += 1;
 		};
-	};
 
-	static append(mmap, boot::marea {
-		phys = start,
-		pages = npage,
-		mtype = kind,
-	})!;
+		static insert(mmap[i], boot::marea {
+			phys = start,
+			pages = npage,
+			mtype = kind,
+		})!;
+		i += 1;
+
+		if (rend > end) {
+			static insert(mmap[i], boot::marea {
+				phys = end,
+				pages = ((rend - end) / UPAGESIZE): uint,
+				mtype = entry.mtype,
+			})!;
+			i += 1;
+		};
+
+		break;
+	};
 };

@@ -3,7 +3,7 @@
 // (c) 2021 K. Lange <klange@toaruos.org>
 // (c) 2022 Drew DeVault <sir@cmpwn.com>
 .code32
-.extern bss_start
+.extern _bss_start
 .extern _bootloader_start
 .extern _bootloader_end
 
@@ -23,7 +23,7 @@ multiboot_header:
 .long MB_CHECKSUM
 .long multiboot_header	/* header_addr */
 .long _bootloader_start	/* load_addr */
-.long bss_start		/* load_end_addr */
+.long _bss_start	/* load_end_addr */
 .long _bootloader_end	/* bss_end_addr */
 .long _start		/* entry_addr */
 .long 0x00000000
@@ -53,7 +53,7 @@ mb2_tag_addr:
 .long 24
 .long multiboot2_header
 .long _bootloader_start
-.long bss_start
+.long _bss_start
 .long _bootloader_end
 
 .align 8
