@@ -76,7 +76,7 @@ export fn init(
 	// everything else.
 	let temp_bootinfo = uapi::bootinfo { ... };
 	arch_prepare_vspace(&ld, &temp_bootinfo);
-	ld.bootinfo = bootinfo_init(&ld, &temp_bootinfo);
+	bootinfo_init(&ld, &temp_bootinfo);
 
 	return ld;
 };

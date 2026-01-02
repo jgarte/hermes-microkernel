@@ -38,7 +38,7 @@ fn map_tables(
 	};
 
 	// Map tables for bootinfo page
-	func(ld, uapi::INIT_BOOTINFO_ADDR);
+	func(ld, uapi::INIT_STACK_ADDR);
 
 	// Map tables for stack pages
 	let base = uapi::INIT_STACK_ADDR - mmu::UPAGESIZE;

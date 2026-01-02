@@ -1,8 +1,5 @@
 use boot;
 
-// Address to store bootinfo for init.
-export def INIT_BOOTINFO_ADDR: uintptr = 0x7fff80000000;
-
 // Initial stack address for init.
 export def INIT_STACK_ADDR: uintptr = 0x7fff80000000;
 

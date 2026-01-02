@@ -15,8 +15,6 @@ export fn load(
 	image: []u8,
 ) (void | errno) = {
 	// Load the command line and set up a stack
-	let argv = bootinfo_alloc(ld, len(ld.ctx.cmdline)): *[*]u8;
-	argv[..len(ld.ctx.cmdline)] = strings::toutf8(ld.ctx.cmdline);
 	prepare_stack(ld)?;
 
 	// Load the user image

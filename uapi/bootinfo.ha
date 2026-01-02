@@ -18,8 +18,6 @@ export def INIT_CADDR_DYNAMIC_START: caddr = 16;
 
 // Information passed to the init task about the boot environment.
 export type bootinfo = struct {
-	argv: str,
-
 	// Capability ranges
 	bootinfo: cap_range,
 	memory: cap_range,
