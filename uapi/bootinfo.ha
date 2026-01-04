@@ -24,12 +24,14 @@ export type bootinfo = struct {
 	mmio: cap_range,
 	userimage: cap_range,
 	stack: cap_range,
+	modules: cap_range,
 	unused: cap_range,
 
 	// Other details
 	memory_info: []memory_desc,
 	mmio_info: []memory_desc,
 	cpu_info: []cpu_desc,
+	module_info: []module_desc,
 
 	// Arch-specific details
 	arch_bootinfo,
@@ -47,4 +49,8 @@ export type cap_range = struct {
 export type memory_desc = struct {
 	phys: uintptr,
 	pages: size,
+};
+
+export type module_desc = struct {
+	data: []u8,
 };

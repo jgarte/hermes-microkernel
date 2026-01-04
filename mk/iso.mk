@@ -18,7 +18,9 @@ clean-boot-efi:
 clean: clean-boot-efi
 .PHONY: clean-boot-efi
 
-target/iso/EFI/isoboot.img: target/hermes target/hermes-test boot/efi/boot$(EFI_ARCH).efi
+target/iso/EFI/isoboot.img: target/hermes
+target/iso/EFI/isoboot.img: boot/efi/boot$(EFI_ARCH).efi
+target/iso/EFI/isoboot.img: target/hermes-test target/iso/hello
 	@$(MKDIR)
 	qemu-img create -f raw $@ $(EFI_PARTSZ)
 	mkdosfs $@
@@ -28,6 +30,7 @@ target/iso/EFI/isoboot.img: target/hermes target/hermes-test boot/efi/boot$(EFI_
 	mcopy -i $@ boot/efi/boot$(EFI_ARCH).efi ::EFI/boot/boot$(EFI_ARCH).efi
 	mcopy -i $@ target/hermes ::hermes
 	mcopy -i $@ target/hermes-test ::modules/00-hermes-test
+	mcopy -i $@ target/iso/hello ::modules/01-hello
 
 ISO_TARGETS+=target/iso/EFI/isoboot.img
 
@@ -40,6 +43,10 @@ target/iso/hermes: target/hermes
 target/iso/hermes-test: target/hermes-test
 	@$(MKDIR)
 	cp $< $@
+
+target/iso/hello:
+	@$(MKDIR)
+	echo "Hello world" >target/iso/hello
 
 target/hermes.iso: $(ISO_TARGETS)
 	@$(MKDIR)

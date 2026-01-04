@@ -46,6 +46,15 @@ fn map_tables(
 		func(ld, base);
 		base -= mmu::UPAGESIZE;
 	};
+
+	// Map tables for boot modules
+	let maddr = uapi::INIT_STACK_ADDR + mmu::UPAGESIZE;
+	for (let mod &.. ld.ctx.mods) {
+		for (let n = 0z; n < mod.length; n += mmu::PAGESIZE) {
+			func(ld, maddr);
+			maddr += mmu::UPAGESIZE;
+		};
+	};
 };
 
 fn map_pdpt(ld: *loader, vaddr: uintptr) void = {

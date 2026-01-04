@@ -12,6 +12,7 @@ use syscall;
 use time;
 use types;
 use uapi;
+use uapi::{map_flag};
 
 export fn kmain(ctx: *boot::context) never = {
 	if (len(ctx.mods) < 1) {
@@ -27,7 +28,13 @@ export fn kmain(ctx: *boot::context) never = {
 	const ld = loader::init(ctx, image, mem)!;
 	loader::load(&ld, image)!;
 
-	// TODO: Copy boot modules into init's address space
+	const nmod = len(ctx.mods) - 1;
+	let bootinfo = &ld.bootinfo;
+	let mod_descs = loader::bootinfo_alloc(&ld,
+		size(uapi::module_desc) * nmod): *[*]uapi::module_desc;
+	bootinfo.module_info = mod_descs[..nmod][..0];
+	let mod_descs = &bootinfo.module_info;
+	load_modules(&ld, ctx, mod_descs);
 
 	// Reclaim loader memory
 	const mod = &ctx.mods[0];
@@ -49,7 +56,6 @@ export fn kmain(ctx: *boot::context) never = {
 	};
 
 	// Install memory capabilities & descriptors
-	let bootinfo = &ld.bootinfo;
 	let mem_descs = loader::bootinfo_alloc(&ld,
 		size(uapi::memory_desc) * nmem): *[*]uapi::memory_desc;
 	bootinfo.memory_info = mem_descs[..nmem][..0];
@@ -144,4 +150,33 @@ fn mem_is_user_conventional(area: *boot::marea) bool = {
 		return false;
 	};
 	return true;
+};
+
+fn load_modules(
+	ld: *loader::loader,
+	ctx: *boot::context,
+	desc: *[]uapi::module_desc,
+) void = {
+	loader::cap_range_begin(ld, &ld.bootinfo.modules);
+	defer loader::cap_range_end(ld);
+
+	let vaddr = uapi::INIT_STACK_ADDR + mmu::UPAGESIZE;
+	for (let mod &.. ctx.mods[1..]) {
+		const base = vaddr;
+		const src = (mmu::phys_tokernel(mod.phys): *[*]u8)[..mod.length];
+
+		for (let n = 0z; n < mod.length; n += mmu::PAGESIZE) {
+			const (addr, cslot) = loader::cap_alloc(ld);
+			const page = res::page_init(cslot, ld.memory)!;
+			res::vspace_map(ld.vspace, vaddr, page, map_flag::W)!;
+			vaddr += mmu::UPAGESIZE;
+		};
+
+		let dest = (base: *[*]u8)[..mod.length];
+		dest[..] = src[..];
+
+		static append(desc, uapi::module_desc {
+			data = dest,
+		})!;
+	};
 };
