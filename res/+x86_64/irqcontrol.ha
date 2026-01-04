@@ -9,8 +9,24 @@ export type irqcontrol = struct {
 
 static assert(size(irqcontrol) <= size(caps::cslot));
 
-let irq_handlers: [uapi::VECTOR_MAX]caps::cslot = [@undefined...];
-let irq_refcounts: [uapi::VECTOR_MAX]u8 = [0...];
+export type irq_kind = enum u8 {
+	IRQ,
+	IOAPIC,
+	MSI,
+};
+
+export type irq_handler = struct {
+	note: caps::cslot,
+	kind: irq_kind,
+	vec: u8,
+	refs: u8,
+	union {
+		irq: u8, // IRQ
+		gsi: u8, // IOAPIC
+	},
+};
+
+let irq_handlers: [uapi::VECTOR_MAX]irq_handler = [@undefined...];
 
 // Initializes an IRQ control capability. Note that this is only ever used
 // during system initialization, and that the IRQ handlers are global.
@@ -22,8 +38,10 @@ export fn irqcontrol_init(
 		header = ctype::IRQCONTROL,
 	};
 
-	for (let irq &.. irq_handlers) {
-		irq.header = ctype::NULL;
+	for (let vec = 0u8; vec < uapi::VECTOR_MAX; vec += 1) {
+		let irq = &irq_handlers[vec];
+		irq.note.header = ctype::NULL;
+		irq.vec = vec;
 	};
 
 	return cslot;
@@ -44,12 +62,8 @@ export fn irqcontrol_issue_irq(
 	return irq_init_irq(slot, irq);
 };
 
-fn irq_get_note(vec: u8) *caps::cslot = {
+fn irq_get_handler(vec: u8) *irq_handler = {
 	return &irq_handlers[vec];
-};
-
-fn irq_get_refs(vec: u8) *u8 = {
-	return &irq_refcounts[vec];
 };
 
 export const irqcontrol_ctable = caps::ctable {

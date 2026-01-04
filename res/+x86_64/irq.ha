@@ -2,25 +2,14 @@ use arch;
 use arch::{machflag};
 use arch::dev;
 use caps;
-use errors::{errno, EWRONGTYPE, ERANGE, EBUSY};
+use errors::{errno, EWRONGTYPE, ERANGE, EBUSY, EINVALID};
 use types;
 use uapi;
 use uapi::{ctype};
 
-export type irq_kind = enum u8 {
-	IRQ,
-	IOAPIC,
-	MSI,
-};
-
 export type irq = struct {
 	caps::capability,
-	kind: irq_kind,
 	vec: u8,
-	union {
-		irq: u8, // IRQ
-		gsi: u8, // IOAPIC
-	},
 };
 
 static assert(size(irq) <= size(caps::cslot));
@@ -38,16 +27,16 @@ export fn irq_init_irq(
 	let cslot = cslot: *irq;
 
 	const vec = irqno + arch::PIC1_OFFS;
-	let refs = irq_get_refs(vec);
-	if (*refs != 0) {
+	let handler = irq_get_handler(vec);
+	if (handler.refs != 0) {
 		return EBUSY;
 	};
-	*refs = 1;
+	handler.refs = 1;
+	handler.kind = irq_kind::IRQ;
+	handler.irq = irqno;
 
 	*cslot = irq {
 		header = ctype::IRQ,
-		kind = irq_kind::IRQ,
-		irq = irqno,
 		vec = vec,
 	};
 	return cslot;
@@ -60,20 +49,63 @@ export fn irq_configure(
 	note: *caps::capability,
 ) (void | errno) = {
 	const irq = irq_open(cap)?;
-	let _note = irq_get_note(irq.vec);
+	const handler = irq_get_handler(irq.vec);
 	if (caps::istype(note, ctype::NULL)) {
-		caps::destroy(_note)?;
-		irq_mask(irq);
+		caps::destroy(&handler.note)?;
+		irq_mask(handler);
 	} else if (caps::istype(note, ctype::NOTIFICATION)) {
-		caps::copy(_note, note)?;
-		irq_unmask(irq);
+		caps::copy(&handler.note, note)?;
+		irq_unmask(handler);
 	} else {
 		return EWRONGTYPE;
 	};
 };
 
-fn irq_mask(irq: *irq) void = {
-	const cpu = arch::getcpu();
+// Acknowledges an IRQ.
+export fn irq_ack(cap: *caps::capability) (void | errno) = {
+	// Internally we always ack interrupts as soon as they come in on the
+	// CPU that receives them, then mask it until userspace calls this
+	// function. This ensures that the interrupt is ack'ed correctly
+	// regardless of which CPU is running the driver responsible for
+	// processing it. irq_unmask always installs an I/O APIC redirect on the
+	// local CPU so this will migrate the IRQ handler over to the CPU
+	// running the driver, so that in case the scheduler moves the process
+	// the IRQ redirect will shortly follow.
+	const irq = irq_open(cap)?;
+	const irq = irq_get_handler(irq.vec);
+	if (!caps::istype(&irq.note, ctype::NOTIFICATION)) {
+		return EINVALID;
+	};
+	irq_unmask(irq);
+};
+
+// Delivers an IRQ to the registered notification capability, if any.
+export fn irq_deliver(vec: u8) bool = {
+	const irq = irq_get_handler(vec);
+	if (caps::istype(&irq.note, ctype::NULL)) {
+		return false;
+	};
+
+	notification_signal(&irq.note, 1)!;
+
+	switch (irq.kind) {
+	case irq_kind::IRQ =>
+		if (arch::feat & machflag::ACPI != 0) {
+			dev::apic_eoi();
+		} else {
+			arch::pic_eoi(irq.irq);
+		};
+	case irq_kind::IOAPIC =>
+		abort(); // TODO
+	case irq_kind::MSI =>
+		abort(); // TODO
+	};
+
+	irq_mask(irq);
+	return true;
+};
+
+fn irq_mask(irq: *irq_handler) void = {
 	switch (irq.kind) {
 	case irq_kind::IRQ =>
 		if (arch::feat & machflag::ACPI != 0) {
@@ -89,7 +121,7 @@ fn irq_mask(irq: *irq) void = {
 	};
 };
 
-fn irq_unmask(irq: *irq) void = {
+fn irq_unmask(irq: *irq_handler) void = {
 	const cpu = arch::getcpu();
 	switch (irq.kind) {
 	case irq_kind::IRQ =>
@@ -108,45 +140,6 @@ fn irq_unmask(irq: *irq) void = {
 	};
 };
 
-// Delivers an IRQ to the registered notification capability, if any.
-export fn irq_deliver(vec: u8) bool = {
-	const note = irq_get_note(vec);
-	if (caps::istype(note, ctype::NULL)) {
-		return false;
-	};
-	notification_signal(note, 1)!;
-	return true;
-};
-
-// Acknowledges an IRQ.
-export fn irq_ack(cap: *caps::capability) (void | errno) = {
-	const irq = irq_open(cap)?;
-	irq_unmask(irq);
-
-	switch (irq.kind) {
-	case irq_kind::IRQ =>
-		if (arch::feat & machflag::ACPI != 0) {
-			const gsi = dev::irq_to_gsi(irq.irq);
-			apic_ack_gsi(irq, gsi);
-		} else {
-			arch::pic_eoi(irq.irq);
-		};
-	case irq_kind::IOAPIC =>
-		abort(); // TODO
-	case irq_kind::MSI =>
-		abort(); // TODO
-	};
-};
-
-fn apic_ack_gsi(irq: *irq, gsi: u32) void = {
-	const redir = dev::ioapic_read_redir(gsi);
-	const local = arch::getcpu();
-	// TODO: ack non-local interrupts
-	assert(local.lapic == (redir >> dev::IOAPIC_REDIR_DEST) & 0xFF);
-
-	dev::apic_eoi();
-};
-
 fn irq_open(cap: *caps::capability) (*irq | errno) = {
 	if (!caps::istype(cap, ctype::IRQ)) {
 		return EWRONGTYPE;
@@ -162,23 +155,22 @@ export const irq_ctable = caps::ctable {
 
 fn irq_copy(dest: *caps::cslot, src: const *caps::capability) (void | errno) = {
 	const src = irq_open(src)?;
-	let refs = irq_get_refs(src.vec);
-	if (*refs == types::U8_MAX) {
+	let irq = irq_get_handler(src.vec);
+	if (irq.refs == types::U8_MAX) {
 		return ERANGE;
 	};
-	*refs += 1;
+	irq.refs += 1;
 	return caps::copy_generic(dest, src);
 };
 
 fn irq_destroy(cap: *caps::capability) (void | errno) = {
 	const cap = irq_open(cap)?;
-	let note = irq_get_note(cap.vec);
-	let refs = irq_get_refs(cap.vec);
-	*refs -= 1;
-	if (*refs != 0) {
+	let irq = irq_get_handler(cap.vec);
+	irq.refs -= 1;
+	if (irq.refs != 0) {
 		return;
 	};
 
-	irq_mask(cap);
-	caps::destroy(note)?;
+	irq_mask(irq);
+	caps::destroy(&irq.note)?;
 };
