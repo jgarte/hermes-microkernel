@@ -47,7 +47,7 @@ collect_mmap(efi_boot_services *bsvc, struct context *ctx, size_t *map_key)
 
 		enum mtype mtype;
 
-		// TODO: KERNEL_IMAGE;
+		// TODO: KERNEL_IMAGE
 		switch (desc->Type) {
 		case EfiLoaderCode:
 			mtype = LOADER_DATA_RECLAIM;

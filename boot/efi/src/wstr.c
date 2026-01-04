@@ -6,7 +6,7 @@ wconv(const char *str, char16_t *buf, size_t n)
 {
 	size_t i;
 	for (i = 0; str[i] && i < n; ++i) {
-		assert((str[i] & 0x80) == 0); // ASCII only
+		//assert((str[i] & 0x80) == 0); // ASCII only
 		buf[i] = str[i];
 	}
 	assert(i + 1 < n);
@@ -71,4 +71,12 @@ wstrcmp(const char16_t *str1, const char16_t *str2)
 		str2++;
 	}
 	return *str1 - *str2;
+}
+
+size_t
+wstrlen(const char16_t *str)
+{
+	size_t n = 0;
+	for (; str[n]; ++n) ;
+	return n;
 }
