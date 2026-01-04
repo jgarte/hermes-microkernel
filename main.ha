@@ -27,6 +27,17 @@ export fn kmain(ctx: *boot::context) never = {
 	const ld = loader::init(ctx, image, mem)!;
 	loader::load(&ld, image)!;
 
+	// TODO: Copy boot modules into init's address space
+
+	// Reclaim loader memory
+	const mod = &ctx.mods[0];
+	for (let area &.. ctx.mmap) {
+		if (area.mtype != mtype::LOADER_DATA_RECLAIM) {
+			continue;
+		};
+		area.mtype = mtype::CONVENTIONAL;
+	};
+
 	// Determine required number of memory capabilities
 	let nmem = 0u;
 	for (let i = 0u; i < len(ctx.mmap); i += 1) {
