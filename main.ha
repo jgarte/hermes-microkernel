@@ -37,7 +37,6 @@ export fn kmain(ctx: *boot::context) never = {
 	load_modules(&ld, ctx, mod_descs);
 
 	// Reclaim loader memory
-	const mod = &ctx.mods[0];
 	for (let area &.. ctx.mmap) {
 		if (area.mtype != mtype::LOADER_DATA_RECLAIM) {
 			continue;
