@@ -32,3 +32,14 @@ memcmp(const void *s1, const void *s2, size_t n)
 	}
 	return 0;
 }
+
+size_t
+strlen(const char *s)
+{
+	size_t n = 0;
+	while (*s) {
+		++n;
+		++s;
+	}
+	return n;
+}
