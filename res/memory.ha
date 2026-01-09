@@ -109,6 +109,7 @@ export fn memory_alloc(
 	mem: *caps::capability,
 	npage: uint = 1,
 ) (uintptr | errno) = {
+	assert(npage != 0);
 	let header = memory_open(mem)?;
 	sync::acquire(&header.lock);
 	defer sync::release(&header.lock);
