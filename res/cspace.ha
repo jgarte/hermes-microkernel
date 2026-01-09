@@ -42,7 +42,7 @@ export fn cspace_init(
 	mem: *caps::capability,
 	radix: u8,
 ) (*caps::capability | errno) = {
-	if (radix > 32) {
+	if (radix < 6 || radix > 32) {
 		return EINVALID;
 	};
 
