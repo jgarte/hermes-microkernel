@@ -4,6 +4,7 @@
 #include "fs.h"
 #include "modules.h"
 #include "wstr.h"
+#include "zlib.h"
 
 #define MAX_MODS 16
 #define BUFSIZ 16384
@@ -12,6 +13,151 @@ struct efi_module {
 	struct module;
 	char16_t *name;
 };
+
+static void *zalloc(void *opaque, unsigned int items, unsigned int size) {
+	efi_boot_services *bsvc = opaque;
+	void *data;
+	int st = bsvc->AllocatePool(EfiLoaderData, items * size, &data);
+	if (st != EFI_SUCCESS) {
+		bprintfln("Failed to allocate zlib memory");
+		return NULL;
+	}
+	memset(data, 0, items * size);
+	return data;
+}
+
+static void zfree(void *opaque, void *address) {
+	efi_boot_services *bsvc = opaque;
+	bsvc->FreePool(address);
+}
+
+// Computes the inflated size of a compressed file. Reads the entire file and
+// then seeks back to the start.
+static size_t inflate_size(
+	efi_boot_services *bsvc,
+	efi_file_protocol *f,
+	size_t uncompressed)
+{
+	bool magic = false;
+	static unsigned char in[BUFSIZ];
+	static unsigned char out[BUFSIZ];
+
+	z_stream st = {0};
+	st.zalloc = &zalloc;
+	st.zfree = &zfree;
+	st.opaque = bsvc;
+	st.avail_in = 0;
+	st.next_in = Z_NULL;
+
+	int ret = inflateInit2(&st, 16+MAX_WBITS);
+	if (ret != Z_OK) {
+		bprintfln("zlib error: %d", ret);
+		return 0;
+	}
+
+	size_t n = 0;
+	do {
+		st.avail_in = read(f, in, BUFSIZ);
+		if (st.avail_in == 0) {
+			break;
+		}
+		st.next_in = in;
+
+		// Check for gzip magic number and return the uncompressed size
+		// if this is not compressed.
+		if (!magic) {
+			if (in[0] != 0x1f || in[1] != 0x8b || in[2] != 0x08) {
+				ret = Z_STREAM_END;
+				n = uncompressed;
+				goto exit;
+			}
+			magic = true;
+		}
+
+		do {
+			st.avail_out = BUFSIZ;
+			st.next_out = out;
+
+			ret = inflate(&st, Z_NO_FLUSH);
+			assert(ret != Z_STREAM_ERROR);
+
+			switch (ret) {
+			case Z_NEED_DICT:
+			case Z_DATA_ERROR:
+			case Z_MEM_ERROR:
+				goto exit;
+			}
+
+			n += BUFSIZ - st.avail_out;
+		} while (st.avail_out == 0);
+
+	} while (ret != Z_STREAM_END);
+
+exit:
+	if (ret != Z_STREAM_END) {
+		bprintfln("zlib error: %d", ret);
+	}
+	inflateEnd(&st);
+	seek(f, 0);
+	return n;
+}
+
+// Decompresses the given file into the memory at the provided location.
+static size_t
+inflate_load(
+	efi_boot_services *bsvc,
+	efi_file_protocol *f,
+	uint8_t *out) {
+
+	static unsigned char in[BUFSIZ];
+	z_stream st = {0};
+	st.zalloc = &zalloc;
+	st.zfree = &zfree;
+	st.opaque = bsvc;
+	st.avail_in = 0;
+	st.next_in = Z_NULL;
+
+	int ret = inflateInit2(&st, 16+MAX_WBITS);
+	if (ret != Z_OK) {
+		bprintfln("zlib error: inflateInit2: %d", ret);
+		return 0;
+	}
+
+	size_t n = 0;
+	do {
+		st.avail_in = read(f, in, BUFSIZ);
+		if (st.avail_in == 0) {
+			break;
+		}
+		st.next_in = in;
+
+		do {
+			st.avail_out = BUFSIZ;
+			st.next_out = &out[n];
+
+			ret = inflate(&st, Z_NO_FLUSH);
+			assert(ret != Z_STREAM_ERROR);
+
+			switch (ret) {
+			case Z_NEED_DICT:
+			case Z_DATA_ERROR:
+			case Z_MEM_ERROR:
+				goto exit;
+			}
+
+			n += BUFSIZ - st.avail_out;
+		} while (st.avail_out == 0);
+
+	} while (ret != Z_STREAM_END);
+
+exit:
+	if (ret != Z_STREAM_END) {
+		bprintfln("zlib error: inflate: %d", ret);
+	}
+	inflateEnd(&st);
+	seek(f, 0);
+	return n;
+}
 
 // Bubble sort, who cares
 static void
@@ -74,15 +220,22 @@ load_modules(efi_boot_services *bsvc,
 			return EFI_LOAD_ERROR;
 		}
 
+		size_t fullsz = inflate_size(bsvc, file, mod->length);
+
 		efi_physical_addr *data;
 		st = bsvc->AllocatePool(EfiLoaderData,
-			mod->length, (void **)&data);
+			fullsz, (void **)&data);
 		if (st != EFI_SUCCESS) {
 			bprintfln("Failed to allocate file");
 			return st;
 		}
-		size_t n = read(file, data, mod->length);
-		assert(n == mod->length);
+		if (mod->length < fullsz) {
+			inflate_load(bsvc, file, (uint8_t *)data);
+		} else {
+			size_t n = read(file, data, mod->length);
+			assert(n == mod->length);
+		}
+		mod->length = fullsz;
 		mod->phys = (uintptr_t)data;
 	}
 
