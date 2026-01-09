@@ -34,6 +34,13 @@ fn sys_call_cspace(
 		const bits = vaarg(ap, u8);
 		res::cspace_set_guard(cspace, guard, bits)?;
 		return 0u64;
+	case uapi::cspace_func::GET_GUARD =>
+		// get_guard()
+		const (guard, bits) = res::cspace_get_guard(cspace)?;
+		return guard << 8u64 | bits;
+	case uapi::cspace_func::GET_RADIX =>
+		// get_radix()
+		return res::cspace_get_radix(cspace)?: u64;
 	case uapi::cspace_func::COPY =>
 		// copy(dest: caddr, src: caddr)
 		//

@@ -14,6 +14,8 @@ export type mmio_func = enum u64 {
 // Functions implemented by cspace capabilities.
 export type cspace_func = enum u64 {
 	SET_GUARD = 1,
+	GET_GUARD,
+	GET_RADIX,
 	COPY,
 	MOVE,
 	DESTROY,

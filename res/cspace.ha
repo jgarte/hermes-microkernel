@@ -99,6 +99,18 @@ export fn cspace_set_guard(
 	cspace.guardbits = guardbits;
 };
 
+// Returns the guard and guard bits for this cspace.
+export fn cspace_get_radix(cap: *caps::capability) (u8 | errno) = {
+	let (cspace, _) = cspace_open(cap)?;
+	return cspace.radix;
+};
+
+// Returns the guard and guard bits for this cspace.
+export fn cspace_get_guard(cap: *caps::capability) ((u32, u8) | errno) = {
+	let (cspace, _) = cspace_open(cap)?;
+	return (cspace.guard, cspace.guardbits);
+};
+
 // Resolves a capability address to a specific cslot, possibly traversing nested
 // cspaces to get to it. The caller must hold the cspace lock if the scheduler
 // is running.
