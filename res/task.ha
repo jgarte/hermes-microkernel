@@ -228,7 +228,7 @@ fn task_end_state_change(task: *task_state, before: bool) void = {
 
 // Returns true if the task can be scheduled.
 export fn task_can_schedule(task: *task_state) bool = {
-	def SCHEDULE_MASK = task_flag::SUSPENDED | task_flag::BLOCKED;
+	def SCHEDULE_MASK = task_flag::SUSPENDED | task_flag::BLOCKED | task_flag::FAULTED;
 	if (task.flags & SCHEDULE_MASK != 0) {
 		return false;
 	};

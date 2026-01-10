@@ -33,7 +33,7 @@ export fn task_write_registers(
 	let task = task_open(cap)?;
 	sync::acquire(&task.lock);
 	defer sync::release(&task.lock);
-	if (task.flags & task_flag::SUSPENDED == 0) {
+	if (task_can_schedule(task)) {
 		return EBUSY;
 	};
 
@@ -54,7 +54,7 @@ export fn task_read_registers(
 	let task = task_open(cap)?;
 	sync::acquire(&task.lock);
 	defer sync::release(&task.lock);
-	if (task.flags & task_flag::SUSPENDED == 0) {
+	if (task_can_schedule(task)) {
 		return EBUSY;
 	};
 	*ctx = task.ctx;
