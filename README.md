@@ -1,4 +1,4 @@
-# Hermes
+# Hermes [![builds.sr.ht status](https://builds.sr.ht/~sircmpwn/hermes.svg)](https://builds.sr.ht/~sircmpwn/hermes?)
 
 An experimental microkernel aimed to replace [Helios].
 
